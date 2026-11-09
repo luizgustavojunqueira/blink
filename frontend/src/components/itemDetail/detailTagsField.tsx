@@ -4,19 +4,14 @@ import Helper from "../prompt/helper";
 import DetailFieldRow from "./detailFieldRow";
 import { useDetailField } from "../../hooks/useDetailField";
 import { useTagAutocomplete } from "../../hooks/useTagAutocomplete";
-import { TAG_MODIFIER } from "../../lib/modifiers/delimiters";
 import { tokenizeTags } from "../../lib/tags/tokenizeTags";
-import { extractDelimited } from "../../lib/modifiers/extract";
-import { normalizeTagText } from "../../lib/tags/normalizeTagText";
+import { parseTagText } from "../../lib/tags/tagText";
 
 interface IDetailTagsField {
   paneId: string;
   itemGuid: string;
   value: string;
 }
-
-const parseTags = (draft: string) =>
-  extractDelimited(normalizeTagText(draft), TAG_MODIFIER).values;
 
 function DetailTagsFieldComponent({
   paneId,
@@ -31,7 +26,7 @@ function DetailTagsFieldComponent({
       itemGuid,
       field: "tags",
       value,
-      parse: parseTags,
+      parse: parseTagText,
     });
 
   const tagHelper = useTagAutocomplete(inputRef, setDraft);

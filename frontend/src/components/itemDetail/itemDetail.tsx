@@ -2,7 +2,7 @@ import { useItem } from "../../hooks/useItems";
 import { paneIsActive, usePaneValue, type PaneSelector } from "../../hooks/usePane";
 import { DETAIL_FIELDS } from "../../lib/pane/types";
 import { priorityColorBg, priorityMapper, statusColorBg, statusMapper } from "../../utils/status";
-import { TAG_MODIFIER } from "../../lib/modifiers/delimiters";
+import { formatTagText } from "../../lib/tags/tagText";
 import DetailChoiceField from "./detailChoiceField";
 import DetailDueField from "./detailDueField";
 import DetailTagsField from "./detailTagsField";
@@ -14,8 +14,6 @@ const selectItemGuid: PaneSelector<string> = (pane) => (pane?.type === "detail" 
 interface IItemDetail {
   paneId: string;
 }
-
-const mapTagsToString = (tags: string[]) => tags.map((tag) => `${TAG_MODIFIER}${tag}`).join(" ");
 
 export default function ItemDetail({ paneId }: IItemDetail) {
   const itemGuid = usePaneValue(paneId, selectItemGuid);
@@ -63,7 +61,7 @@ export default function ItemDetail({ paneId }: IItemDetail) {
                 key={field}
                 paneId={paneId}
                 itemGuid={item.guid}
-                value={mapTagsToString(item.tags)}
+                value={formatTagText(item.tags)}
               />
             );
           case "priority":

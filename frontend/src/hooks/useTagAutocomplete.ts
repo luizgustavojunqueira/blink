@@ -15,6 +15,7 @@ function currentWord(text: string, cursor: number) {
 export function useTagAutocomplete(
   inputRef: React.RefObject<HTMLTextAreaElement | null>,
   setValue: (value: string) => void,
+  limit = Infinity,
 ) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [options, setOptions] = useState<PromptOption[]>([]);
@@ -37,9 +38,10 @@ export function useTagAutocomplete(
       return;
     }
 
-    setOptions(getModifier(TAG_MODIFIER)?.getOptions?.(word.slice(1), { tags }) ?? []);
+    const found = getModifier(TAG_MODIFIER)?.getOptions?.(word.slice(1), { tags: tags ?? [] }) ?? [];
+    setOptions(found.slice(0, limit));
     setSelectedIndex(0);
-  }, [inputRef, tags]);
+  }, [inputRef, tags, limit]);
 
   const onSelect = (index?: number) => {
     const input = inputRef.current;

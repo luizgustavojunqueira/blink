@@ -27,6 +27,7 @@ export interface TextFieldProps {
   maxHeight?: number;
   singleLine?: boolean;
   mask?: boolean;
+  textSize?: string;
   placeholder?: string;
   testId?: string;
   className?: string;
@@ -46,6 +47,7 @@ export default function TextField({
   maxHeight = DEFAULT_MAX_HEIGHT,
   singleLine = false,
   mask = false,
+  textSize = "text-lg",
   placeholder,
   testId,
   className = "",
@@ -147,6 +149,7 @@ export default function TextField({
         cursor={showCursor ? selection.start : null}
         cursorIdle={isIdle}
         wrap={!singleLine}
+        textSize={textSize}
       />
       <textarea
         ref={setInputRef}
@@ -167,7 +170,7 @@ export default function TextField({
           overlayRef.current.scrollTop = e.currentTarget.scrollTop;
           overlayRef.current.scrollLeft = e.currentTarget.scrollLeft;
         }}
-        className={`scrollbar-hidden relative z-0 block w-full m-0 p-0 resize-none overflow-y-auto bg-transparent outline-none border-none text-lg leading-normal text-transparent caret-transparent placeholder:text-fg-muted selection:bg-accent/30 selection:text-transparent ${wrapClass} ${className}`}
+        className={`scrollbar-hidden relative z-0 block w-full m-0 p-0 resize-none overflow-y-auto bg-transparent outline-none border-none ${textSize} leading-normal text-transparent caret-transparent placeholder:text-fg-muted selection:bg-accent/30 selection:text-transparent ${wrapClass} ${className}`}
         placeholder={placeholder}
         spellCheck={false}
         autoComplete="off"

@@ -9,7 +9,7 @@ export interface Token {
 const defaultTokenize = (text: string): Token[] => [{ text, className: "" }];
 
 const OVERLAY_BASE =
-  "absolute inset-0 z-10 overflow-hidden pointer-events-none text-lg leading-normal text-fg";
+  "absolute inset-0 z-10 overflow-hidden pointer-events-none leading-normal text-fg";
 
 interface TextOverlayProps {
   text: string;
@@ -18,6 +18,7 @@ interface TextOverlayProps {
   cursor?: number | null;
   cursorIdle?: boolean;
   wrap?: boolean;
+  textSize?: string;
 }
 
 export function TextOverlay({
@@ -27,6 +28,7 @@ export function TextOverlay({
   cursor = null,
   cursorIdle = false,
   wrap = true,
+  textSize = "text-lg",
 }: TextOverlayProps) {
   if (text === "" && cursor === null) return null;
 
@@ -84,7 +86,7 @@ export function TextOverlay({
   const wrapClass = wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre";
 
   return (
-    <div ref={ref} className={`${OVERLAY_BASE} ${wrapClass}`} aria-hidden="true">
+    <div ref={ref} className={`${OVERLAY_BASE} ${textSize} ${wrapClass}`} aria-hidden="true">
       {nodes}
     </div>
   );

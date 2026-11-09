@@ -3,20 +3,25 @@ import { useResizeAnimation } from "../../hooks/useResizeAnimation";
 import type { PromptHelper } from "../../hooks/promptHelper/usePromptHelper";
 import { t } from "../../lib/i18n";
 
+interface IHelper extends PromptHelper {
+  above?: boolean;
+}
+
 export default function Helper({
   options,
   selectedIndex,
   onSelect,
   setSelectedIndex,
   isOpen,
-}: PromptHelper) {
+  above = false,
+}: IHelper) {
   const ref = useRef<HTMLDivElement>(null);
   useResizeAnimation(ref, [options, isOpen]);
   if (!isOpen) return;
   return (
     <div
       ref={ref}
-      className="absolute top-full mt-2 z-50 w-[99%] bg-bg border border-border flex flex-col gap-1 shadow-lg animate-helper-in">
+      className={`absolute ${above ? "bottom-full mb-2" : "top-full mt-2"} z-50 w-[99%] bg-bg border border-border flex flex-col gap-1 shadow-lg animate-helper-in`}>
       {options.map((opt, idx) => (
         <div
           key={opt.value}

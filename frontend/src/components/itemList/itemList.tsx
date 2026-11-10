@@ -77,7 +77,7 @@ export function ItemList({ paneId }: IItemList) {
         <MarkedOffscreen paneId={paneId} listRef={listRef} />
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="@container flex-1 overflow-y-auto">
         {isFetching && !isPlaceholderData && <Loading />}
 
         {isError && <div className="px-4 py-2 text-urgent text-sm">{t("could not load items")}</div>}

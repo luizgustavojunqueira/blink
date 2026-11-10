@@ -89,6 +89,19 @@ describe("editing a row in place", () => {
     expect(document.querySelectorAll("li [data-row-editor]")).toHaveLength(1);
   });
 
+  it("keeps the other fields on the row as they were, whichever one is open", () => {
+    const shown = (field: string) => document.querySelector(`li [data-row-field=${field}]`)?.textContent;
+    const due = document.querySelector("li [title='2026-12-30']")?.textContent;
+    press("e");
+    expect(shown("tags")).toBe("#home");
+    expect(shown("due_date")).toBe(due);
+
+    press("Tab");
+    press("Tab");
+    expect(shown("title")).toBe("pay rent");
+    expect(shown("tags")).toBe("#home");
+  });
+
   it("does nothing when no row is selected", () => {
     act(() => state().select("root", null));
     press("e");

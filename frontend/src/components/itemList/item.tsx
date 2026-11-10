@@ -13,17 +13,10 @@ import {
 import { createDetailPane } from "../../lib/pane/factories";
 import type { GetItemResponse } from "../../types/backend";
 import { priorityColor, priorityMapper, statusColor, statusMapper } from "../../utils/status";
-import { daysUntil, formatDue } from "../../lib/dates/due";
+import { formatDue } from "../../lib/dates/due";
 import { t } from "../../lib/i18n";
+import { DUE_CELL, NO_DUE_SPACE, TAGS_CELL, dueClass, isDoneStatus, tagsAndDescription } from "./rowCells";
 import RowEditor from "./rowEditor";
-
-const dueClass = (due: string, isDone: boolean) => {
-  if (isDone) return "text-fg-muted";
-  const days = daysUntil(due) ?? 0;
-  if (days < 0) return "text-urgent";
-  if (days === 0) return "text-high";
-  return "text-fg-dim";
-};
 
 const markedBoxState = (
   isMarked: boolean,
@@ -56,26 +49,14 @@ const rowCells = (item: GetItemResponse, isDone: boolean) => (
       {item.title}
     </span>
 
-    <div className="flex flex-1 flex-row gap-1.5 truncate">
-      {item.tags?.map((tag, index) => (
-        <span key={`${tag}-${index}`} className="text-sm text-tag align-left">
-          #{tag}
-        </span>
-      ))}
-
-      {item.description && (
-        <span
-          className={`hidden truncate text-xs text-fg-muted sm:block ${item.tags?.length > 0 ? "ml-2.5" : ""}`}
-        >
-          {item.description}
-        </span>
-      )}
+    <div className={`${TAGS_CELL} gap-[1ch] truncate text-sm ${item.due_date ? "" : NO_DUE_SPACE}`}>
+      {tagsAndDescription(item.tags, item.description)}
     </div>
 
     {item.due_date && (
       <span
         title={item.due_date}
-        className={`w-16 shrink-0 text-right text-sm ${dueClass(item.due_date, isDone)}`}
+        className={`${DUE_CELL} ${dueClass(item.due_date, isDone)}`}
       >
         {formatDue(item.due_date)}
       </span>
@@ -87,12 +68,12 @@ function RowFailure({ guid }: { guid: string }) {
   const message = useUiStore((s) => failureMessage(s.fieldStates, guid));
   if (message === null) return null;
   return (
-    <span className="max-w-80 shrink-0 truncate text-xs text-danger">● {t("failed: {error}", { error: message })}</span>
+    <span className="absolute inset-y-0 right-0 flex max-w-80 items-center bg-bg px-4 text-xs text-danger"><span className="truncate">● {t("failed: {error}", { error: message })}</span></span>
   );
 }
 
 function ItemComponent({ item, paneId }: IItem) {
-  const isDone = item.status === "DONE" || item.status === "CANCELED";
+  const isDone = isDoneStatus(item.status);
 
   const state = useRowState(paneId, item.guid);
   const isSelected = (state & ROW_SELECTED) !== 0;
@@ -111,6 +92,7 @@ function ItemComponent({ item, paneId }: IItem) {
       className={[
         "group flex w-full flex-row items-center gap-3 py-1.5 pr-4",
         "transition-colors",
+        (state & (ROW_EDITING | ROW_FAILED)) !== 0 ? "relative" : "",
         isSelected
           ? "bg-bg-lighter duration-0"
           : isInVisualRange
@@ -155,7 +137,7 @@ function ItemComponent({ item, paneId }: IItem) {
         </svg>
       </button>
 
-      {(state & ROW_EDITING) !== 0 ? <RowEditor type={item.type} /> : rowCells(item, isDone)}
+      {(state & ROW_EDITING) !== 0 ? <RowEditor item={item} /> : rowCells(item, isDone)}
 
       {(state & ROW_FAILED) !== 0 && <RowFailure guid={item.guid} />}
     </li>

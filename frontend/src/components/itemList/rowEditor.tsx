@@ -2,17 +2,19 @@ import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTagAutocomplete } from "../../hooks/useTagAutocomplete";
 import { getAppContext } from "../../lib/appContext";
-import { formatDue } from "../../lib/dates/due";
+import { formatDue, parseDue } from "../../lib/dates/due";
 import { t } from "../../lib/i18n";
 import { TAG_MODIFIER } from "../../lib/modifiers/delimiters";
-import type { RowDraft, RowField } from "../../lib/pane/types";
+import type { RowField } from "../../lib/pane/types";
 import { saveRowEdit } from "../../lib/rowEdit";
+import { parseTagText } from "../../lib/tags/tagText";
 import { tokenizeTags } from "../../lib/tags/tokenizeTags";
 import { useUiStore } from "../../stores/ui";
-import type { ItemType } from "../../types/backend";
+import type { GetItemResponse } from "../../types/backend";
 import { priorityColor, priorityMapper, statusColor, statusMapper } from "../../utils/status";
 import Helper from "../prompt/helper";
 import TextField from "../textField/textField";
+import { DUE_CELL, NO_DUE_SPACE, TAGS_CELL, dueClass, isDoneStatus, tagsAndDescription } from "./rowCells";
 
 const EDITOR_SELECTOR = "[data-row-editor]";
 const MAX_TAG_OPTIONS = 6;
@@ -21,28 +23,41 @@ const TAG_MENU_SPACE = 340;
 
 const setDraft = (value: string) => useUiStore.getState().setRowDraft(value);
 
+const SMALL_TEXT = "text-sm leading-5";
+
 interface ICell {
   field: RowField;
   active: boolean;
   invalid: boolean;
   className: string;
+  input?: ReactNode;
+  inputClassName?: string;
   children: ReactNode;
 }
 
-function Cell({ field, active, invalid, className, children }: ICell) {
+function Cell({ field, active, invalid, className, input, inputClassName = "", children }: ICell) {
+  const typing = active && !!input;
+  const outline = invalid ? "outline outline-danger" : active ? "outline outline-accent" : "";
+
   return (
     <div
       data-row-field={field}
       data-active={active || undefined}
-      className={`${className} rounded-sm outline-offset-2 ${
-        invalid ? "outline outline-danger" : active ? "outline outline-accent" : "cursor-text"
-      }`}
+      className={`relative ${className} rounded-sm outline-offset-2 ${typing ? "h-6" : outline || "cursor-text"}`}
       onClick={(e) => {
         e.stopPropagation();
         useUiStore.getState().setRowField(field);
       }}
     >
-      {children}
+      {typing ? (
+        <div
+          className={`absolute inset-y-0 z-10 flex min-w-full items-center rounded-sm bg-bg-lighter outline-offset-2 ${outline} ${inputClassName}`}
+        >
+          {input}
+        </div>
+      ) : (
+        children
+      )}
     </div>
   );
 }
@@ -66,7 +81,7 @@ function TagsInput({ value }: { value: string }) {
       ref={inputRef}
       singleLine
       editing
-      textSize="text-base"
+      textSize={SMALL_TEXT}
       value={value}
       onChange={(next) => {
         setDraft(next);
@@ -108,7 +123,7 @@ function DueInput({ value }: { value: string }) {
       ref={inputRef}
       singleLine
       editing
-      textSize="text-base"
+      textSize={SMALL_TEXT}
       value={value}
       onChange={setDraft}
       placeholder={t("today, fri, +3, 26/11")}
@@ -117,10 +132,10 @@ function DueInput({ value }: { value: string }) {
 }
 
 interface IRowEditor {
-  type: ItemType;
+  item: GetItemResponse;
 }
 
-export default function RowEditor({ type }: IRowEditor) {
+export default function RowEditor({ item }: IRowEditor) {
   const edit = useUiStore((s) => s.rowEdit);
 
   useEffect(() => {
@@ -134,14 +149,15 @@ export default function RowEditor({ type }: IRowEditor) {
 
   if (!edit) return null;
 
-  const { field, invalid } = edit;
-  const draft: RowDraft = edit.draft;
+  const { field, invalid, draft } = edit;
   const cell = (name: RowField) => ({ field: name, active: field === name, invalid: invalid === name });
+  const isDone = isDoneStatus(draft.status);
+  const due = parseDue(draft.due_date) ?? draft.due_date;
 
   return (
     <div
       data-row-editor
-      className="flex min-w-0 flex-1 flex-row items-center gap-3"
+      className="relative flex min-w-0 flex-1 flex-row items-center gap-3"
       onDoubleClick={(e) => e.stopPropagation()}
     >
       <Cell {...cell("status")} className={`w-20 shrink-0 text-sm ${statusColor[draft.status] ?? "text-fg-dim"}`}>
@@ -152,40 +168,57 @@ export default function RowEditor({ type }: IRowEditor) {
         {priorityMapper[draft.priority]}
       </Cell>
 
-      <Cell {...cell("title")} className="flex min-w-0 flex-3 flex-row">
-        {type === "GROUP" && <span className="mr-1 text-group">▸</span>}
-        {field === "title" ? (
-          <TextField
-            singleLine
-            editing
-            textSize="text-base"
-            wrapperClassName="min-w-0"
-            value={draft.title}
-            onChange={setDraft}
-            placeholder={t("title")}
-          />
-        ) : (
-          <span className="truncate">{draft.title || <span className="text-fg-muted">{t("title")}</span>}</span>
-        )}
+      <Cell
+        {...cell("title")}
+        className="min-w-0 flex-3"
+        inputClassName="left-0 w-52"
+        input={
+          <>
+            {item.type === "GROUP" && <span className="mr-1 text-group">▸</span>}
+            <TextField
+              singleLine
+              editing
+              textSize="text-base"
+              wrapperClassName="min-w-0"
+              value={draft.title}
+              onChange={setDraft}
+              placeholder={t("title")}
+            />
+          </>
+        }
+      >
+        <span className={`block truncate ${isDone ? "text-fg-muted line-through" : "text-fg"}`}>
+          {item.type === "GROUP" && <span className="mr-1 text-group">▸</span>}
+          {draft.title || <span className="text-fg-muted">{t("title")}</span>}
+        </span>
       </Cell>
 
-      <Cell {...cell("tags")} className="min-w-0 flex-1">
-        {field === "tags" ? (
-          <TagsInput value={draft.tags} />
-        ) : (
-          <span className="block truncate text-sm text-tag">
-            {draft.tags || <span className="text-fg-muted">{t("tags")}</span>}
-          </span>
-        )}
+      <Cell
+        {...cell("tags")}
+        className={`${TAGS_CELL} ${item.due_date ? "" : NO_DUE_SPACE}`}
+        inputClassName="right-0 w-52"
+        input={<TagsInput value={draft.tags} />}
+      >
+        <div className="flex min-w-0 flex-1 flex-row gap-[1ch] truncate text-sm">
+          {tagsAndDescription(parseTagText(draft.tags), item.description)}
+          {draft.tags.trim() === "" && !item.description && <span className="text-fg-muted">{t("tags")}</span>}
+        </div>
       </Cell>
 
-      <Cell {...cell("due_date")} className={`shrink-0 ${field === "due_date" ? "w-56" : "w-16 whitespace-nowrap text-right text-sm text-fg-dim"}`}>
-        {field === "due_date" ? (
-          <DueInput value={draft.due_date} />
-        ) : (
-          formatDue(draft.due_date) || <span className="text-fg-muted">{t("due")}</span>
-        )}
-      </Cell>
+      <div className={item.due_date ? "shrink-0" : "absolute right-0"}>
+        <Cell
+          {...cell("due_date")}
+          className={`${DUE_CELL} ${dueClass(due, isDone)}`}
+          inputClassName="right-0 w-52"
+          input={<DueInput value={draft.due_date} />}
+        >
+          {due ? (
+            <span className={item.due_date ? "" : "bg-bg-lighter"}>{formatDue(due)}</span>
+          ) : (
+            <span className="hidden text-fg-muted @3xl:inline">{t("due")}</span>
+          )}
+        </Cell>
+      </div>
     </div>
   );
 }

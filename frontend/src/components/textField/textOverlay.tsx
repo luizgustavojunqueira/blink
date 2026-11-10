@@ -9,7 +9,7 @@ export interface Token {
 const defaultTokenize = (text: string): Token[] => [{ text, className: "" }];
 
 const OVERLAY_BASE =
-  "absolute inset-0 z-10 overflow-hidden pointer-events-none leading-normal text-fg";
+  "absolute inset-0 z-10 overflow-hidden pointer-events-none text-fg";
 
 interface TextOverlayProps {
   text: string;
@@ -28,7 +28,7 @@ export function TextOverlay({
   cursor = null,
   cursorIdle = false,
   wrap = true,
-  textSize = "text-lg",
+  textSize = "text-lg leading-normal",
 }: TextOverlayProps) {
   if (text === "" && cursor === null) return null;
 

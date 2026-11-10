@@ -47,7 +47,7 @@ export default function TextField({
   maxHeight = DEFAULT_MAX_HEIGHT,
   singleLine = false,
   mask = false,
-  textSize = "text-lg",
+  textSize = "text-lg leading-normal",
   placeholder,
   testId,
   className = "",
@@ -170,7 +170,7 @@ export default function TextField({
           overlayRef.current.scrollTop = e.currentTarget.scrollTop;
           overlayRef.current.scrollLeft = e.currentTarget.scrollLeft;
         }}
-        className={`scrollbar-hidden relative z-0 block w-full m-0 p-0 resize-none overflow-y-auto bg-transparent outline-none border-none ${textSize} leading-normal text-transparent caret-transparent placeholder:text-fg-muted selection:bg-accent/30 selection:text-transparent ${wrapClass} ${className}`}
+        className={`scrollbar-hidden relative z-0 block w-full m-0 p-0 resize-none overflow-y-auto bg-transparent outline-none border-none ${textSize} text-transparent caret-transparent placeholder:text-fg-muted selection:bg-accent/30 selection:text-transparent ${wrapClass} ${className}`}
         placeholder={placeholder}
         spellCheck={false}
         autoComplete="off"

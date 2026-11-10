@@ -147,6 +147,10 @@ describe("Item due date", () => {
     expect(dueLabel({ due_date: "2026-11-19" })).toHaveTextContent("tomorrow");
   });
 
+  it("keeps a date in another year on one line", () => {
+    expect(dueLabel({ due_date: "2027-10-25" })).toHaveClass("whitespace-nowrap");
+  });
+
   it("highlights overdue items", () => {
     expect(dueLabel({ due_date: "2026-11-10" })).toHaveClass("text-urgent");
   });

@@ -137,6 +137,32 @@ export async function measureInteractions(browser: Browser, count: number): Prom
 
     R.statusChange = await repeat(20, (i) => p.press(i % 2 ? "1" : "2"));
 
+    const focused = () => document.activeElement;
+    R.rowEditOpen = [];
+    R.rowEditTyping = [];
+    R.rowEditField = [];
+    R.rowEditCancel = [];
+    R.rowEditSave = [];
+    for (let i = 0; i < 10; i++) {
+      R.rowEditOpen.push(await p.press("e"));
+      R.rowEditTyping.push(...await p.type(" abc"));
+      for (let f = 0; f < 5; f++) R.rowEditField.push(await p.press("Tab", focused()));
+      R.rowEditCancel.push(await p.press("Escape", focused()));
+
+      await p.press("e");
+      const title = "edited in place " + i;
+      await p.type(title);
+      const row = focused().closest("li");
+      const t = performance.now();
+      focused().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+      for (let n = 0; n < 5000 && (row.querySelector("textarea") || !row.textContent.includes(title)); n++) await p.yieldTask();
+      if (row.querySelector("textarea") || !row.textContent.includes(title)) throw new Error("the row never showed the new title");
+      await p.settle();
+      R.rowEditSave.push(performance.now() - t);
+      await new Promise((r) => setTimeout(r, 100));
+      await p.press("j");
+    }
+
     await p.press("i");
     R.promptTyping = await p.type("number 12 abc");
 

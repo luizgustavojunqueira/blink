@@ -14,6 +14,7 @@ import { listNavigationBindings } from "./implementations/listNavigation";
 import { markBindings } from "./implementations/mark";
 import { paneNavigation } from "./implementations/panes";
 import { bulkUpdateStatusBindings, statusKeyBindings } from "./implementations/update";
+import { rowEditBindings } from "./implementations/rowEdit";
 import { visualMode } from "./implementations/visualMode";
 import type { KeyBinding, KeyQueryContext } from "./types";
 
@@ -34,6 +35,7 @@ export const keyBindings: KeyBinding[] = [
   ...configPaneBindings,
   ...profilePaneBindings,
   ...historyPaneBindings,
+  ...rowEditBindings,
 ];
 
 export type KeyMapId = keyof typeof keyBindings;

@@ -1,11 +1,21 @@
 import { newId } from "../../lib/id";
 import { memo } from "react";
 import { useUiStore } from "../../stores/ui";
-import { ROW_IN_RANGE, ROW_MARKED, ROW_SELECTED, useRowState } from "../../hooks/useRowState";
+import {
+  ROW_EDITING,
+  ROW_FAILED,
+  ROW_IN_RANGE,
+  ROW_MARKED,
+  ROW_SELECTED,
+  failureMessage,
+  useRowState,
+} from "../../hooks/useRowState";
 import { createDetailPane } from "../../lib/pane/factories";
 import type { GetItemResponse } from "../../types/backend";
 import { priorityColor, priorityMapper, statusColor, statusMapper } from "../../utils/status";
 import { daysUntil, formatDue } from "../../lib/dates/due";
+import { t } from "../../lib/i18n";
+import RowEditor from "./rowEditor";
 
 const dueClass = (due: string, isDone: boolean) => {
   if (isDone) return "text-fg-muted";
@@ -29,6 +39,56 @@ const markedBoxState = (
 interface IItem {
   item: GetItemResponse;
   paneId: string;
+}
+
+const rowCells = (item: GetItemResponse, isDone: boolean) => (
+  <>
+    <span className={`w-20 shrink-0 text-sm ${statusColor[item.status] ?? "text-fg-dim"}`}>
+      {statusMapper[item.status]}
+    </span>
+
+    <span className={`w-16 shrink-0 text-sm ${priorityColor[item.priority] ?? "text-fg-dim"}`}>
+      {item.priority !== "NORMAL" && priorityMapper[item.priority]}
+    </span>
+
+    <span className={`flex-3 truncate ${isDone ? "text-fg-muted line-through" : "text-fg"}`}>
+      {item.type === "GROUP" && <span className="mr-1 text-group">▸</span>}
+      {item.title}
+    </span>
+
+    <div className="flex flex-1 flex-row gap-1.5 truncate">
+      {item.tags?.map((tag, index) => (
+        <span key={`${tag}-${index}`} className="text-sm text-tag align-left">
+          #{tag}
+        </span>
+      ))}
+
+      {item.description && (
+        <span
+          className={`hidden truncate text-xs text-fg-muted sm:block ${item.tags?.length > 0 ? "ml-2.5" : ""}`}
+        >
+          {item.description}
+        </span>
+      )}
+    </div>
+
+    {item.due_date && (
+      <span
+        title={item.due_date}
+        className={`w-16 shrink-0 text-right text-sm ${dueClass(item.due_date, isDone)}`}
+      >
+        {formatDue(item.due_date)}
+      </span>
+    )}
+  </>
+);
+
+function RowFailure({ guid }: { guid: string }) {
+  const message = useUiStore((s) => failureMessage(s.fieldStates, guid));
+  if (message === null) return null;
+  return (
+    <span className="max-w-80 shrink-0 truncate text-xs text-danger">● {t("failed: {error}", { error: message })}</span>
+  );
 }
 
 function ItemComponent({ item, paneId }: IItem) {
@@ -95,43 +155,9 @@ function ItemComponent({ item, paneId }: IItem) {
         </svg>
       </button>
 
-      <span className={`w-20 shrink-0 text-sm ${statusColor[item.status] ?? "text-fg-dim"}`}>
-        {statusMapper[item.status]}
-      </span>
+      {(state & ROW_EDITING) !== 0 ? <RowEditor type={item.type} /> : rowCells(item, isDone)}
 
-      <span className={`w-16 shrink-0 text-sm ${priorityColor[item.priority] ?? "text-fg-dim"}`}>
-        {item.priority !== "NORMAL" && priorityMapper[item.priority]}
-      </span>
-
-      <span className={`flex-3 truncate ${isDone ? "text-fg-muted line-through" : "text-fg"}`}>
-        {item.type === "GROUP" && <span className="mr-1 text-group">▸</span>}
-        {item.title}
-      </span>
-
-      <div className="flex flex-1 flex-row gap-1.5 truncate">
-        {item.tags?.map((tag, index) => (
-          <span key={`${tag}-${index}`} className="text-sm text-tag align-left">
-            #{tag}
-          </span>
-        ))}
-
-        {item.description && (
-          <span
-            className={`hidden truncate text-xs text-fg-muted sm:block ${item.tags?.length > 0 ? "ml-2.5" : ""}`}
-          >
-            {item.description}
-          </span>
-        )}
-      </div>
-
-      {item.due_date && (
-        <span
-          title={item.due_date}
-          className={`w-16 shrink-0 text-right text-sm ${dueClass(item.due_date, isDone)}`}
-        >
-          {formatDue(item.due_date)}
-        </span>
-      )}
+      {(state & ROW_FAILED) !== 0 && <RowFailure guid={item.guid} />}
     </li>
   );
 }

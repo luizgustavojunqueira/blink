@@ -11,6 +11,8 @@ export function useKeyMap(app: AppContext) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+
       const state = useUiStore.getState();
       const pane = state.panes.find((p) => p.id === state.activePaneId);
       if (!pane) return;

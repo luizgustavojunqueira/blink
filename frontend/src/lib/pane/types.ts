@@ -55,3 +55,24 @@ export const DETAIL_FIELDS = [
 ] as const satisfies readonly EditableField[];
 
 export type DetailField = (typeof DETAIL_FIELDS)[number];
+
+export const ROW_FIELDS = [
+  "status",
+  "priority",
+  "title",
+  "tags",
+  "due_date",
+] as const satisfies readonly DetailField[];
+
+export type RowField = (typeof ROW_FIELDS)[number];
+
+export type RowDraft = Record<RowField, string>;
+
+export type RowEdit = {
+  paneId: string;
+  guid: string;
+  field: RowField;
+  initial: RowDraft;
+  draft: RowDraft;
+  invalid: RowField | null;
+};

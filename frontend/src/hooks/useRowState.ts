@@ -1,10 +1,12 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { useUiStore, type UiState } from "../stores/ui";
+import { useUiStore, type FieldState, type UiState } from "../stores/ui";
 import type { ListPane } from "../lib/pane/types";
 
 export const ROW_SELECTED = 1;
 export const ROW_MARKED = 2;
 export const ROW_IN_RANGE = 4;
+export const ROW_EDITING = 8;
+export const ROW_FAILED = 16;
 
 const BULK_ROWS = 50;
 
@@ -13,6 +15,7 @@ type Rows = Map<string, Set<Listener>>;
 type Range = [number, number] | null;
 
 const listeners = new Map<string, Rows>();
+const failedCache = new WeakMap<Record<string, FieldState>, Set<string>>();
 const indexCache = new WeakMap<string[], Map<string, number>>();
 let unsubscribeStore: (() => void) | null = null;
 let notified = 0;
@@ -25,6 +28,26 @@ export function guidIndex(guids: string[], guid: string): number {
     indexCache.set(guids, index);
   }
   return index.get(guid) ?? -1;
+}
+
+function failedGuids(fieldStates: Record<string, FieldState>): Set<string> {
+  let failed = failedCache.get(fieldStates);
+  if (!failed) {
+    failed = new Set();
+    for (const key in fieldStates) {
+      if (fieldStates[key].status === "error") failed.add(key.slice(0, key.lastIndexOf(":")));
+    }
+    failedCache.set(fieldStates, failed);
+  }
+  return failed;
+}
+
+export function failureMessage(fieldStates: Record<string, FieldState>, guid: string): string | null {
+  for (const key in fieldStates) {
+    const state = fieldStates[key];
+    if (state.status === "error" && key.startsWith(`${guid}:`)) return state.message;
+  }
+  return null;
 }
 
 const findListPane = (s: UiState, paneId: string): ListPane | undefined => {
@@ -47,6 +70,8 @@ export function rowState(s: UiState, paneId: string, guid: string): number {
   let state = 0;
   if (pane.selectedGuid === guid) state |= ROW_SELECTED;
   if (pane.markedGuids.has(guid)) state |= ROW_MARKED;
+  if (s.rowEdit?.guid === guid && s.rowEdit.paneId === paneId) state |= ROW_EDITING;
+  if (failedGuids(s.fieldStates).has(guid)) state |= ROW_FAILED;
 
   const range = visualRange(s, pane);
   if (range) {
@@ -95,8 +120,26 @@ function onStoreChange(next: UiState, prev: UiState) {
   if (notified > BULK_ROWS) suppressTransitions();
 }
 
+const notifyFailures = (rows: Rows, next: UiState, prev: UiState) => {
+  const after = failedGuids(next.fieldStates);
+  const before = failedGuids(prev.fieldStates);
+  for (const g of before) if (!after.has(g)) notify(rows, g);
+  for (const g of after) if (!before.has(g)) notify(rows, g);
+};
+
+const notifyRowEdit = (rows: Rows, paneId: string, next: UiState, prev: UiState) => {
+  const after = next.rowEdit?.paneId === paneId ? next.rowEdit.guid : null;
+  const before = prev.rowEdit?.paneId === paneId ? prev.rowEdit.guid : null;
+  if (after === before) return;
+  notify(rows, before);
+  notify(rows, after);
+};
+
 function notifyPanes(next: UiState, prev: UiState) {
   for (const [paneId, rows] of listeners) {
+    if (next.rowEdit !== prev.rowEdit) notifyRowEdit(rows, paneId, next, prev);
+    if (next.fieldStates !== prev.fieldStates) notifyFailures(rows, next, prev);
+
     const after = findListPane(next, paneId);
     const before = findListPane(prev, paneId);
 

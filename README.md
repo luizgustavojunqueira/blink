@@ -71,6 +71,7 @@ Other commands: `:filter`, `:delete`, `:archive`, `:group`, `:theme`, `:today`, 
 | `h` | Close the current pane |
 | `ctrl+h` / `ctrl+l` | Focus the pane on the left / right |
 | `1` … `5` | Set status: todo, in progress, done, canceled, archived |
+| `e` | Edit the row in place: `tab` / `shift+tab` move between fields, `h` / `l` or numbers pick status and priority, `enter` saves, `escape` cancels |
 | `space`, `v` | Mark a row, select a range |
 | `d d`, `u` | Delete, undo |
 | `t` | Show or hide the key hints |

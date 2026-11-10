@@ -3,10 +3,14 @@ import { create, type StateCreator } from "zustand";
 import { Group, type GetItemRequest, type ItemType } from "../types/backend";
 import {
   DETAIL_FIELDS,
+  ROW_FIELDS,
   type DetailField,
   type ListPane,
   type Pane,
   type PaneType,
+  type RowDraft,
+  type RowEdit,
+  type RowField,
 } from "../lib/pane/types";
 import {
   createConfigPane,
@@ -28,6 +32,7 @@ export type UiState = {
   showHint: boolean;
   currentKeySeq: string;
   fieldStates: Record<string, FieldState>;
+  rowEdit: RowEdit | null;
 };
 
 export type UiActions = {
@@ -61,6 +66,11 @@ export type UiActions = {
   openProfile: () => void;
   openHistory: () => void;
   selectRow: (paneId: string, rowId: string) => void;
+  startRowEdit: (paneId: string, guid: string, draft: RowDraft, field?: RowField) => void;
+  setRowField: (field: RowField) => void;
+  moveRowField: (dir: 1 | -1) => void;
+  setRowDraft: (value: string) => void;
+  rejectRowField: (field: RowField) => void;
 };
 
 const findPane = (panes: Pane[], paneId: string) => panes.find((p) => p.id === paneId);
@@ -146,6 +156,9 @@ const syncChildPanes = (prev: Pane[], next: Pane[]): Pane[] => {
   return changed ? out : next;
 };
 
+const dropStaleRowEdit = (patch: Partial<UiStore>, current: RowEdit | null): Partial<UiStore> =>
+  current && patch.mode && patch.mode !== "edit" ? { ...patch, rowEdit: null } : patch;
+
 type UiStore = UiState & UiActions;
 
 export const HINT_STORAGE_KEY = "blink-hint";
@@ -171,7 +184,10 @@ const withPaneSync =
   (set, get, api) =>
     config(
       (partial) => {
-        const patch = typeof partial === "function" ? partial(get()) : partial;
+        const patch = dropStaleRowEdit(
+          typeof partial === "function" ? partial(get()) : partial,
+          get().rowEdit,
+        );
 
         const prevActiveId = get().activePaneId;
         const focusLeft = !!patch.activePaneId && patch.activePaneId !== prevActiveId;
@@ -209,6 +225,7 @@ export const useUiStore = create<UiStore>(
     showHint: loadShowHint(),
     currentKeySeq: "",
     fieldStates: {},
+    rowEdit: null,
 
     setCurrentKeySeq: (keySeq: string) => set({ currentKeySeq: keySeq }),
 
@@ -252,7 +269,13 @@ export const useUiStore = create<UiStore>(
               : pane.selectedGuid,
         };
 
-        return { panes: mapActivePane(s.panes, paneId, nextPane) };
+        const lostRowEdit =
+          s.rowEdit?.paneId === paneId && !newGuids.includes(s.rowEdit.guid);
+
+        return {
+          panes: mapActivePane(s.panes, paneId, nextPane),
+          ...(lostRowEdit ? { mode: "normal" as const } : {}),
+        };
       }),
 
     moveDown: (steps = 1, all = false) =>
@@ -435,7 +458,7 @@ export const useUiStore = create<UiStore>(
 
     escape: () =>
       set((s) => {
-        if (s.mode === "insert") return { mode: "normal" };
+        if (s.mode === "insert" || s.mode === "edit") return { mode: "normal" };
 
         if (s.mode === "visual") {
           const pane = findPane(s.panes, s.activePaneId);
@@ -629,5 +652,46 @@ export const useUiStore = create<UiStore>(
           }),
         };
       }),
+
+    startRowEdit: (paneId, guid, draft, field = "title") =>
+      set((s) => {
+        const pane = findPane(s.panes, paneId);
+        if (!pane || pane.type !== "list" || !pane.renderedGuids.includes(guid)) return {};
+        return {
+          activePaneId: paneId,
+          mode: "edit",
+          rowEdit: { paneId, guid, field, initial: draft, draft, invalid: null },
+        };
+      }),
+
+    setRowField: (field) =>
+      set((s) =>
+        s.rowEdit && s.rowEdit.field !== field ? { rowEdit: { ...s.rowEdit, field } } : {},
+      ),
+
+    moveRowField: (dir) =>
+      set((s) => {
+        if (!s.rowEdit) return {};
+        const idx = ROW_FIELDS.indexOf(s.rowEdit.field) + dir;
+        const field = ROW_FIELDS[(idx + ROW_FIELDS.length) % ROW_FIELDS.length];
+        return { rowEdit: { ...s.rowEdit, field } };
+      }),
+
+    setRowDraft: (value) =>
+      set((s) => {
+        if (!s.rowEdit) return {};
+        const { field, draft, invalid } = s.rowEdit;
+        if (draft[field] === value) return {};
+        return {
+          rowEdit: {
+            ...s.rowEdit,
+            draft: { ...draft, [field]: value },
+            invalid: invalid === field ? null : invalid,
+          },
+        };
+      }),
+
+    rejectRowField: (field) =>
+      set((s) => (s.rowEdit ? { rowEdit: { ...s.rowEdit, field, invalid: field } } : {})),
   })),
 );

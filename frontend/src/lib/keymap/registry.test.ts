@@ -9,7 +9,7 @@ import {
   resolve,
 } from "./registry";
 import type { KeyQueryContext, Mode } from "./types";
-import type { DetailField, ListPane } from "../pane/types";
+import type { DetailField, ListPane, RowField } from "../pane/types";
 import { Group, Task } from "../../types/backend";
 import type { ItemType } from "../../types/backend";
 
@@ -72,6 +72,11 @@ const detailCtx = (mode: Mode, selectedField: DetailField): KeyQueryContext => {
   } as KeyQueryContext;
 };
 
+const rowEditCtx = (field: RowField): KeyQueryContext => {
+  const base = ctx("edit");
+  return { ...base, ui: { ...base.ui, rowEdit: { field } } } as KeyQueryContext;
+};
+
 const configCtx = (selectedRow: string): KeyQueryContext => {
   const pane = { id: "config-0", type: "config" as const, selectedRow };
   return {
@@ -114,6 +119,13 @@ describe("keymap registry: resolve", () => {
     expect(resolve("i", ctx("insert"))).toBeUndefined();
   });
 
+  it("leaves every character to the text field while editing a row", () => {
+    for (const key of ["e", "j", "h", "l", "3", "space", "g", "/"]) {
+      expect(resolve(key, rowEditCtx("title")), key).toBeUndefined();
+      expect(isPrefix(key, rowEditCtx("title")), key).toBe(false);
+    }
+  });
+
   it("returns undefined for an unbound key", () => {
     expect(resolve("z", ctx("normal"))).toBeUndefined();
     expect(resolve("ctrl+z", ctx("normal"))).toBeUndefined();
@@ -132,6 +144,9 @@ describe("keymap registry: resolve", () => {
       detailCtx("normal", "status"),
       detailCtx("normal", "priority"),
       detailCtx("normal", "title"),
+      rowEditCtx("title"),
+      rowEditCtx("status"),
+      rowEditCtx("priority"),
       configCtx("theme:gruvbox"),
       configCtx("theme:mine"),
       configCtx("key:list:down"),

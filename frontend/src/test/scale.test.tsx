@@ -94,6 +94,23 @@ describe("scale: list navigation in the store", () => {
   });
 });
 
+describe("scale: editing a row in place", () => {
+  it("opens, types 1000 characters and leaves over 50k rows quickly", async () => {
+    const guids = guidsOf(50_000);
+    const paneId = showList(guids);
+    const draft = { status: ToDo, priority: Normal, title: "", tags: "", due_date: "" };
+
+    const ms = await timed(() => {
+      state().startRowEdit(paneId, guids[49_999], draft);
+      for (let i = 0; i < 1000; i++) state().setRowDraft("x".repeat(i % 80));
+      state().escape();
+    });
+
+    expect(state().rowEdit).toBeNull();
+    expect(ms).toBeLessThan(500);
+  });
+});
+
 describe("scale: row re-renders", () => {
   const ROWS = 2_000;
 
@@ -139,6 +156,44 @@ describe("scale: row re-renders", () => {
     act(() => state().moveDown(1));
 
     expect([...renders.keys()].sort()).toEqual([`g${ROWS / 2}`, `g${ROWS / 2 + 1}`]);
+    view.unmount();
+  });
+
+  it("re-renders only the edited row on entering and leaving the edit, and none while typing", () => {
+    const guids = guidsOf(ROWS);
+    const paneId = showList(guids);
+    const { renders, view } = renderRows(paneId, guids);
+    const draft = { status: ToDo, priority: Normal, title: "task", tags: "", due_date: "" };
+    renders.clear();
+
+    act(() => state().startRowEdit(paneId, "g0", draft));
+    expect([...renders.keys()]).toEqual(["g0"]);
+    renders.clear();
+
+    act(() => {
+      for (let i = 0; i < 50; i++) state().setRowDraft(`task ${i}`);
+      state().moveRowField(1);
+    });
+    expect(renders.size).toBe(0);
+
+    act(() => state().escape());
+    expect([...renders.keys()]).toEqual(["g0"]);
+    view.unmount();
+  });
+
+  it("re-renders only the row whose save failed", () => {
+    const guids = guidsOf(ROWS);
+    const paneId = showList(guids);
+    const { renders, view } = renderRows(paneId, guids);
+    renders.clear();
+
+    act(() => state().setFieldState("g7:title", { status: "saving" }));
+    expect(renders.size).toBe(0);
+
+    act(() => state().setFieldState("g7:title", { status: "error", message: "offline" }));
+    expect([...renders.keys()]).toEqual(["g7"]);
+
+    act(() => state().setFieldState("g7:title", null));
     view.unmount();
   });
 

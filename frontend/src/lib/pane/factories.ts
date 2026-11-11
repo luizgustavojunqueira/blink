@@ -24,7 +24,7 @@ export const createDetailPane = (id: string, itemGuid: string): DetailPane => ({
 
 export const createConfigPane = (id: string, selectedRow: string | null = null): ConfigPane => ({
   id,
-  type: "config",
+  type: "settings",
   selectedRow,
 });
 

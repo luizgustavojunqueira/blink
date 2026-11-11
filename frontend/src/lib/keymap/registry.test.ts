@@ -78,7 +78,7 @@ const rowEditCtx = (field: RowField): KeyQueryContext => {
 };
 
 const configCtx = (selectedRow: string): KeyQueryContext => {
-  const pane = { id: "config-0", type: "config" as const, selectedRow };
+  const pane = { id: "config-0", type: "settings" as const, selectedRow };
   return {
     ui: { mode: "normal", panes: [pane], activePaneId: pane.id },
     pane,

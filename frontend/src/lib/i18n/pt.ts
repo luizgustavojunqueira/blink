@@ -12,8 +12,6 @@ export const pt: Record<string, string> = {
   password: "senha",
   "tab moves": "tab avança",
 
-  Settings: "Configurações",
-  Profile: "Perfil",
   History: "Histórico",
   Home: "Início",
 
@@ -199,7 +197,7 @@ export const pt: Record<string, string> = {
   global: "global",
   list: "lista",
   detail: "detalhe",
-  config: "config",
+  settings: "configurações",
   history: "histórico",
   profile: "perfil",
   misc: "outros",

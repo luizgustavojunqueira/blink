@@ -11,17 +11,13 @@ interface IBreadcrumbItem {
 export default function BreadcrumbItem({ type, guid, isLast }: IBreadcrumbItem) {
   const item = useItem(guid ?? "");
 
-  const label =
-    type === "config"
-      ? t("Settings")
-      : type === "profile"
-        ? t("Profile")
-        : type === "history"
-          ? t("History")
-          : (item?.title ?? (type === "list" && !guid ? t("Home") : "..."));
+  const isItem = type === "list" || type === "detail";
+  const label = isItem
+    ? (item?.title ?? (type === "list" && !guid ? t("Home") : "..."))
+    : t(type);
 
   return (
-    <span title={label} className={`truncate max-w-40 ${isLast ? "text-fg font-medium" : ""}`}>
+    <span title={label} className={`truncate max-w-40 ${isItem ? "" : "capitalize"} ${isLast ? "text-fg font-medium" : ""}`}>
       {label}
     </span>
   );

@@ -106,7 +106,7 @@ const commitVisualSelection =(pane: ListPane, fallbackAnchor?: string | null) =>
 const syncChild = (parent: Pane, child: Pane): Pane => {
   if (
     parent.type !== "list" ||
-    child.type === "config" ||
+    child.type === "settings" ||
     child.type === "profile" ||
     child.type === "history"
   )
@@ -590,7 +590,7 @@ export const useUiStore = create<UiStore>(
 
     openConfig: (selectedRow = null) =>
       set((s) => {
-        const existing = s.panes.find((p) => p.type === "config");
+        const existing = s.panes.find((p) => p.type === "settings");
         if (existing) return { activePaneId: existing.id };
 
         const idx = s.panes.findIndex((p) => p.id === s.activePaneId);
@@ -630,7 +630,7 @@ export const useUiStore = create<UiStore>(
     selectRow: (paneId, rowId) =>
       set((s) => {
         const pane = findPane(s.panes, paneId);
-        if (!pane || (pane.type !== "config" && pane.type !== "profile" && pane.type !== "history"))
+        if (!pane || (pane.type !== "settings" && pane.type !== "profile" && pane.type !== "history"))
           return {};
         if (pane.selectedRow === rowId && s.activePaneId === paneId) return {};
         return {

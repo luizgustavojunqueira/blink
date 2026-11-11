@@ -45,7 +45,7 @@ function RowShell({
   const ref = useRef<HTMLLIElement>(null);
   const selectRow = useUiStore((s) => s.selectRow);
   const select = useCallback<PaneSelector<boolean>>(
-    (pane) => pane?.type === "config" && pane.selectedRow === rowId,
+    (pane) => pane?.type === "settings" && pane.selectedRow === rowId,
     [rowId],
   );
   const isSelected = usePaneValue(paneId, select);

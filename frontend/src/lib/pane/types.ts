@@ -1,6 +1,6 @@
 import type { GetItemRequest, GetItemResponse, ItemType } from "../../types/backend";
 
-export type PaneType = "list" | "detail" | "config" | "profile" | "history";
+export type PaneType = "list" | "detail" | "settings" | "profile" | "history";
 
 export type ListPane = {
   id: string;
@@ -24,7 +24,7 @@ export type DetailPane = {
 
 export type ConfigPane = {
   id: string;
-  type: "config";
+  type: "settings";
   selectedRow: string | null;
 };
 

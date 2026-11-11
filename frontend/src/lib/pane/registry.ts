@@ -9,7 +9,7 @@ import HistoryPane from "../../components/history/historyPane";
 export const paneRegistry: Record<PaneType, { Component: FC<{ paneId: string }> }> = {
   list: { Component: ItemList },
   detail: { Component: ItemDetail },
-  config: { Component: ConfigPane },
+  settings: { Component: ConfigPane },
   profile: { Component: ProfilePane },
   history: { Component: HistoryPane },
 };

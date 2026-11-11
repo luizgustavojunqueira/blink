@@ -244,7 +244,7 @@ describe("config store: rows", () => {
     expect(rows.some((r) => r.kind === "color")).toBe(false);
     expect(rows.some((r) => r.kind === "key" && r.binding.fixed)).toBe(false);
     expect(
-      rows.some((r) => r.kind === "key" && r.binding.scope === "config"),
+      rows.some((r) => r.kind === "key" && r.binding.scope === "settings"),
     ).toBe(false);
   });
 });

@@ -23,7 +23,7 @@ export function useConfigEdit({
     (pane, ui) =>
       pane?.id === ui.activePaneId &&
       ui.mode === "insert" &&
-      pane.type === "config" &&
+      pane.type === "settings" &&
       pane.selectedRow === rowId,
     [rowId],
   );

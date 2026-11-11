@@ -9,7 +9,7 @@ import type { Pane } from "../../pane/types";
 import type { KeyBinding, KeyQueryContext } from "../types";
 
 const rowOf = (pane: Pane): RowRef | null =>
-  pane.type === "config" ? parseRowId(pane.selectedRow) : null;
+  pane.type === "settings" ? parseRowId(pane.selectedRow) : null;
 
 const onRow =
   (test: (row: RowRef) => boolean) =>
@@ -26,7 +26,7 @@ function moveRow(
   pane: Pane,
   to: (index: number, last: number) => number,
 ) {
-  if (pane.type !== "config") return;
+  if (pane.type !== "settings") return;
   const rows = app.config.rows();
   if (rows.length === 0) return;
 
@@ -47,7 +47,7 @@ const nav = (
   id,
   keys,
   modes: ["normal"],
-  scope: "config",
+  scope: "settings",
   description,
   hint: { group: "nav" },
   fixed: true,
@@ -76,7 +76,7 @@ export const configPaneBindings: KeyBinding[] = [
     id: "config:apply",
     keys: ["enter", "space"],
     modes: ["normal"],
-    scope: "config",
+    scope: "settings",
     description: "Use theme",
     hint: { group: "item" },
     fixed: true,
@@ -90,7 +90,7 @@ export const configPaneBindings: KeyBinding[] = [
     id: "config:cycleAnimations",
     keys: ["enter", "space"],
     modes: ["normal"],
-    scope: "config",
+    scope: "settings",
     description: "Switch animations",
     hint: { group: "item" },
     fixed: true,
@@ -105,7 +105,7 @@ export const configPaneBindings: KeyBinding[] = [
     id: "config:cycleLanguage",
     keys: ["enter", "space"],
     modes: ["normal"],
-    scope: "config",
+    scope: "settings",
     description: "Switch language",
     hint: { group: "item" },
     fixed: true,
@@ -120,7 +120,7 @@ export const configPaneBindings: KeyBinding[] = [
     id: "config:edit",
     keys: ["i", "enter"],
     modes: ["normal"],
-    scope: "config",
+    scope: "settings",
     description: "Edit",
     hint: { group: "item" },
     fixed: true,
@@ -131,7 +131,7 @@ export const configPaneBindings: KeyBinding[] = [
     id: "config:rename",
     keys: ["i"],
     modes: ["normal"],
-    scope: "config",
+    scope: "settings",
     description: "Rename theme",
     hint: { group: "item" },
     fixed: true,
@@ -142,7 +142,7 @@ export const configPaneBindings: KeyBinding[] = [
     id: "config:duplicate",
     keys: ["y"],
     modes: ["normal"],
-    scope: "config",
+    scope: "settings",
     description: "Copy theme to edit",
     hint: { group: "item" },
     fixed: true,
@@ -158,7 +158,7 @@ export const configPaneBindings: KeyBinding[] = [
     id: "config:delete",
     keys: ["d d"],
     modes: ["normal"],
-    scope: "config",
+    scope: "settings",
     description: "Delete theme",
     hint: { group: "item" },
     fixed: true,
@@ -174,7 +174,7 @@ export const configPaneBindings: KeyBinding[] = [
     id: "config:revoke",
     keys: ["d d"],
     modes: ["normal"],
-    scope: "config",
+    scope: "settings",
     description: "Revoke agent",
     hint: { group: "item" },
     fixed: true,
@@ -190,7 +190,7 @@ export const configPaneBindings: KeyBinding[] = [
     id: "config:copyToken",
     keys: ["y"],
     modes: ["normal"],
-    scope: "config",
+    scope: "settings",
     description: "Copy agent token",
     hint: { group: "item" },
     fixed: true,
@@ -210,7 +210,7 @@ export const configPaneBindings: KeyBinding[] = [
     id: "config:reset",
     keys: ["r"],
     modes: ["normal"],
-    scope: "config",
+    scope: "settings",
     description: "Reset to default",
     hint: { group: "item" },
     fixed: true,

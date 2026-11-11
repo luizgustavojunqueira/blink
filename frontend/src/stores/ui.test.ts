@@ -933,14 +933,14 @@ describe("ui store: setFieldState", () => {
 });
 
 describe("ui store: config pane", () => {
-  const config = () => state().panes.find((p) => p.type === "config") as ConfigPane | undefined;
+  const config = () => state().panes.find((p) => p.type === "settings") as ConfigPane | undefined;
 
   it("opens next to the active pane with the given row selected", () => {
     seedRoot(["a"], "a");
 
     state().openConfig("theme:nord");
 
-    expect(state().panes.map((p) => p.type)).toEqual(["list", "config"]);
+    expect(state().panes.map((p) => p.type)).toEqual(["list", "settings"]);
     expect(state().activePaneId).toBe(config()?.id);
     expect(config()?.selectedRow).toBe("theme:nord");
   });
@@ -952,7 +952,7 @@ describe("ui store: config pane", () => {
 
     state().openConfig();
 
-    expect(state().panes.map((p) => p.type)).toEqual(["list", "config"]);
+    expect(state().panes.map((p) => p.type)).toEqual(["list", "settings"]);
   });
 
   it("focuses the open config pane instead of opening another", () => {
@@ -962,7 +962,7 @@ describe("ui store: config pane", () => {
 
     state().openConfig("theme:gruvbox");
 
-    expect(state().panes.filter((p) => p.type === "config")).toHaveLength(1);
+    expect(state().panes.filter((p) => p.type === "settings")).toHaveLength(1);
     expect(state().activePaneId).toBe(id);
     expect(config()?.selectedRow).toBe("theme:nord");
   });
@@ -974,7 +974,7 @@ describe("ui store: config pane", () => {
 
     state().moveDown(1);
 
-    expect(state().panes.map((p) => p.type)).toEqual(["list", "config"]);
+    expect(state().panes.map((p) => p.type)).toEqual(["list", "settings"]);
   });
 
   it("selects a row and focuses the pane", () => {

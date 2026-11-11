@@ -15,6 +15,8 @@ import type { GetItemResponse } from "../../types/backend";
 import { priorityColor, priorityMapper, statusColor, statusMapper } from "../../utils/status";
 import { formatDue } from "../../lib/dates/due";
 import { t } from "../../lib/i18n";
+import { isTouch } from "../../lib/touch";
+import { tapItem } from "../../lib/touchActions";
 import { DUE_CELL, NO_DUE_SPACE, TAGS_CELL, dueClass, isDoneStatus, tagsAndDescription } from "./rowCells";
 import RowEditor from "./rowEditor";
 
@@ -36,27 +38,30 @@ interface IItem {
 
 const rowCells = (item: GetItemResponse, isDone: boolean) => (
   <>
-    <span className={`w-20 shrink-0 text-sm ${statusColor[item.status] ?? "text-fg-dim"}`}>
+    <span
+      data-status
+      className={`w-20 shrink-0 text-sm pointer-coarse:flex pointer-coarse:h-full pointer-coarse:w-16 pointer-coarse:items-center pointer-coarse:pl-4 ${statusColor[item.status] ?? "text-fg-dim"}`}
+    >
       {statusMapper[item.status]}
     </span>
 
-    <span className={`w-16 shrink-0 text-sm ${priorityColor[item.priority] ?? "text-fg-dim"}`}>
+    <span className={`w-16 shrink-0 text-sm pointer-coarse:hidden ${priorityColor[item.priority] ?? "text-fg-dim"}`}>
       {item.priority !== "NORMAL" && priorityMapper[item.priority]}
     </span>
 
-    <span className={`flex-3 truncate ${isDone ? "text-fg-muted line-through" : "text-fg"}`}>
+    <span className={`flex-3 truncate pointer-coarse:pl-2 ${isDone ? "text-fg-muted line-through" : "text-fg"}`}>
       {item.type === "GROUP" && <span className="mr-1 text-group">▸</span>}
       {item.title}
     </span>
 
-    <div className={`${TAGS_CELL} gap-[1ch] truncate text-sm ${item.due_date ? "" : NO_DUE_SPACE}`}>
+    <div className={`${TAGS_CELL} gap-[1ch] truncate text-sm pointer-coarse:hidden ${item.due_date ? "" : NO_DUE_SPACE}`}>
       {tagsAndDescription(item.tags, item.description)}
     </div>
 
     {item.due_date && (
       <span
         title={item.due_date}
-        className={`${DUE_CELL} ${dueClass(item.due_date, isDone)}`}
+        className={`${DUE_CELL} pointer-coarse:hidden ${dueClass(item.due_date, isDone)}`}
       >
         {formatDue(item.due_date)}
       </span>
@@ -83,14 +88,19 @@ function ItemComponent({ item, paneId }: IItem) {
   return (
     <li
       data-item-guid={item.guid}
-      onClick={() => useUiStore.getState().select(paneId, item.guid)}
+      onClick={(e) => {
+        if (isTouch()) tapItem(paneId, item, e.target);
+        else useUiStore.getState().select(paneId, item.guid);
+      }}
       onDoubleClick={() => {
+        if (isTouch()) return;
         const ui = useUiStore.getState();
         ui.select(paneId, item.guid);
         ui.pushPane(createDetailPane(newId(), item.guid));
       }}
       className={[
         "group flex w-full flex-row items-center gap-3 py-1.5 pr-4",
+        "pointer-coarse:h-12 pointer-coarse:gap-0 pointer-coarse:py-0",
         "transition-colors",
         (state & (ROW_EDITING | ROW_FAILED)) !== 0 ? "relative" : "",
         isSelected
@@ -111,7 +121,7 @@ function ItemComponent({ item, paneId }: IItem) {
         }}
         onDoubleClick={(e) => e.stopPropagation()}
         className={[
-          "mx-2 flex size-4 shrink-0 items-center justify-center",
+          "pointer-coarse:hidden mx-2 flex size-4 shrink-0 items-center justify-center",
           "rounded-[3px] border bg-transparent",
           "transition-[opacity,border-color] duration-150 ease-out",
           markedBoxState(isMarked, isSelected, isInVisualRange),

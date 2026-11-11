@@ -10,6 +10,7 @@ import { paneEditing, usePaneValue, type PaneSelector } from "../../hooks/usePan
 import { tokenizePrompt } from "./promptTokenize";
 import { useLiveFilter } from "../../hooks/useLiveFilter";
 import { t } from "../../lib/i18n";
+import { isTouch } from "../../lib/touch";
 
 const selectPrompt: PaneSelector<string> = (pane) => (pane?.type === "list" ? pane.prompt : "");
 
@@ -81,7 +82,7 @@ function PromptComponent({ paneId }: IPrompt) {
   };
 
   return (
-    <div className="w-full px-5 py-4 border-b border-border bg-bg-soft flex items-start gap-3">
+    <div className="w-full px-5 py-4 pointer-coarse:px-4 pointer-coarse:py-3 border-b border-border bg-bg-soft flex items-start gap-3">
       <span className="text-accent select-none text-lg leading-normal">❯</span>
       <TextField
         ref={inputRef}
@@ -98,7 +99,8 @@ function PromptComponent({ paneId }: IPrompt) {
 
         onKeyDown={handleKeyDown}
         tokenize={tokenizePrompt}
-        placeholder={t("type to filter (: or ? for options)")}
+        enterKeyHint="go"
+        placeholder={isTouch() ? t("type to filter") : t("type to filter (: or ? for options)")}
         testId="prompt"
         wrapperClassName="flex-1 min-w-0"
       >

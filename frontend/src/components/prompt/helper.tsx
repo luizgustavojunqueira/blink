@@ -21,13 +21,14 @@ export default function Helper({
   return (
     <div
       ref={ref}
-      className={`absolute ${above ? "bottom-full mb-2" : "top-full mt-2"} z-50 w-[99%] bg-bg border border-border flex flex-col gap-1 shadow-lg animate-helper-in`}>
+      onMouseDown={(e) => e.preventDefault()}
+      className={`absolute ${above ? "bottom-full mb-2" : "top-full mt-2"} z-50 w-[99%] bg-bg border border-border flex flex-col gap-1 shadow-lg animate-helper-in pointer-coarse:max-h-[calc(var(--app-h,100dvh)/2)] pointer-coarse:overflow-y-auto`}>
       {options.map((opt, idx) => (
         <div
           key={opt.value}
           className={`${idx !== options.length - 1 ? "border-b" : ""} ${
             selectedIndex === idx ? "bg-bg-lighter" : ""
-          } border-fg-muted px-5 py-3 flex flex-row justify-between w-full cursor-pointer`}
+          } border-fg-muted px-5 py-3 flex shrink-0 gap-4 flex-row justify-between w-full cursor-pointer`}
           onMouseEnter={() => setSelectedIndex(idx)}
           onClick={() => onSelect(idx)}
         >

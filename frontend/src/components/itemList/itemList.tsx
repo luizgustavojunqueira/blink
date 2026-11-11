@@ -16,7 +16,6 @@ import { t } from "../../lib/i18n";
 const EMPTY_FILTER: GetItemRequest = {};
 const EMPTY_ITEMS: GetItemResponse[] = [];
 const CHUNK_ROWS = 100;
-const ROW_REM = 2.25;
 
 const selectFilter: PaneSelector<GetItemRequest> = (pane) =>
   pane?.type === "list" ? pane.filter : EMPTY_FILTER;
@@ -58,7 +57,7 @@ export function ItemList({ paneId }: IItemList) {
       <ul
         key={start}
         className="[content-visibility:auto]"
-        style={{ containIntrinsicSize: `auto ${rows.length * ROW_REM}rem` }}
+        style={{ containIntrinsicSize: `auto calc(${rows.length} * var(--row-h))` }}
       >
         {rows.map((item) => (
           <Item key={item.guid} item={item} paneId={paneId} />
@@ -72,7 +71,7 @@ export function ItemList({ paneId }: IItemList) {
       className={`w-full h-full flex flex-col border transition-colors duration-75 ${isActive ? "border-b-accent" : "border-bg"}`}
     >
       <Prompt paneId={paneId} />
-      <div className="flex items-center justify-between px-5">
+      <div className="flex items-center justify-between px-5 pointer-coarse:px-4">
         <Breadcrumb paneId={paneId} />
         <MarkedOffscreen paneId={paneId} listRef={listRef} />
       </div>

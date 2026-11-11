@@ -3,6 +3,7 @@ import type { AppContext } from "../lib/types";
 import type { KeyContext, KeyQueryContext } from "../lib/keymap/types";
 import { useUiStore } from "../stores/ui";
 import { isPrefix, resolve } from "../lib/keymap/registry";
+import { isTextEntry, isTouch } from "../lib/touch";
 import { queryContext } from "../lib/keymap/context";
 
 export function useKeyMap(app: AppContext) {
@@ -14,6 +15,8 @@ export function useKeyMap(app: AppContext) {
       if (e.isComposing) return;
 
       const state = useUiStore.getState();
+      if (state.mode !== "insert" && isTextEntry(e.target) && isTouch()) return;
+
       const pane = state.panes.find((p) => p.id === state.activePaneId);
       if (!pane) return;
 

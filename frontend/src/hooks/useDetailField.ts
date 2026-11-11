@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { getItemActions } from "../lib/appContext";
+import { isTouch } from "../lib/touch";
 import { useUiStore } from "../stores/ui";
 import { usePaneValue, type PaneSelector } from "./usePane";
 import type { DetailField } from "../lib/pane/types";
@@ -74,6 +75,8 @@ export function useDetailField({
       if (e.key !== "Enter") return;
 
       e.stopPropagation();
+
+      if (allowNewline && isTouch()) return;
 
       if (allowNewline && (e.ctrlKey || e.metaKey || e.altKey)) {
         e.preventDefault();

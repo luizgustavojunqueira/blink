@@ -10,6 +10,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import { sendKey } from "../../lib/touch";
 import { TextOverlay, type Token } from "./textOverlay";
 
 const DEFAULT_MAX_HEIGHT = 120;
@@ -29,6 +30,7 @@ export interface TextFieldProps {
   mask?: boolean;
   textSize?: string;
   placeholder?: string;
+  enterKeyHint?: "done" | "go" | "enter";
   testId?: string;
   className?: string;
   wrapperClassName?: string;
@@ -49,6 +51,7 @@ export default function TextField({
   mask = false,
   textSize = "text-lg leading-normal",
   placeholder,
+  enterKeyHint = "done",
   testId,
   className = "",
   wrapperClassName,
@@ -132,6 +135,11 @@ export default function TextField({
 
   const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     const next = singleLine ? e.target.value.replace(/\n/g, "") : e.target.value;
+    if (enterKeyHint !== "enter" && (e.nativeEvent as InputEvent).inputType === "insertLineBreak") {
+      sendKey("Enter", e.target);
+      return;
+    }
+
     onChange(next);
     syncSelection();
     pokeIdle();
@@ -172,6 +180,7 @@ export default function TextField({
         }}
         className={`scrollbar-hidden relative z-0 block w-full m-0 p-0 resize-none overflow-y-auto bg-transparent outline-none border-none ${textSize} text-transparent caret-transparent placeholder:text-fg-muted selection:bg-accent/30 selection:text-transparent ${wrapClass} ${className}`}
         placeholder={placeholder}
+        enterKeyHint={enterKeyHint}
         spellCheck={false}
         autoComplete="off"
         autoCapitalize="off"

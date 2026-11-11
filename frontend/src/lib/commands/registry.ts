@@ -25,7 +25,7 @@ export const commands = {
   delete: deleteCommand,
   move: moveCommand,
   archive: archiveCommand,
-  config: configCommand,
+  settings: configCommand,
   profile: profileCommand,
   logout: logoutCommand,
   today: todayCommand,

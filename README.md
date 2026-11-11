@@ -12,8 +12,8 @@ A minimalist, keyboard-driven task manager that feels like a terminal app in the
 - **Due dates in plain words.** `^today`, `^tomorrow`, `^fri`, `^+3`, `^26/11`, `^31/12/26`, plus `:today`, `:week` and `:month` views across every group.
 - **Bulk editing.** Mark rows with `space` or select a range with `v`, then `:edit @done !low`, `:move`, `:group` or `d d`.
 - **History.** Every change to an item is recorded and browsable from its detail pane.
-- **Make it yours.** Themes (with editable copies), remappable keys, animations on/off and English or Brazilian Portuguese, all in `:config`.
-- **Agents.** A built-in MCP server lets AI agents read and update your tasks with per-agent tokens you create and revoke in `:config`.
+- **Make it yours.** Themes (with editable copies), remappable keys, animations on/off and English or Brazilian Portuguese, all in `:settings`.
+- **Agents.** A built-in MCP server lets AI agents read and update your tasks with per-agent tokens you create and revoke in `:settings`.
 - **Fast and small.** A single Go binary with the UI embedded and one SQLite file. A performance suite guards rendering, navigation and the API with up to 20,000 items in one list.
 
 ## Run it locally with Docker
@@ -58,7 +58,7 @@ Modifiers work in filters, `:create` and `:edit`:
 | `=` | type | `=task`, `=group` |
 | `$` | description (rest of the line) | `$ call before noon` |
 
-Other commands: `:filter`, `:delete`, `:archive`, `:group`, `:theme`, `:today`, `:month`, `:config`, `:profile`, `:logout`.
+Other commands: `:filter`, `:delete`, `:archive`, `:group`, `:theme`, `:today`, `:month`, `:settings`, `:profile`, `:logout`.
 
 ### Keys
 
@@ -77,11 +77,11 @@ Other commands: `:filter`, `:delete`, `:archive`, `:group`, `:theme`, `:today`, 
 | `t` | Show or hide the key hints |
 | `escape` | Leave insert/visual mode, then clear filters, marks and selection |
 
-Every remappable key can be changed in `:config`.
+Every remappable key can be changed in `:settings`.
 
 ### Agents (MCP)
 
-In `:config`, add an agent under **agents** and copy its token (shown once). Point any MCP client at `https://<your-host>/mcp` with the header `Authorization: Bearer <token>`. The agent works on that account's items with the tools `list_projects`, `list_tasks`, `create_task` and `update_item`.
+In `:settings`, add an agent under **agents** and copy its token (shown once). Point any MCP client at `https://<your-host>/mcp` with the header `Authorization: Bearer <token>`. The agent works on that account's items with the tools `list_projects`, `list_tasks`, `create_task` and `update_item`.
 
 ## Development
 

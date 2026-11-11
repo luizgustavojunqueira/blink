@@ -12,7 +12,7 @@ export const pt: Record<string, string> = {
   password: "senha",
   "tab moves": "tab avança",
 
-  Config: "Configurações",
+  Settings: "Configurações",
   Profile: "Perfil",
   History: "Histórico",
   Home: "Início",

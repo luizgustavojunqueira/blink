@@ -28,7 +28,7 @@ describe("isCommandAvailable", () => {
     expect(isCommandAvailable(commands.theme, useUiStore.getState())).toBe(
       true,
     );
-    expect(isCommandAvailable(commands.config, useUiStore.getState())).toBe(
+    expect(isCommandAvailable(commands.settings, useUiStore.getState())).toBe(
       true,
     );
   });

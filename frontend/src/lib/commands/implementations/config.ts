@@ -2,8 +2,8 @@ import { themeRowId } from "../../config/rowId";
 import type { CommandDefinition } from "../types";
 
 export const configCommand: CommandDefinition = {
-  id: "config",
-  displayName: "config",
+  id: "settings",
+  displayName: "settings",
   description: "Open settings (theme, colors, keys)",
   execute: ({ app }) => {
     app.ui.setPrompt("");

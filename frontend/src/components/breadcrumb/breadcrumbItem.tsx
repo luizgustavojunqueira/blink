@@ -13,7 +13,7 @@ export default function BreadcrumbItem({ type, guid, isLast }: IBreadcrumbItem) 
 
   const label =
     type === "config"
-      ? t("Config")
+      ? t("Settings")
       : type === "profile"
         ? t("Profile")
         : type === "history"

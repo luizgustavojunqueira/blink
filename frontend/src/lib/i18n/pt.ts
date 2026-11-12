@@ -80,6 +80,8 @@ export const pt: Record<string, string> = {
   back: "voltar",
   "copy token": "copiar token",
   copied: "copiado",
+  revoke: "revogar",
+  "confirm revoke": "confirmar revogação",
   cancel: "cancelar",
   done: "ok",
   details: "detalhes",

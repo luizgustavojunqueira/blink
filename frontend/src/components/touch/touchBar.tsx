@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { useUiStore, type UiState } from "../../stores/ui";
-import { getItemActions } from "../../lib/appContext";
+import { getAppContext, getItemActions } from "../../lib/appContext";
 import { t } from "../../lib/i18n";
 import { copyText } from "../../lib/clipboard";
 import { useAgentsStore } from "../../lib/config/agents";
-import { agentRowId } from "../../lib/config/rowId";
+import { AGENT_NEW_ROW_ID, agentRowId, parseRowId } from "../../lib/config/rowId";
 import { DUE_MODIFIER, PRIORITY_MODIFIER, STATUS_MODIFIER, TAG_MODIFIER } from "../../lib/modifiers/delimiters";
 import {
   cancelTyping,
@@ -73,6 +73,20 @@ export default function TouchBar() {
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
   const token = revealed && row === agentRowId(revealed.guid) ? revealed.token : null;
 
+  const [confirmingRow, setConfirmingRow] = useState<string | null>(null);
+  const rowRef = type === "settings" ? parseRowId(row) : null;
+  const agentGuid = rowRef?.kind === "agent" ? rowRef.guid : null;
+  const confirming = confirmingRow !== null && confirmingRow === row;
+
+  const revokeAgent = () => {
+    if (!agentGuid) return;
+    if (!confirming) return setConfirmingRow(row);
+    setConfirmingRow(null);
+    void getAppContext().config.removeAgent(agentGuid);
+    const { activePaneId, selectRow: select } = useUiStore.getState();
+    select(activePaneId, AGENT_NEW_ROW_ID);
+  };
+
   const copyToken = async () => {
     if (token && (await copyText(token))) setCopiedToken(token);
   };
@@ -117,6 +131,11 @@ export default function TouchBar() {
           {token && (
             <BarButton label={t("copy token")} tone="text-accent" onTap={() => void copyToken()}>
               {copiedToken === token ? t("copied") : t("copy token")}
+            </BarButton>
+          )}
+          {agentGuid && (
+            <BarButton label={t("revoke")} tone="text-danger" onTap={revokeAgent}>
+              {confirming ? t("confirm revoke") : t("revoke")}
             </BarButton>
           )}
           {type === "list" && (

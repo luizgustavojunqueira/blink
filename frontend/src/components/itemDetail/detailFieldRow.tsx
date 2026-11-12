@@ -38,7 +38,7 @@ function DetailFieldRowComponent({ paneId, itemGuid, field, label, dirty, childr
       </span>
 
       <div
-        className={`flex flex-row gap-1 p-1 ${isSelected ? "bg-bg-soft" : ""} ${
+        className={`flex flex-row gap-1 p-1 pointer-coarse:flex-wrap ${isSelected ? "bg-bg-soft" : ""} ${
           error
             ? "outline outline-danger"
             : dirty || isSaving

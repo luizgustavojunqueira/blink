@@ -34,6 +34,22 @@ body,
 #root {
   height: 100%;
 }
+
+:root {
+  --row-h: 2.25rem;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --row-h: 3rem;
+  }
+
+  body {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
+  }
+}
 @layer base {
   html * {
     transition:
@@ -51,6 +67,13 @@ body {
   font-size: 16px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (pointer: coarse) {
+  html,
+  body {
+    background-color: var(--bg-soft);
+  }
 }
 
 @keyframes blink {

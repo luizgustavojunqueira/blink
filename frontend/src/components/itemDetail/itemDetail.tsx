@@ -24,7 +24,7 @@ export default function ItemDetail({ paneId }: IItemDetail) {
 
   return (
     <div
-      className={`w-full h-full flex flex-col border p-4 gap-1 text-sm transition-colors duration-75 ${
+      className={`w-full h-full flex flex-col border pointer-coarse:border-0 p-4 gap-1 text-sm pointer-coarse:overflow-y-auto pointer-coarse:p-2 pointer-coarse:*:shrink-0 transition-colors duration-75 ${
         isActive ? "border-b-accent" : "border-bg"
       }`}
     >

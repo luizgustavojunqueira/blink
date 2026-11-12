@@ -12,6 +12,8 @@ import { bootUrlState, hasUrlState } from "./lib/urlState";
 import { useAuthStore } from "./lib/auth/store";
 import AuthScreen from "./components/auth/authScreen";
 import { useLocale } from "./lib/i18n";
+import { useFullscreen, useTouch, useTouchShell } from "./hooks/useTouch";
+import TouchBar from "./components/touch/touchBar";
 
 function Main() {
   useKeyMap(getAppContext());
@@ -27,7 +29,31 @@ function Main() {
 
   const colCount = panes.length;
 
+  const touch = useTouch();
+  useTouchShell(touch && ready);
+
   if (!ready) return <Loading />;
+
+  if (touch) {
+    return (
+      <div className="fixed inset-x-0 top-[var(--app-top,0px)] flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-bg pt-[env(safe-area-inset-top)] font-mono text-fg">
+        <div className="relative min-h-0 flex-1">
+          {panes.map((pane) => {
+            const { Component } = paneRegistry[pane.type];
+            return (
+              <div
+                key={pane.id}
+                className={`absolute inset-0 overflow-hidden ${pane.id === activePaneId ? "animate-pane-in" : "invisible"}`}
+              >
+                <Component paneId={pane.id} />
+              </div>
+            );
+          })}
+        </div>
+        <TouchBar />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -53,6 +79,7 @@ function Main() {
 function Gate() {
   const status = useAuthStore((s) => s.status);
   const locale = useLocale();
+  useFullscreen(useTouch());
 
   useEffect(() => {
     void useAuthStore.getState().boot();

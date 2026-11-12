@@ -19,6 +19,8 @@ import type {
   ThemeRow,
 } from "../../lib/config/rows";
 import { getLocale, t } from "../../lib/i18n";
+import { isTouch } from "../../lib/touch";
+import { tapRow } from "../../lib/touchActions";
 
 const KEYS_HELP =
   "comma between alternatives, space for a sequence: j, ctrl+d, g g · empty resets";
@@ -43,7 +45,6 @@ function RowShell({
   children,
 }: IRowShell) {
   const ref = useRef<HTMLLIElement>(null);
-  const selectRow = useUiStore((s) => s.selectRow);
   const select = useCallback<PaneSelector<boolean>>(
     (pane) => pane?.type === "settings" && pane.selectedRow === rowId,
     [rowId],
@@ -59,15 +60,15 @@ function RowShell({
       ref={ref}
       data-row-id={rowId}
       aria-selected={isSelected}
-      onClick={() => selectRow(paneId, rowId)}
+      onClick={() => tapRow(paneId, rowId)}
       onDoubleClick={onDoubleClick}
-      className={`flex flex-col px-4 py-0.5 ${isSelected ? "bg-bg-lighter" : "hover:bg-bg-soft"}`}
+      className={`flex flex-col px-4 py-0.5 pointer-coarse:py-2 ${isSelected ? "bg-bg-lighter" : "hover:bg-bg-soft"}`}
     >
       <div className="flex min-w-0 items-center gap-3">{children}</div>
       {error ? (
         <span className="text-xs text-danger">● {error}</span>
       ) : (
-        help && <span className="text-xs text-fg-muted">{help}</span>
+        help && <span className="wrap-anywhere text-xs text-fg-muted">{help}</span>
       )}
     </li>
   );
@@ -325,7 +326,7 @@ function AgentRowView({ paneId, row }: { paneId: string; row: AgentRow }) {
       paneId={paneId}
       rowId={row.id}
       help={
-        token ? `${window.location.origin}/mcp · Bearer ${token} · ${t("y copies the token")}` : false
+        token ? `${window.location.origin}/mcp · Bearer ${token}${isTouch() ? "" : ` · ${t("y copies the token")}`}` : false
       }
     >
       <span className="w-4 shrink-0 text-transparent">●</span>

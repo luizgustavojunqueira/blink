@@ -1,0 +1,95 @@
+import { useUiStore } from "../stores/ui";
+import {
+  Done,
+  Group,
+  InProgress,
+  ToDo,
+  type GetItemResponse,
+  type ItemStatus,
+} from "../types/backend";
+import { getAppContext, getItemActions } from "./appContext";
+import { COMMAND_PREFIX } from "./commands/registry";
+import { newId } from "./id";
+import { createDetailPane } from "./pane/factories";
+import { removeSelection } from "./removeSelection";
+import { isTouch, sendKey } from "./touch";
+import { leaveTopPane } from "./touchHistory";
+
+const NEXT_STATUS: Record<ItemStatus, ItemStatus> = { [ToDo]: InProgress, [InProgress]: Done };
+
+export function tapItem(paneId: string, item: GetItemResponse, target: EventTarget) {
+  const ui = useUiStore.getState();
+
+  if (target instanceof Element && target.closest("[data-status]")) {
+    getItemActions().setField(item.guid, "status", NEXT_STATUS[item.status] ?? ToDo);
+    return;
+  }
+
+  ui.select(paneId, item.guid);
+  ui.openChildPane(item.guid, item.type === Group ? "list" : "detail");
+}
+
+export function tapRow(paneId: string, rowId: string) {
+  const { mode, selectRow } = useUiStore.getState();
+  selectRow(paneId, rowId);
+  if (isTouch() && mode === "normal") sendKey("Enter", document.body);
+}
+
+const activePane = () => {
+  const { panes, activePaneId } = useUiStore.getState();
+  return panes.find((p) => p.id === activePaneId);
+};
+
+export function startPrompt(text: string) {
+  const ui = useUiStore.getState();
+  ui.setPrompt(text);
+  ui.enterInsert();
+}
+
+const dropCommand = () => {
+  const pane = activePane();
+  if (pane?.type === "list" && pane.prompt.startsWith(COMMAND_PREFIX)) useUiStore.getState().setPrompt("");
+};
+
+export function cancelTyping() {
+  sendKey("Escape");
+  if (useUiStore.getState().mode !== "insert") return dropCommand();
+
+  setTimeout(() => {
+    sendKey("Escape");
+    dropCommand();
+  });
+}
+
+export function confirmTyping() {
+  if (activePane()?.type === "detail") (document.activeElement as HTMLElement | null)?.blur();
+  else sendKey("Enter");
+}
+
+export function insertText(text: string) {
+  document.execCommand("insertText", false, text);
+}
+
+export function openGroupDetail() {
+  const pane = activePane();
+  if (pane?.type === "list" && pane.parentGuid) {
+    useUiStore.getState().pushPane(createDetailPane(newId(), pane.parentGuid));
+  }
+}
+
+export async function deleteOpenItem() {
+  const pane = activePane();
+  if (pane?.type !== "detail") return;
+  const guid = pane.itemGuid;
+
+  leaveTopPane();
+  let parent = activePane();
+  if (parent?.type === "list" && parent.parentGuid === guid) {
+    leaveTopPane();
+    parent = activePane();
+  }
+  if (parent?.type !== "list") return;
+
+  useUiStore.getState().select(parent.id, guid);
+  await removeSelection(getAppContext(), { ...parent, selectedGuid: guid, markedGuids: new Set() });
+}

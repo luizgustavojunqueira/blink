@@ -58,12 +58,12 @@ const HistoryRow = memo(function HistoryRow({ paneId, index, entry }: IHistoryRo
       data-row-id={rowId}
       aria-selected={isSelected}
       onClick={() => selectRowAction(paneId, rowId)}
-      className={`flex min-w-0 items-baseline gap-3 px-4 py-0.5 ${isSelected ? "bg-bg-lighter" : "hover:bg-bg-soft"}`}
+      className={`flex min-w-0 items-baseline gap-3 px-4 py-0.5 pointer-coarse:flex-wrap pointer-coarse:gap-y-0 pointer-coarse:py-2 ${isSelected ? "bg-bg-lighter" : "hover:bg-bg-soft"}`}
     >
       <span className="w-32 shrink-0 text-xs text-fg-muted">{formatTime(entry.at)}</span>
       <span className="w-24 shrink-0 truncate text-xs text-fg-dim">{entry.actor ?? t("removed user")}</span>
       <span className="w-24 shrink-0 text-accent">{t(entry.field)}</span>
-      <span className="flex-1 truncate text-fg">{change(entry)}</span>
+      <span className="flex-1 truncate text-fg pointer-coarse:basis-full pointer-coarse:whitespace-normal">{change(entry)}</span>
     </li>
   );
 });
@@ -75,7 +75,7 @@ export default function HistoryPane({ paneId }: IHistoryPane) {
 
   return (
     <div
-      className={`w-full h-full flex flex-col border p-4 text-sm transition-colors duration-75 ${
+      className={`w-full h-full flex flex-col border p-4 text-sm pointer-coarse:p-0 pointer-coarse:*:first:px-4 transition-colors duration-75 ${
         isActive ? "border-b-accent" : "border-bg"
       }`}
     >

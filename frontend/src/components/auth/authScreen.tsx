@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useAuthStore } from "../../lib/auth/store";
 import TextField from "../textField/textField";
 import { t } from "../../lib/i18n";
+import { useTouch } from "../../hooks/useTouch";
 
 type Mode = "login" | "signup";
 
@@ -71,13 +72,14 @@ export default function AuthScreen() {
   };
 
   const labels = LABELS[mode];
+  const touch = useTouch();
 
   return (
     <div className="flex h-screen items-center justify-center bg-bg font-mono text-fg animate-pane-in">
       <div className="flex w-full max-w-sm flex-col gap-3 px-4">
         <span className="border-b border-accent/10 font-medium text-fg-dim">{t(labels.title)}</span>
 
-        <label className="flex items-center gap-3" onClick={() => setFocus(0)}>
+        <label className="flex items-center gap-3 pointer-coarse:border-b pointer-coarse:border-border pointer-coarse:py-2" onClick={() => setFocus(0)}>
           <span className="w-20 shrink-0 text-sm text-fg-muted">{t("username")}</span>
           <TextField
             singleLine
@@ -90,7 +92,7 @@ export default function AuthScreen() {
           />
         </label>
 
-        <label className="flex items-center gap-3" onClick={() => setFocus(1)}>
+        <label className="flex items-center gap-3 pointer-coarse:border-b pointer-coarse:border-border pointer-coarse:py-2" onClick={() => setFocus(1)}>
           <span className="w-20 shrink-0 text-sm text-fg-muted">{t("password")}</span>
           <TextField
             singleLine
@@ -115,14 +117,24 @@ export default function AuthScreen() {
             setFocus(2);
             toggleMode();
           }}
-          className={`cursor-pointer text-sm outline-none ${focus === 2 ? "bg-bg-lighter text-fg" : "text-fg-muted"}`}
+          className={`cursor-pointer text-sm outline-none pointer-coarse:py-3 ${focus === 2 ? "bg-bg-lighter text-fg" : "text-fg-muted"}`}
         >
           {t(labels.switchTo)}
         </div>
 
-        <span className="text-xs text-fg-muted">
-          {busy ? "..." : `${t(labels.submit)} · ${t("tab moves")}`}
-        </span>
+        {touch ? (
+          <button
+            type="button"
+            onClick={() => void submit()}
+            className="h-12 border border-accent text-accent active:bg-bg-lighter"
+          >
+            {busy ? "..." : t(labels.title)}
+          </button>
+        ) : (
+          <span className="text-xs text-fg-muted">
+            {busy ? "..." : `${t(labels.submit)} · ${t("tab moves")}`}
+          </span>
+        )}
       </div>
     </div>
   );

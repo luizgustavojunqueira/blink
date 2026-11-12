@@ -2,6 +2,7 @@ import { memo } from "react";
 import TextField from "../textField/textField";
 import DetailFieldRow from "./detailFieldRow";
 import { useDetailField } from "../../hooks/useDetailField";
+import { useTouch } from "../../hooks/useTouch";
 import type { DetailField } from "../../lib/pane/types";
 
 interface IDetailTextField {
@@ -33,16 +34,19 @@ function DetailTextFieldComponent({
       allowNewline,
     });
 
+  const touch = useTouch();
+
   return (
     <DetailFieldRow paneId={paneId} itemGuid={itemGuid} field={field} dirty={draft !== value}>
       <TextField
-        singleLine={singleLine}
+        singleLine={singleLine && !touch}
         value={draft}
-        onChange={setDraft}
+        onChange={(next) => setDraft(singleLine ? next.replace(/\n/g, " ") : next)}
         editing={editing}
         onRequestEdit={requestEdit}
         onKeyDown={onKeyDown}
         onBlur={commit}
+        enterKeyHint={allowNewline ? "enter" : "done"}
       />
     </DetailFieldRow>
   );

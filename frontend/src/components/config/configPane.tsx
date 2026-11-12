@@ -8,6 +8,7 @@ import { isBuiltinTheme } from "../../lib/theme";
 import Breadcrumb from "../breadcrumb/breadcrumb";
 import ConfigRowView from "./configRow";
 import { t } from "../../lib/i18n";
+import { useTouch } from "../../hooks/useTouch";
 
 interface IConfigPane {
   paneId: string;
@@ -19,7 +20,7 @@ function SectionHeader({ title, note }: { title: string; note?: string }) {
       <span className="font-medium text-fg-dim border-b border-accent/10">
         {title}
       </span>
-      {note && <span className="text-xs text-fg-muted">{note}</span>}
+      {note && <span className="text-xs text-fg-muted pointer-coarse:hidden">{note}</span>}
     </li>
   );
 }
@@ -84,15 +85,19 @@ export default function ConfigPane({ paneId }: IConfigPane) {
   const language = useConfigStore((s) => s.language);
 
   const { data: agents = NO_AGENTS } = useAgents();
+  const touch = useTouch();
 
   const rows = useMemo(
-    () => configRows({ theme, themes, keymap, animations, language }, agents),
-    [theme, themes, keymap, animations, language, agents],
+    () => {
+      const all = configRows({ theme, themes, keymap, animations, language }, agents);
+      return touch ? all.filter((row) => row.kind !== "key") : all;
+    },
+    [theme, themes, keymap, animations, language, agents, touch],
   );
 
   return (
     <div
-      className={`w-full h-full flex flex-col border p-4 text-sm transition-colors duration-75 ${
+      className={`w-full h-full flex flex-col border p-4 text-sm pointer-coarse:p-0 pointer-coarse:*:first:px-4 transition-colors duration-75 ${
         isActive ? "border-b-accent" : "border-bg"
       }`}
     >

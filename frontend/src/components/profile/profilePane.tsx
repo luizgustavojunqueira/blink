@@ -6,6 +6,7 @@ import { useUiStore } from "../../stores/ui";
 import Breadcrumb from "../breadcrumb/breadcrumb";
 import TextField from "../textField/textField";
 import { t } from "../../lib/i18n";
+import { tapRow } from "../../lib/touchActions";
 
 interface IProfilePane {
   paneId: string;
@@ -15,7 +16,7 @@ function SectionHeader({ title, note }: { title: string; note?: string }) {
   return (
     <li className="flex flex-col px-4 pt-4 pb-1">
       <span className="font-medium text-fg-dim border-b border-accent/10">{title}</span>
-      {note && <span className="text-xs text-fg-muted">{note}</span>}
+      {note && <span className="text-xs text-fg-muted pointer-coarse:hidden">{note}</span>}
     </li>
   );
 }
@@ -30,7 +31,6 @@ interface IRowShell {
 function RowShell({ paneId, kind, children, footer }: IRowShell) {
   const rowId = profileRowId(kind);
   const ref = useRef<HTMLLIElement>(null);
-  const selectRow = useUiStore((s) => s.selectRow);
   const select = useCallback<PaneSelector<boolean>>(
     (pane) => pane?.type === "profile" && pane.selectedRow === rowId,
     [rowId],
@@ -46,8 +46,8 @@ function RowShell({ paneId, kind, children, footer }: IRowShell) {
       ref={ref}
       data-row-id={rowId}
       aria-selected={isSelected}
-      onClick={() => selectRow(paneId, rowId)}
-      className={`flex flex-col px-4 py-0.5 ${isSelected ? "bg-bg-lighter" : "hover:bg-bg-soft"}`}
+      onClick={() => tapRow(paneId, rowId)}
+      className={`flex flex-col px-4 py-0.5 pointer-coarse:py-2 ${isSelected ? "bg-bg-lighter" : "hover:bg-bg-soft"}`}
     >
       {children}
       {footer}
@@ -258,7 +258,7 @@ export default function ProfilePane({ paneId }: IProfilePane) {
 
   return (
     <div
-      className={`w-full h-full flex flex-col border p-4 text-sm transition-colors duration-75 ${
+      className={`w-full h-full flex flex-col border p-4 text-sm pointer-coarse:p-0 pointer-coarse:*:first:px-4 transition-colors duration-75 ${
         isActive ? "border-b-accent" : "border-bg"
       }`}
     >

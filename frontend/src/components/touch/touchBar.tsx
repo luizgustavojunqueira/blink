@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useUiStore, type UiState } from "../../stores/ui";
 import { getAppContext, getItemActions } from "../../lib/appContext";
 import { t } from "../../lib/i18n";
+import { COMMAND_PREFIX } from "../../lib/commands/registry";
 import { copyText } from "../../lib/clipboard";
 import { useAgentsStore } from "../../lib/config/agents";
 import { AGENT_NEW_ROW_ID, agentRowId, parseRowId } from "../../lib/config/rowId";
@@ -16,7 +17,7 @@ import {
 } from "../../lib/touchActions";
 import { leaveTopPane } from "../../lib/touchHistory";
 
-const CHIPS = [TAG_MODIFIER, PRIORITY_MODIFIER, STATUS_MODIFIER, DUE_MODIFIER];
+const CHIPS = [COMMAND_PREFIX, TAG_MODIFIER, PRIORITY_MODIFIER, STATUS_MODIFIER, DUE_MODIFIER];
 
 const activePane = (s: UiState) => s.panes.find((p) => p.id === s.activePaneId);
 

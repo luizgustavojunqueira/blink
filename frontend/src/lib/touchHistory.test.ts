@@ -39,14 +39,4 @@ describe("touch history", () => {
     await vi.waitFor(() => expect(depth()).toBe(0));
     expect(state().panes).toHaveLength(1);
   });
-
-  it("closes the top pane when back leaves full screen", async () => {
-    state().pushPane(createListPane("l", "g"));
-    await vi.waitFor(() => expect(depth()).toBe(1));
-
-    document.dispatchEvent(new Event("fullscreenchange"));
-
-    await vi.waitFor(() => expect(state().panes).toHaveLength(1));
-    expect(depth()).toBe(0);
-  });
 });

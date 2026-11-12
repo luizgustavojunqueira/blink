@@ -17,6 +17,7 @@ export default defineConfig(({ mode }) => {
       setupFiles: "./src/test/setup.ts",
     },
     server: {
+      host: true,
       proxy: {
         "/api": {
           target: apiTarget,

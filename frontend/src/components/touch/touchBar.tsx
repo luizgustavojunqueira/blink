@@ -2,6 +2,9 @@ import { useState, type ReactNode } from "react";
 import { useUiStore, type UiState } from "../../stores/ui";
 import { getItemActions } from "../../lib/appContext";
 import { t } from "../../lib/i18n";
+import { copyText } from "../../lib/clipboard";
+import { useAgentsStore } from "../../lib/config/agents";
+import { agentRowId } from "../../lib/config/rowId";
 import { DUE_MODIFIER, PRIORITY_MODIFIER, STATUS_MODIFIER, TAG_MODIFIER } from "../../lib/modifiers/delimiters";
 import {
   cancelTyping,
@@ -32,6 +35,11 @@ const selectFiltered = (s: UiState) => {
   );
 };
 
+const selectRow = (s: UiState) => {
+  const pane = activePane(s);
+  return pane && "selectedRow" in pane ? pane.selectedRow : null;
+};
+
 interface IBarButton {
   label: string;
   onTap: () => void;
@@ -60,6 +68,14 @@ export default function TouchBar() {
   const inGroup = useUiStore(selectInGroup);
   const filtered = useUiStore(selectFiltered);
   const [canUndo, setCanUndo] = useState(false);
+  const row = useUiStore(selectRow);
+  const revealed = useAgentsStore((s) => s.revealed);
+  const [copiedToken, setCopiedToken] = useState<string | null>(null);
+  const token = revealed && row === agentRowId(revealed.guid) ? revealed.token : null;
+
+  const copyToken = async () => {
+    if (token && (await copyText(token))) setCopiedToken(token);
+  };
 
   const undo = () => {
     setCanUndo(false);
@@ -96,6 +112,11 @@ export default function TouchBar() {
           {nested && (
             <BarButton label={t("back")} onTap={leaveTopPane}>
               ‹ {t("back")}
+            </BarButton>
+          )}
+          {token && (
+            <BarButton label={t("copy token")} tone="text-accent" onTap={() => void copyToken()}>
+              {copiedToken === token ? t("copied") : t("copy token")}
             </BarButton>
           )}
           {type === "list" && (

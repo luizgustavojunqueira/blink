@@ -40,6 +40,18 @@ function leaveInsertOnBlur() {
   return () => document.removeEventListener("focusout", onFocusOut);
 }
 
+export function useFullscreen(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    const enter = () => {
+      if (document.fullscreenElement) return;
+      document.documentElement.requestFullscreen?.({ navigationUI: "hide" })?.catch(() => {});
+    };
+    document.addEventListener("click", enter, true);
+    return () => document.removeEventListener("click", enter, true);
+  }, [enabled]);
+}
+
 export function useTouchShell(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;

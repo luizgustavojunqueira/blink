@@ -80,6 +80,8 @@ export const pt: Record<string, string> = {
   "save failed": "falha ao salvar",
   "type to filter": "digite para filtrar",
   back: "voltar",
+  "copy token": "copiar token",
+  copied: "copiado",
   cancel: "cancelar",
   done: "ok",
   details: "detalhes",

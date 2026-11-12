@@ -97,7 +97,7 @@ export default function ConfigPane({ paneId }: IConfigPane) {
 
   return (
     <div
-      className={`w-full h-full flex flex-col border p-4 text-sm pointer-coarse:p-0 pointer-coarse:*:first:px-4 transition-colors duration-75 ${
+      className={`w-full h-full flex flex-col border pointer-coarse:border-0 p-4 text-sm pointer-coarse:p-0 pointer-coarse:*:first:px-4 transition-colors duration-75 ${
         isActive ? "border-b-accent" : "border-bg"
       }`}
     >

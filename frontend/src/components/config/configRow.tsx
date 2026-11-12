@@ -19,6 +19,7 @@ import type {
   ThemeRow,
 } from "../../lib/config/rows";
 import { getLocale, t } from "../../lib/i18n";
+import { isTouch } from "../../lib/touch";
 import { tapRow } from "../../lib/touchActions";
 
 const KEYS_HELP =
@@ -67,7 +68,7 @@ function RowShell({
       {error ? (
         <span className="text-xs text-danger">● {error}</span>
       ) : (
-        help && <span className="text-xs text-fg-muted">{help}</span>
+        help && <span className="wrap-anywhere text-xs text-fg-muted">{help}</span>
       )}
     </li>
   );
@@ -325,7 +326,7 @@ function AgentRowView({ paneId, row }: { paneId: string; row: AgentRow }) {
       paneId={paneId}
       rowId={row.id}
       help={
-        token ? `${window.location.origin}/mcp · Bearer ${token} · ${t("y copies the token")}` : false
+        token ? `${window.location.origin}/mcp · Bearer ${token}${isTouch() ? "" : ` · ${t("y copies the token")}`}` : false
       }
     >
       <span className="w-4 shrink-0 text-transparent">●</span>

@@ -1,3 +1,4 @@
+import { copyText } from "../../clipboard";
 import { isBuiltinTheme } from "../../theme";
 import { parseRowId, themeRowId, type RowRef } from "../../config/rowId";
 import { useAgentsStore } from "../../config/agents";
@@ -202,7 +203,7 @@ export const configPaneBindings: KeyBinding[] = [
       const row = rowOf(pane);
       const revealed = useAgentsStore.getState().revealed;
       if (row?.kind === "agent" && revealed?.guid === row.guid) {
-        void navigator.clipboard?.writeText(revealed.token);
+        void copyText(revealed.token);
       }
     },
   },

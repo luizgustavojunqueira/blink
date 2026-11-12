@@ -68,7 +68,7 @@ export function ItemList({ paneId }: IItemList) {
 
   return (
     <div
-      className={`w-full h-full flex flex-col border transition-colors duration-75 ${isActive ? "border-b-accent" : "border-bg"}`}
+      className={`w-full h-full flex flex-col border pointer-coarse:border-0 transition-colors duration-75 ${isActive ? "border-b-accent" : "border-bg"}`}
     >
       <Prompt paneId={paneId} />
       <div className="flex items-center justify-between px-5 pointer-coarse:px-4">

@@ -13,7 +13,7 @@ import {
 import { sendKey } from "../../lib/touch";
 import { TextOverlay, type Token } from "./textOverlay";
 
-const DEFAULT_MAX_HEIGHT = 120;
+const DEFAULT_MAX_HEIGHT = 135;
 const IDLE_DELAY = 600;
 const MASK_CHAR = "•";
 
@@ -91,11 +91,13 @@ export default function TextField({
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`;
 
-    const caretAtEnd =
-      singleLine && el.selectionStart === el.value.length && el.selectionEnd === el.value.length;
+    const atEnd = el.selectionStart === el.value.length && el.selectionEnd === el.value.length;
+    const caretAtEnd = singleLine && atEnd;
 
     if (caretAtEnd) {
       el.scrollLeft = el.scrollWidth;
+    } else if (atEnd && document.activeElement === el) {
+      el.scrollTop = el.scrollHeight;
     }
 
     const overlay = overlayRef.current;
@@ -132,6 +134,13 @@ export default function TextField({
       input.blur();
     }
   }, [editing, syncSelection]);
+
+  useEffect(() => {
+    if (!editing) return;
+    syncSelection();
+    document.addEventListener("selectionchange", syncSelection);
+    return () => document.removeEventListener("selectionchange", syncSelection);
+  }, [editing, value, syncSelection]);
 
   const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     const next = singleLine ? e.target.value.replace(/\n/g, "") : e.target.value;

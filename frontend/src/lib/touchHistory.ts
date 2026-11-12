@@ -43,6 +43,11 @@ export function startTouchHistory() {
     settle();
   };
 
+  const onFullscreenChange = () => {
+    if (document.fullscreenElement || document.visibilityState !== "visible") return;
+    if (paneDepth() > 0) window.history.back();
+  };
+
   const unsubscribe = useUiStore.subscribe((next, prev) => {
     if (queued || next.panes.length === prev.panes.length) return;
     queued = true;
@@ -51,9 +56,11 @@ export function startTouchHistory() {
 
   settle();
   window.addEventListener("popstate", onPopState);
+  document.addEventListener("fullscreenchange", onFullscreenChange);
 
   return () => {
     unsubscribe();
     window.removeEventListener("popstate", onPopState);
+    document.removeEventListener("fullscreenchange", onFullscreenChange);
   };
 }

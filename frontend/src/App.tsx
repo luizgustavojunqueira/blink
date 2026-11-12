@@ -12,7 +12,7 @@ import { bootUrlState, hasUrlState } from "./lib/urlState";
 import { useAuthStore } from "./lib/auth/store";
 import AuthScreen from "./components/auth/authScreen";
 import { useLocale } from "./lib/i18n";
-import { useTouch, useTouchShell } from "./hooks/useTouch";
+import { useFullscreen, useTouch, useTouchShell } from "./hooks/useTouch";
 import TouchBar from "./components/touch/touchBar";
 
 function Main() {
@@ -79,6 +79,7 @@ function Main() {
 function Gate() {
   const status = useAuthStore((s) => s.status);
   const locale = useLocale();
+  useFullscreen(useTouch());
 
   useEffect(() => {
     void useAuthStore.getState().boot();

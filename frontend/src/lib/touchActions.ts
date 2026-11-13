@@ -10,6 +10,7 @@ import {
 import { getAppContext, getItemActions } from "./appContext";
 import { COMMAND_PREFIX } from "./commands/registry";
 import { newId } from "./id";
+import { TAG_MODIFIER } from "./modifiers/delimiters";
 import { createDetailPane } from "./pane/factories";
 import { removeSelection } from "./removeSelection";
 import { isTouch, sendKey } from "./touch";
@@ -68,6 +69,12 @@ export function confirmTyping() {
 
 export function insertText(text: string) {
   document.execCommand("insertText", false, text);
+}
+
+export function insertTag() {
+  const el = document.activeElement;
+  const before = el instanceof HTMLTextAreaElement ? el.value.slice(0, el.selectionStart) : "";
+  insertText(/\S$/.test(before) ? ` ${TAG_MODIFIER}` : TAG_MODIFIER);
 }
 
 export function openGroupDetail() {

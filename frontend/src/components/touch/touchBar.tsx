@@ -11,17 +11,26 @@ import {
   cancelTyping,
   confirmTyping,
   deleteOpenItem,
+  insertTag,
   insertText,
   openGroupDetail,
   startPrompt,
 } from "../../lib/touchActions";
 import { leaveTopPane } from "../../lib/touchHistory";
 
-const CHIPS = [COMMAND_PREFIX, TAG_MODIFIER, PRIORITY_MODIFIER, STATUS_MODIFIER, DUE_MODIFIER];
+const PROMPT_CHIPS = [COMMAND_PREFIX, TAG_MODIFIER, PRIORITY_MODIFIER, STATUS_MODIFIER, DUE_MODIFIER];
+const TAG_CHIPS = [TAG_MODIFIER];
+const NO_CHIPS: string[] = [];
 
 const activePane = (s: UiState) => s.panes.find((p) => p.id === s.activePaneId);
 
 const selectType = (s: UiState) => activePane(s)?.type;
+
+const selectChips = (s: UiState) => {
+  const pane = activePane(s);
+  if (pane?.type === "list") return PROMPT_CHIPS;
+  return pane?.type === "detail" && pane.selectedField === "tags" ? TAG_CHIPS : NO_CHIPS;
+};
 
 const selectInGroup = (s: UiState) => {
   const pane = activePane(s);
@@ -64,6 +73,7 @@ function BarButton({ label, onTap, tone = "text-fg-dim", children }: IBarButton)
 
 export default function TouchBar() {
   const type = useUiStore(selectType);
+  const chips = useUiStore(selectChips);
   const typing = useUiStore((s) => s.mode === "insert");
   const nested = useUiStore((s) => s.panes.length > 1);
   const inGroup = useUiStore(selectInGroup);
@@ -112,12 +122,11 @@ export default function TouchBar() {
           <BarButton label={t("cancel")} onTap={cancelTyping}>
             {t("cancel")}
           </BarButton>
-          {type === "list" &&
-            CHIPS.map((chip) => (
-              <BarButton key={chip} label={chip} tone="text-lg text-tag" onTap={() => insertText(chip)}>
-                {chip}
-              </BarButton>
-            ))}
+          {chips.map((chip) => (
+            <BarButton key={chip} label={chip} tone="text-lg text-tag" onTap={() => (chip === TAG_MODIFIER ? insertTag() : insertText(chip))}>
+              {chip}
+            </BarButton>
+          ))}
           <BarButton label={t("done")} tone="text-accent" onTap={confirmTyping}>
             {t("done")}
           </BarButton>

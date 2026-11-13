@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { paneIsActive, usePaneValue, type PaneSelector } from "../../hooks/usePane";
 import { useAuthStore } from "../../lib/auth/store";
 import { profileRowId, type ProfileRowKind } from "../../lib/profile/rows";
@@ -6,6 +6,7 @@ import { useUiStore } from "../../stores/ui";
 import Breadcrumb from "../breadcrumb/breadcrumb";
 import TextField from "../textField/textField";
 import { t } from "../../lib/i18n";
+import { isTextEntry } from "../../lib/touch";
 import { tapRow } from "../../lib/touchActions";
 
 interface IProfilePane {
@@ -73,14 +74,15 @@ interface IField {
   value: string;
   onChange: (value: string) => void;
   focused: boolean;
+  onFocus: () => void;
   onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
   mask?: boolean;
   testId: string;
 }
 
-function Field({ label, value, onChange, focused, onKeyDown, mask = true, testId }: IField) {
+function Field({ label, value, onChange, focused, onFocus, onKeyDown, mask = true, testId }: IField) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-3 pointer-coarse:py-2" onClick={onFocus} onFocus={onFocus}>
       <span className="w-24 shrink-0 text-xs text-fg-muted">{label}</span>
       <TextField
         singleLine
@@ -115,8 +117,12 @@ function useFieldNav(count: number, submit: () => void) {
     else submit();
   };
 
-  return { focus, onKeyDown };
+  return { focus, setFocus, onKeyDown };
 }
+
+const keepFocus = (e: MouseEvent) => {
+  if (!isTextEntry(e.target)) e.preventDefault();
+};
 
 function PasswordForm({ onDone }: { onDone: () => void }) {
   const changePassword = useAuthStore((s) => s.changePassword);
@@ -147,13 +153,13 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
     }
   };
 
-  const { focus, onKeyDown } = useFieldNav(3, () => void submit());
+  const { focus, setFocus, onKeyDown } = useFieldNav(3, () => void submit());
 
   return (
-    <div className="flex flex-col gap-1 pb-1">
-      <Field label={t("current")} value={current} onChange={setCurrent} focused={focus === 0} onKeyDown={onKeyDown(0)} testId="profile-current" />
-      <Field label={t("new")} value={next} onChange={setNext} focused={focus === 1} onKeyDown={onKeyDown(1)} testId="profile-new" />
-      <Field label={t("confirm")} value={confirm} onChange={setConfirm} focused={focus === 2} onKeyDown={onKeyDown(2)} testId="profile-confirm" />
+    <div className="flex flex-col gap-1 pb-1" onMouseDown={keepFocus}>
+      <Field label={t("current")} value={current} onChange={setCurrent} focused={focus === 0} onFocus={() => setFocus(0)} onKeyDown={onKeyDown(0)} testId="profile-current" />
+      <Field label={t("new")} value={next} onChange={setNext} focused={focus === 1} onFocus={() => setFocus(1)} onKeyDown={onKeyDown(1)} testId="profile-new" />
+      <Field label={t("confirm")} value={confirm} onChange={setConfirm} focused={focus === 2} onFocus={() => setFocus(2)} onKeyDown={onKeyDown(2)} testId="profile-confirm" />
       {error ? (
         <span className="text-xs text-danger">● {error}</span>
       ) : (
@@ -183,14 +189,14 @@ function DeleteForm() {
     }
   };
 
-  const { focus, onKeyDown } = useFieldNav(1, () => void submit());
+  const { focus, setFocus, onKeyDown } = useFieldNav(1, () => void submit());
 
   return (
-    <div className="flex flex-col gap-1 pb-1">
+    <div className="flex flex-col gap-1 pb-1" onMouseDown={keepFocus}>
       <span className="text-xs text-danger">
         {t("this permanently deletes your account, items and agents")}
       </span>
-      <Field label={t("password")} value={password} onChange={setPassword} focused={focus === 0} onKeyDown={onKeyDown(0)} testId="profile-delete-password" />
+      <Field label={t("password")} value={password} onChange={setPassword} focused={focus === 0} onFocus={() => setFocus(0)} onKeyDown={onKeyDown(0)} testId="profile-delete-password" />
       {error ? (
         <span className="text-xs text-danger">● {error}</span>
       ) : (

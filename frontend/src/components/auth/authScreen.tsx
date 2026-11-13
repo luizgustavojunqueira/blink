@@ -77,6 +77,10 @@ export default function AuthScreen() {
   return (
     <div className="flex h-screen items-center justify-center bg-bg font-mono text-fg animate-pane-in">
       <div className="flex w-full max-w-sm flex-col gap-3 px-4">
+        <h1 className="mb-4 text-3xl font-semibold">
+          <span className="text-accent">❯</span> blink
+        </h1>
+
         <span className="border-b border-accent/10 font-medium text-fg-dim">{t(labels.title)}</span>
 
         <label className="flex items-center gap-3 pointer-coarse:border-b pointer-coarse:border-border pointer-coarse:py-2" onClick={() => setFocus(0)}>

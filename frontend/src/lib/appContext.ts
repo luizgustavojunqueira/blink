@@ -15,6 +15,7 @@ import {
   type UpdateItemRequest,
 } from "../types/backend";
 import { t } from "./i18n";
+import { useUndoStore } from "./undo";
 
 function sameValue(current: unknown, next: unknown): boolean {
   if (next === "" && (current === undefined || current === null || current === "")) return true;
@@ -152,6 +153,8 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
     return bulkUpdate(updateableGuids, patch);
   };
 
+  const syncUndo = () => useUndoStore.setState({ removals: removed.length });
+
   const remove = async (guids: string[]) => {
     if (guids.length === 0) return;
 
@@ -160,11 +163,13 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
       old?.filter((i) => !gone.has(i.guid)),
     );
     removed.push(guids);
+    syncUndo();
 
     try {
       await deleteItems({ guids });
     } catch (err) {
       removed.splice(removed.lastIndexOf(guids), 1);
+      syncUndo();
       client.invalidateQueries({ queryKey: ["items"] });
       throw err;
     }
@@ -177,6 +182,7 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
   const undo = async () => {
     const guids = removed.pop();
     if (!guids) return 0;
+    syncUndo();
 
     try {
       const restored = await restoreItems({ guids });
@@ -187,6 +193,7 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
       return restored.length;
     } catch (err) {
       removed.push(guids);
+      syncUndo();
       throw err;
     }
   };

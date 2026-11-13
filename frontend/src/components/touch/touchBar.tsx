@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useUiStore, type UiState } from "../../stores/ui";
 import { getAppContext, getItemActions } from "../../lib/appContext";
 import { t } from "../../lib/i18n";
@@ -17,6 +17,9 @@ import {
   startPrompt,
 } from "../../lib/touchActions";
 import { leaveTopPane } from "../../lib/touchHistory";
+import { useUndoStore } from "../../lib/undo";
+import BarButton from "./barButton";
+import MarkedBar from "./markedBar";
 
 const PROMPT_CHIPS = [COMMAND_PREFIX, TAG_MODIFIER, PRIORITY_MODIFIER, STATUS_MODIFIER, DUE_MODIFIER];
 const TAG_CHIPS = [TAG_MODIFIER];
@@ -45,31 +48,15 @@ const selectFiltered = (s: UiState) => {
   );
 };
 
+const selectMarked = (s: UiState) => {
+  const pane = activePane(s);
+  return pane?.type === "list" ? pane.markedGuids.size : 0;
+};
+
 const selectRow = (s: UiState) => {
   const pane = activePane(s);
   return pane && "selectedRow" in pane ? pane.selectedRow : null;
 };
-
-interface IBarButton {
-  label: string;
-  onTap: () => void;
-  tone?: string;
-  children: ReactNode;
-}
-
-function BarButton({ label, onTap, tone = "text-fg-dim", children }: IBarButton) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onTap}
-      className={`flex h-12 min-w-10 flex-auto items-center justify-center whitespace-nowrap px-2 text-sm select-none active:bg-bg-lighter ${tone}`}
-    >
-      {children}
-    </button>
-  );
-}
 
 export default function TouchBar() {
   const type = useUiStore(selectType);
@@ -78,7 +65,8 @@ export default function TouchBar() {
   const nested = useUiStore((s) => s.panes.length > 1);
   const inGroup = useUiStore(selectInGroup);
   const filtered = useUiStore(selectFiltered);
-  const [canUndo, setCanUndo] = useState(false);
+  const marked = useUiStore(selectMarked);
+  const canUndo = useUndoStore((s) => s.removals > 0);
   const row = useUiStore(selectRow);
   const revealed = useAgentsStore((s) => s.revealed);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
@@ -102,16 +90,6 @@ export default function TouchBar() {
     if (token && (await copyText(token))) setCopiedToken(token);
   };
 
-  const undo = () => {
-    setCanUndo(false);
-    void getItemActions().undo();
-  };
-
-  const remove = () => {
-    setCanUndo(true);
-    void deleteOpenItem();
-  };
-
   return (
     <div
       data-testid="touch-bar"
@@ -131,6 +109,8 @@ export default function TouchBar() {
             {t("done")}
           </BarButton>
         </>
+      ) : marked > 0 ? (
+        <MarkedBar count={marked} />
       ) : (
         <>
           {nested && (
@@ -156,7 +136,7 @@ export default function TouchBar() {
                 </BarButton>
               )}
               {canUndo && (
-                <BarButton label={t("undo")} tone="text-high" onTap={undo}>
+                <BarButton label={t("undo")} tone="text-high" onTap={() => void getItemActions().undo()}>
                   {t("undo")}
                 </BarButton>
               )}
@@ -179,7 +159,7 @@ export default function TouchBar() {
               <BarButton label={t("history")} onTap={() => useUiStore.getState().openHistory()}>
                 {t("history")}
               </BarButton>
-              <BarButton label={t("delete")} tone="text-danger" onTap={remove}>
+              <BarButton label={t("delete")} tone="text-danger" onTap={() => void deleteOpenItem()}>
                 {t("delete")}
               </BarButton>
             </>

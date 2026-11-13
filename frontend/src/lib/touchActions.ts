@@ -12,6 +12,7 @@ import { COMMAND_PREFIX } from "./commands/registry";
 import { newId } from "./id";
 import { TAG_MODIFIER } from "./modifiers/delimiters";
 import { createDetailPane } from "./pane/factories";
+import { clearMarks, isMarking } from "./marks";
 import { removeSelection } from "./removeSelection";
 import { isTouch, sendKey } from "./touch";
 import { leaveTopPane } from "./touchHistory";
@@ -20,6 +21,12 @@ const NEXT_STATUS: Record<ItemStatus, ItemStatus> = { [ToDo]: InProgress, [InPro
 
 export function tapItem(paneId: string, item: GetItemResponse, target: EventTarget) {
   const ui = useUiStore.getState();
+  const pane = ui.panes.find((p) => p.id === paneId);
+
+  if (isMarking(pane)) {
+    ui.toggleMarked(paneId, item.guid);
+    return;
+  }
 
   if (target instanceof Element && target.closest("[data-status]")) {
     getItemActions().setField(item.guid, "status", NEXT_STATUS[item.status] ?? ToDo);
@@ -82,6 +89,18 @@ export function openGroupDetail() {
   if (pane?.type === "list" && pane.parentGuid) {
     useUiStore.getState().pushPane(createDetailPane(newId(), pane.parentGuid));
   }
+}
+
+export function setMarkedStatus(status: ItemStatus) {
+  const pane = activePane();
+  if (pane?.type !== "list") return;
+  void getItemActions().bulkSetFields([...pane.markedGuids], { status });
+  clearMarks();
+}
+
+export function deleteMarked() {
+  const pane = activePane();
+  if (isMarking(pane)) void removeSelection(getAppContext(), pane);
 }
 
 export async function deleteOpenItem() {

@@ -11,6 +11,7 @@ import { useUiStore } from "../../stores/ui";
 import type { GetItemRequest, GetItemResponse, ItemType } from "../../types/backend";
 import Breadcrumb from "../breadcrumb/breadcrumb";
 import { useFilterFlip } from "../../hooks/useFilterFlip";
+import { useLongPressMark } from "../../hooks/useLongPress";
 import { t } from "../../lib/i18n";
 
 const EMPTY_FILTER: GetItemRequest = {};
@@ -20,6 +21,9 @@ const CHUNK_ROWS = 100;
 const selectFilter: PaneSelector<GetItemRequest> = (pane) =>
   pane?.type === "list" ? pane.filter : EMPTY_FILTER;
 
+const selectMarking: PaneSelector<boolean> = (pane) =>
+  pane?.type === "list" && pane.markedGuids.size > 0;
+
 interface IItemList {
   paneId: string;
 }
@@ -27,6 +31,8 @@ interface IItemList {
 export function ItemList({ paneId }: IItemList) {
   const filter = usePaneValue(paneId, selectFilter);
   const isActive = usePaneValue(paneId, paneIsActive);
+  const marking = usePaneValue(paneId, selectMarking);
+  const longPress = useLongPressMark(paneId);
   const setRendered = useUiStore((s) => s.setRendered);
 
   const { data: items = EMPTY_ITEMS, isFetching, isPlaceholderData, isError } = useItems(filter);
@@ -81,7 +87,9 @@ export function ItemList({ paneId }: IItemList) {
 
         {isError && <div className="px-4 py-2 text-urgent text-sm">{t("could not load items")}</div>}
 
-        <div ref={listRef}>{chunks}</div>
+        <div ref={listRef} className="group/list" data-marking={marking || undefined} {...longPress}>
+          {chunks}
+        </div>
 
         <SelectionScroller paneId={paneId} listRef={listRef} />
         <GroupPrefetcher paneId={paneId} />

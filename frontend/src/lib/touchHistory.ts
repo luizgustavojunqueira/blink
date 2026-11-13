@@ -1,4 +1,5 @@
-import { useUiStore } from "../stores/ui";
+import { useUiStore, type UiState } from "../stores/ui";
+import { clearMarks, isMarking } from "./marks";
 import { isTextEntry } from "./touch";
 
 const DEPTH = "blinkDepth";
@@ -6,7 +7,16 @@ const DEPTH = "blinkDepth";
 const depthOf = (state: unknown): number | undefined =>
   (state as Record<string, number> | null)?.[DEPTH];
 
-const paneDepth = () => useUiStore.getState().panes.length - 1;
+const marking = (s: UiState) => isMarking(s.panes.find((p) => p.id === s.activePaneId));
+
+const depthIn = (s: UiState) => s.panes.length - 1 + (marking(s) ? 1 : 0);
+
+const uiDepth = () => depthIn(useUiStore.getState());
+
+function leaveTop() {
+  if (marking(useUiStore.getState())) clearMarks();
+  else leaveTopPane();
+}
 
 const withDepth = (depth: number) => ({ ...window.history.state, [DEPTH]: depth });
 
@@ -28,7 +38,7 @@ export function startTouchHistory() {
     queued = false;
     if (traversing) return;
 
-    const target = paneDepth();
+    const target = uiDepth();
     while (depth < target) window.history.pushState(withDepth(++depth), "");
     if (depth > target) {
       traversing = true;
@@ -38,13 +48,13 @@ export function startTouchHistory() {
 
   const onPopState = (e: PopStateEvent) => {
     depth = depthOf(e.state) ?? 0;
-    if (!traversing) while (paneDepth() > depth) leaveTopPane();
+    if (!traversing) while (uiDepth() > depth) leaveTop();
     traversing = false;
     settle();
   };
 
   const unsubscribe = useUiStore.subscribe((next, prev) => {
-    if (queued || next.panes.length === prev.panes.length) return;
+    if (queued || next.panes === prev.panes || depthIn(next) === depthIn(prev)) return;
     queued = true;
     queueMicrotask(settle);
   });

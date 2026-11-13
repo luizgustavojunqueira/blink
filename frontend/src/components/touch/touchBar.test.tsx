@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { deleteItems, updateItem } from "../../api/items";
+import { bulkUpdateItem, deleteItems, updateItem } from "../../api/items";
 import { useKeyMap } from "../../hooks/useKeyMap";
 import { useItems } from "../../hooks/useItems";
 import { getAppContext } from "../../lib/appContext";
@@ -112,6 +112,27 @@ describe("touch", () => {
 
     expect(deleteItems).toHaveBeenCalledWith({ guids: ["g"] });
     expect(state().panes).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "undo" })).toBeInTheDocument();
+  });
+
+  it("marks more rows by tapping while something is marked, and acts on all of them", async () => {
+    act(() => state().toggleMarked("root", "a"));
+    fireEvent.click(screen.getByText("market"));
+    expect(state().panes).toHaveLength(1);
+    expect([...(top() as { markedGuids: Set<string> }).markedGuids]).toEqual(["a", "g"]);
+
+    vi.mocked(bulkUpdateItem).mockResolvedValue([]);
+    tap("status");
+    await act(async () => tap("CANC"));
+    expect(vi.mocked(bulkUpdateItem).mock.calls[0][0]).toMatchObject({ guids: ["a", "g"], status: "CANCELED" });
+    expect(top()).toMatchObject({ markedGuids: new Set() });
+  });
+
+  it("deletes the marked rows and offers undo", async () => {
+    act(() => state().toggleMarked("root", "a"));
+    await act(async () => tap("delete"));
+
+    expect(deleteItems).toHaveBeenCalledWith({ guids: ["a"] });
     expect(screen.getByRole("button", { name: "undo" })).toBeInTheDocument();
   });
 

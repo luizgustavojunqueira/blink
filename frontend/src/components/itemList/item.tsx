@@ -101,6 +101,7 @@ function ItemComponent({ item, paneId }: IItem) {
       className={[
         "group flex w-full flex-row items-center gap-3 py-1.5 pr-4",
         "pointer-coarse:h-12 pointer-coarse:gap-0 pointer-coarse:py-0",
+        "pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]",
         "transition-colors",
         (state & (ROW_EDITING | ROW_FAILED)) !== 0 ? "relative" : "",
         isSelected
@@ -121,7 +122,7 @@ function ItemComponent({ item, paneId }: IItem) {
         }}
         onDoubleClick={(e) => e.stopPropagation()}
         className={[
-          "pointer-coarse:hidden mx-2 flex size-4 shrink-0 items-center justify-center",
+          "pointer-coarse:hidden pointer-coarse:group-data-marking/list:flex pointer-coarse:group-data-marking/list:opacity-100 pointer-coarse:mr-0 pointer-coarse:ml-4 mx-2 flex size-4 shrink-0 items-center justify-center",
           "rounded-[3px] border bg-transparent",
           "transition-[opacity,border-color] duration-150 ease-out",
           markedBoxState(isMarked, isSelected, isInVisualRange),

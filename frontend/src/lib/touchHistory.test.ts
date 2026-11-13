@@ -39,4 +39,16 @@ describe("touch history", () => {
     await vi.waitFor(() => expect(depth()).toBe(0));
     expect(state().panes).toHaveLength(1);
   });
+
+  it("clears the marks on back before closing the pane", async () => {
+    state().pushPane(createListPane("l", "g"));
+    await vi.waitFor(() => expect(depth()).toBe(1));
+    state().toggleMarked("l", "a");
+    await vi.waitFor(() => expect(depth()).toBe(2));
+
+    window.history.back();
+    await vi.waitFor(() => expect(state().panes[1]).toMatchObject({ markedGuids: new Set() }));
+    expect(state().panes).toHaveLength(2);
+    expect(depth()).toBe(1);
+  });
 });

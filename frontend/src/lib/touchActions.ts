@@ -33,6 +33,7 @@ export function tapItem(paneId: string, item: GetItemResponse, target: EventTarg
     return;
   }
 
+  if (ui.mode !== "normal") ui.setMode("normal");
   ui.select(paneId, item.guid);
   ui.openChildPane(item.guid, item.type === Group ? "list" : "detail");
 }

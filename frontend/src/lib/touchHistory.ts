@@ -20,11 +20,18 @@ function leaveTop() {
 
 const withDepth = (depth: number) => ({ ...window.history.state, [DEPTH]: depth });
 
+function clearTypedPrompt() {
+  const ui = useUiStore.getState();
+  const pane = ui.panes.find((p) => p.id === ui.activePaneId);
+  if (pane?.type === "list" && pane.prompt !== "") ui.escape();
+}
+
 export function leaveTopPane() {
   if (isTextEntry(document.activeElement)) document.activeElement.blur();
   const ui = useUiStore.getState();
   if (ui.mode !== "normal") ui.setMode("normal");
   ui.popPane();
+  clearTypedPrompt();
 }
 
 export function startTouchHistory() {

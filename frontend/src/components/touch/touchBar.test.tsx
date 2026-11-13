@@ -87,6 +87,15 @@ describe("touch", () => {
     expect(top()).toMatchObject({ type: "list", parentGuid: "g" });
   });
 
+  it("opens the highlighted item for reading even while the prompt is being typed in", () => {
+    act(() => state().select("root", "a"));
+    act(() => state().enterInsert());
+    fireEvent.click(screen.getByText("pay rent"));
+
+    expect(top()).toMatchObject({ type: "detail", itemGuid: "a" });
+    expect(state().mode).toBe("normal");
+  });
+
   it("cycles the status when the status is tapped", async () => {
     await act(async () => void fireEvent.click(screen.getByText("TODO")));
     expect(vi.mocked(updateItem).mock.calls[0][0]).toEqual({ guid: "a", status: "IN_PROGRESS" });

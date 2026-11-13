@@ -104,7 +104,7 @@ function PromptComponent({ paneId }: IPrompt) {
         testId="prompt"
         wrapperClassName="flex-1 min-w-0"
       >
-        <Helper {...helper} />
+        <Helper {...helper} isOpen={helper.isOpen && editing} />
       </TextField>
       {message && <span className="truncate">{message}</span>}
     </div>

@@ -51,4 +51,14 @@ describe("touch history", () => {
     expect(state().panes).toHaveLength(2);
     expect(depth()).toBe(1);
   });
+
+  it("clears what was typed in the prompt when coming back to the list", async () => {
+    state().setPrompt("rent");
+    state().pushPane(createDetailPane("d", "a"));
+    await vi.waitFor(() => expect(depth()).toBe(1));
+
+    window.history.back();
+    await vi.waitFor(() => expect(state().panes).toHaveLength(1));
+    expect(state().panes[0]).toMatchObject({ prompt: "", filter: {} });
+  });
 });

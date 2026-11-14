@@ -27,11 +27,11 @@ type Querier interface {
 	GetItem(ctx context.Context, arg GetItemParams) (Item, error)
 	GetItemByGuid(ctx context.Context, arg GetItemByGuidParams) (Item, error)
 	GetSessionUser(ctx context.Context, tokenHash string) (GetSessionUserRow, error)
-	GetTags(ctx context.Context, userID sql.NullInt64) ([]string, error)
 	GetUserByID(ctx context.Context, id int64) (User, error)
 	GetUserByUsername(ctx context.Context, username string) (User, error)
 	ListAgents(ctx context.Context, userID sql.NullInt64) ([]Agent, error)
 	ListItemHistory(ctx context.Context, arg ListItemHistoryParams) ([]ListItemHistoryRow, error)
+	ListItemTags(ctx context.Context, userID sql.NullInt64) ([]sql.NullString, error)
 	TouchAgentByTokenHash(ctx context.Context, tokenHash string) (sql.NullInt64, error)
 	UpdateItem(ctx context.Context, arg UpdateItemParams) (Item, error)
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error

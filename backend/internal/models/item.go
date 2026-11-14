@@ -5,6 +5,7 @@ import (
 	"github.com/luizgustavojunqueira/blink/internal/apperr"
 	"strings"
 	"time"
+	"unicode"
 )
 
 type (
@@ -119,7 +120,7 @@ type ItemHistoryEntry struct {
 }
 
 type GetTagsResponse struct {
-	Tags []string `json:"tags,omitempty"`
+	Tags []string `json:"tags"`
 }
 
 var (
@@ -133,6 +134,7 @@ var (
 	ErrInvalidStatus     = apperr.New("invalid_status", "invalid status")
 	ErrInvalidOrderField = apperr.New("invalid_order_field", "invalid field")
 	ErrInvalidPriority   = apperr.New("invalid_priority", "invalid priority")
+	ErrInvalidTag        = apperr.New("invalid_tag", "tags cannot be empty or contain commas or spaces")
 )
 
 func (req *GetItemRequest) Validate() error {
@@ -177,6 +179,12 @@ func (req *BulkUpdateItemRequest) Validate() error {
 		return ErrGUIDRequired
 	}
 
+	if req.Tags != nil {
+		if err := validTags(*req.Tags); err != nil {
+			return err
+		}
+	}
+
 	if err := validDueDate(req.DueDate, true); err != nil {
 		return err
 	}
@@ -207,6 +215,12 @@ func (req *ItemGuidsRequest) Validate() error {
 func (req *UpdateItemRequest) Validate() error {
 	if req.GUID == "" {
 		return ErrGUIDRequired
+	}
+
+	if req.Tags != nil {
+		if err := validTags(*req.Tags); err != nil {
+			return err
+		}
 	}
 
 	if err := validDueDate(req.DueDate, true); err != nil {
@@ -240,6 +254,10 @@ func (req *CreateItemRequest) Validate() error {
 		return ErrInvalidItemType
 	}
 
+	if err := validTags(req.Tags); err != nil {
+		return err
+	}
+
 	if err := validDueDate(req.DueDate, false); err != nil {
 		return err
 	}
@@ -252,6 +270,15 @@ func (req *CreateItemRequest) Validate() error {
 		return err
 	}
 
+	return nil
+}
+
+func validTags(tags []string) error {
+	for _, tag := range tags {
+		if tag == "" || strings.ContainsFunc(tag, func(r rune) bool { return r == ',' || unicode.IsSpace(r) }) {
+			return ErrInvalidTag
+		}
+	}
 	return nil
 }
 

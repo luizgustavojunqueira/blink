@@ -3,6 +3,8 @@ package db
 import (
 	"context"
 	"database/sql"
+	"slices"
+	"strings"
 
 	"github.com/luizgustavojunqueira/blink/internal/userctx"
 )
@@ -105,7 +107,27 @@ func (s *SQLStore) GetTags(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return s.Queries.GetTags(ctx, user)
+
+	rows, err := s.ListItemTags(ctx, user)
+	if err != nil {
+		return nil, err
+	}
+
+	seen := make(map[string]struct{})
+	tags := []string{}
+	for _, row := range rows {
+		for tag := range strings.SplitSeq(row.String, ",") {
+			tag = strings.TrimSpace(tag)
+			if _, dup := seen[tag]; tag == "" || dup {
+				continue
+			}
+			seen[tag] = struct{}{}
+			tags = append(tags, tag)
+		}
+	}
+	slices.Sort(tags)
+
+	return tags, nil
 }
 
 func (s *SQLStore) CreateAgent(ctx context.Context, arg CreateAgentParams) (Agent, error) {

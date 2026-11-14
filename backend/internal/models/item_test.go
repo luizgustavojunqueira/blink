@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -338,5 +339,31 @@ func TestBulkUpdateItemRequest_Validate(t *testing.T) {
 			err := tt.req.Validate()
 			parseError(t, err, tt.expectError)
 		})
+	}
+}
+
+func TestTagValidation(t *testing.T) {
+	for _, tag := range []string{"", "a,b", "two words", "tab\there"} {
+		create := models.CreateItemRequest{Title: "x", Type: models.Task, Status: models.ToDo, Priority: models.Normal, Tags: []string{"ok", tag}}
+		if err := create.Validate(); !errors.Is(err, models.ErrInvalidTag) {
+			t.Errorf("create with tag %q: expected ErrInvalidTag, got %v", tag, err)
+		}
+		update := models.UpdateItemRequest{GUID: "g", Tags: &[]string{tag}}
+		if err := update.Validate(); !errors.Is(err, models.ErrInvalidTag) {
+			t.Errorf("update with tag %q: expected ErrInvalidTag, got %v", tag, err)
+		}
+		bulk := models.BulkUpdateItemRequest{GUIDS: []string{"g"}, Tags: &[]string{tag}}
+		if err := bulk.Validate(); !errors.Is(err, models.ErrInvalidTag) {
+			t.Errorf("bulk with tag %q: expected ErrInvalidTag, got %v", tag, err)
+		}
+	}
+
+	ok := models.UpdateItemRequest{GUID: "g", Tags: &[]string{"work", "café", "a-b_c", `q"uote`}}
+	if err := ok.Validate(); err != nil {
+		t.Errorf("expected valid tags to pass, got %v", err)
+	}
+	cleared := models.UpdateItemRequest{GUID: "g", Tags: &[]string{}}
+	if err := cleared.Validate(); err != nil {
+		t.Errorf("expected an empty list to clear tags, got %v", err)
 	}
 }

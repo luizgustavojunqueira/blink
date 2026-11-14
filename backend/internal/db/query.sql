@@ -30,27 +30,9 @@ RETURNING *;
 -- name: DeleteItem :exec
 DELETE FROM items WHERE guid = sqlc.arg('guid') AND user_id = sqlc.arg('user_id');
 
--- name: GetTags :many
-WITH all_tags AS (
-    SELECT
-        TRIM(json_each.value) AS tag
-    FROM
-        items,
-        json_each('["' || REPLACE(tags, ',', '","') || '"]')
-    WHERE
-        tags IS NOT NULL
-        AND tags != ''
-        AND deleted_at IS NULL
-        AND user_id = sqlc.arg('user_id')
-)
-SELECT DISTINCT
-    tag
-FROM
-    all_tags
-WHERE
-    tag != ''
-ORDER BY
-    tag ASC;
+-- name: ListItemTags :many
+SELECT tags FROM items
+WHERE user_id = sqlc.arg('user_id') AND deleted_at IS NULL AND tags IS NOT NULL AND tags != '';
 
 -- name: CreateAgent :one
 INSERT INTO agents (

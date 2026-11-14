@@ -163,6 +163,7 @@ func TestGetTags(t *testing.T) {
 		"t2":   "home,urgent",
 		"t3":   "a,,b",
 		"t4":   "",
+		"t5":   `quo"te,back\\slash`,
 		"gone": "deleted-only",
 	} {
 		if _, err := store.CreateItem(ctx, db.CreateItemParams{Guid: guid, Title: guid, Type: "TASK", Status: "TODO", Priority: "NORMAL", Tags: sql.NullString{String: value, Valid: true}}); err != nil {
@@ -177,7 +178,7 @@ func TestGetTags(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to get tags: %v", err)
 	}
-	want := []string{"a", "b", "home", "urgent", "work"}
+	want := []string{"a", "b", `back\\slash`, "home", `quo"te`, "urgent", "work"}
 	if !slices.Equal(tags, want) {
 		t.Errorf("expected %v, got %v", want, tags)
 	}

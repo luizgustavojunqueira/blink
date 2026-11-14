@@ -326,52 +326,6 @@ func (q *Queries) GetSessionUser(ctx context.Context, tokenHash string) (GetSess
 	return i, err
 }
 
-const getTags = `-- name: GetTags :many
-WITH all_tags AS (
-    SELECT
-        TRIM(json_each.value) AS tag
-    FROM
-        items,
-        json_each('["' || REPLACE(tags, ',', '","') || '"]')
-    WHERE
-        tags IS NOT NULL
-        AND tags != ''
-        AND deleted_at IS NULL
-        AND user_id = ?1
-)
-SELECT DISTINCT
-    tag
-FROM
-    all_tags
-WHERE
-    tag != ''
-ORDER BY
-    tag ASC
-`
-
-func (q *Queries) GetTags(ctx context.Context, userID sql.NullInt64) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, getTags, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []string
-	for rows.Next() {
-		var tag string
-		if err := rows.Scan(&tag); err != nil {
-			return nil, err
-		}
-		items = append(items, tag)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getUserByID = `-- name: GetUserByID :one
 SELECT id, guid, username, password_hash, created_at FROM users WHERE id = ?
 `
@@ -491,6 +445,34 @@ func (q *Queries) ListItemHistory(ctx context.Context, arg ListItemHistoryParams
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listItemTags = `-- name: ListItemTags :many
+SELECT tags FROM items
+WHERE user_id = ?1 AND deleted_at IS NULL AND tags IS NOT NULL AND tags != ''
+`
+
+func (q *Queries) ListItemTags(ctx context.Context, userID sql.NullInt64) ([]sql.NullString, error) {
+	rows, err := q.db.QueryContext(ctx, listItemTags, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []sql.NullString
+	for rows.Next() {
+		var tags sql.NullString
+		if err := rows.Scan(&tags); err != nil {
+			return nil, err
+		}
+		items = append(items, tags)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

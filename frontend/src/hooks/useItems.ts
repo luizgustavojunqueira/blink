@@ -57,7 +57,7 @@ export function useTags() {
     queryKey: ["tags"],
     queryFn: async () => {
       const res = await getTags();
-      return res.tags ?? [];
+      return res.tags;
     },
   });
 }

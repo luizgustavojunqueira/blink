@@ -100,7 +100,7 @@ export interface GetItemResponse {
   due_date?: string;
 }
 export interface GetTagsResponse {
-  tags?: string[];
+  tags: string[];
 }
 export interface Credentials {
   username: string;

@@ -16,6 +16,7 @@ const (
 	limiterEvery     = 12 * time.Second
 	limiterMaxKeys   = 10000
 	limiterIdleAfter = 10 * time.Minute
+	limiterSweep     = time.Minute
 )
 
 type visitor struct {
@@ -28,6 +29,7 @@ type ipLimiter struct {
 	visitors   map[string]*visitor
 	trustProxy bool
 	now        func() time.Time
+	lastSweep  time.Time
 }
 
 func newIPLimiter(trustProxy bool) *ipLimiter {
@@ -55,7 +57,8 @@ func (l *ipLimiter) allow(key string) bool {
 
 	now := l.now()
 
-	if len(l.visitors) >= limiterMaxKeys {
+	if len(l.visitors) >= limiterMaxKeys && now.Sub(l.lastSweep) >= limiterSweep {
+		l.lastSweep = now
 		for k, v := range l.visitors {
 			if now.Sub(v.seen) > limiterIdleAfter {
 				delete(l.visitors, k)
@@ -65,6 +68,9 @@ func (l *ipLimiter) allow(key string) bool {
 
 	v, ok := l.visitors[key]
 	if !ok {
+		if len(l.visitors) >= limiterMaxKeys {
+			return false
+		}
 		v = &visitor{limiter: rate.NewLimiter(rate.Every(limiterEvery), limiterBurst)}
 		l.visitors[key] = v
 	}

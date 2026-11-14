@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/luizgustavojunqueira/blink/internal/db"
 	"github.com/luizgustavojunqueira/blink/internal/db/migrations"
@@ -268,5 +269,53 @@ func TestAuth_UsersCannotSeeEachOthersItems(t *testing.T) {
 	}
 	if err := svc.DeleteAgent(bobCtx, agent.GUID); !errors.Is(err, service.ErrAgentNotFound) {
 		t.Errorf("expected bob to be unable to revoke alice's agent, got %v", err)
+	}
+}
+
+func TestAuth_SessionsExpire(t *testing.T) {
+	auth, _, _ := newAuthService(t)
+	ctx := context.Background()
+
+	now := time.Now()
+	service.SetClock(auth, func() time.Time { return now })
+
+	_, session, err := auth.Signup(ctx, creds("expiring", "password123"))
+	if err != nil {
+		t.Fatalf("signup failed: %v", err)
+	}
+
+	now = now.Add(service.SessionTTL - time.Minute)
+	if _, _, err := auth.Authenticate(ctx, session.Token); err != nil {
+		t.Fatalf("expected the session to be valid before it expires, got %v", err)
+	}
+
+	now = now.Add(2 * time.Minute)
+	if _, _, err := auth.Authenticate(ctx, session.Token); !errors.Is(err, service.ErrUnauthorized) {
+		t.Errorf("expected an expired session to be refused, got %v", err)
+	}
+}
+
+func TestAuth_ChangePasswordReplacesSessions(t *testing.T) {
+	auth, _, _ := newAuthService(t)
+	ctx := context.Background()
+
+	_, old, err := auth.Signup(ctx, creds("changer", "password123"))
+	if err != nil {
+		t.Fatalf("signup failed: %v", err)
+	}
+	id, _, _ := auth.Authenticate(ctx, old.Token)
+
+	fresh, err := auth.ChangePassword(ctx, id, models.ChangePasswordRequest{CurrentPassword: "password123", NewPassword: "another-pass"})
+	if err != nil {
+		t.Fatalf("change failed: %v", err)
+	}
+	if _, _, err := auth.Authenticate(ctx, old.Token); !errors.Is(err, service.ErrUnauthorized) {
+		t.Errorf("expected the old session to be gone, got %v", err)
+	}
+	if _, _, err := auth.Authenticate(ctx, fresh.Token); err != nil {
+		t.Errorf("expected the new session to work, got %v", err)
+	}
+	if _, _, err := auth.Login(ctx, creds("changer", "another-pass")); err != nil {
+		t.Errorf("expected the new password to work, got %v", err)
 	}
 }

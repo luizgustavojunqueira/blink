@@ -161,6 +161,27 @@ func (s *SQLStore) DeleteAgent(ctx context.Context, guid string) (int64, error) 
 	return s.Queries.DeleteAgent(ctx, DeleteAgentParams{Guid: guid, UserID: user})
 }
 
+func (s *SQLStore) ReplacePassword(ctx context.Context, userID int64, passwordHash string, session CreateSessionParams) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	q := s.WithTx(tx)
+	if err := q.UpdateUserPassword(ctx, UpdateUserPasswordParams{PasswordHash: passwordHash, ID: userID}); err != nil {
+		return err
+	}
+	if err := q.DeleteUserSessions(ctx, userID); err != nil {
+		return err
+	}
+	if err := q.CreateSession(ctx, session); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
+
 func (s *SQLStore) DeleteUserData(ctx context.Context, userID int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

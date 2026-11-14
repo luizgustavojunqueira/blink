@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -229,6 +230,30 @@ func TestIPLimiter(t *testing.T) {
 	now = now.Add(limiterEvery)
 	if !l.allow("1.1.1.1") {
 		t.Error("expected an attempt to be allowed after the refill interval")
+	}
+}
+
+func TestIPLimiter_StaysBounded(t *testing.T) {
+	l := newIPLimiter(false)
+	now := time.Now()
+	l.now = func() time.Time { return now }
+
+	for i := range limiterMaxKeys {
+		l.allow(fmt.Sprintf("10.0.%d.%d", i/256, i%256))
+	}
+	if l.allow("new-while-full") {
+		t.Error("expected a new address to be refused while every slot is recent")
+	}
+	if len(l.visitors) > limiterMaxKeys {
+		t.Errorf("expected at most %d keys, got %d", limiterMaxKeys, len(l.visitors))
+	}
+
+	now = now.Add(limiterIdleAfter + limiterSweep)
+	if !l.allow("new-after-idle") {
+		t.Error("expected idle addresses to be swept so a new one fits")
+	}
+	if len(l.visitors) != 1 {
+		t.Errorf("expected the idle keys to be gone, got %d", len(l.visitors))
 	}
 }
 

@@ -32,7 +32,7 @@ type AuthRepository interface {
 	GetUserByUsername(ctx context.Context, username string) (db.User, error)
 	GetUserByID(ctx context.Context, id int64) (db.User, error)
 	CreateUser(ctx context.Context, arg db.CreateUserParams) (db.User, error)
-	UpdateUserPassword(ctx context.Context, arg db.UpdateUserPasswordParams) error
+	ReplacePassword(ctx context.Context, userID int64, passwordHash string, session db.CreateSessionParams) error
 	CreateSession(ctx context.Context, arg db.CreateSessionParams) error
 	GetSessionUser(ctx context.Context, tokenHash string) (db.GetSessionUserRow, error)
 	DeleteSession(ctx context.Context, tokenHash string) error
@@ -76,23 +76,29 @@ func toUserResponse(guid, username string) *models.UserResponse {
 	return &models.UserResponse{GUID: guid, Username: username}
 }
 
-func (s *AuthService) startSession(ctx context.Context, userID int64) (*Session, error) {
+func (s *AuthService) newSession(userID int64) (*Session, db.CreateSessionParams, error) {
 	token, err := newSessionToken()
+	if err != nil {
+		return nil, db.CreateSessionParams{}, err
+	}
+
+	expires := s.now().UTC().Add(SessionTTL)
+	row := db.CreateSessionParams{UserID: userID, TokenHash: hashToken(token), ExpiresAt: expires}
+
+	return &Session{Token: token, ExpiresAt: expires}, row, nil
+}
+
+func (s *AuthService) startSession(ctx context.Context, userID int64) (*Session, error) {
+	session, row, err := s.newSession(userID)
 	if err != nil {
 		return nil, err
 	}
 
-	expires := s.now().UTC().Add(SessionTTL)
-
-	if err := s.repo.CreateSession(ctx, db.CreateSessionParams{
-		UserID:    userID,
-		TokenHash: hashToken(token),
-		ExpiresAt: expires,
-	}); err != nil {
+	if err := s.repo.CreateSession(ctx, row); err != nil {
 		return nil, err
 	}
 
-	return &Session{Token: token, ExpiresAt: expires}, nil
+	return session, nil
 }
 
 func (s *AuthService) Signup(ctx context.Context, creds models.Credentials) (*models.UserResponse, *Session, error) {
@@ -196,15 +202,16 @@ func (s *AuthService) ChangePassword(ctx context.Context, userID int64, req mode
 		return nil, err
 	}
 
-	if err := s.repo.UpdateUserPassword(ctx, db.UpdateUserPasswordParams{PasswordHash: hash, ID: userID}); err != nil {
+	session, row, err := s.newSession(userID)
+	if err != nil {
 		return nil, err
 	}
 
-	if err := s.repo.DeleteUserSessions(ctx, userID); err != nil {
+	if err := s.repo.ReplacePassword(ctx, userID, hash, row); err != nil {
 		return nil, err
 	}
 
-	return s.startSession(ctx, userID)
+	return session, nil
 }
 
 func (s *AuthService) DeleteAccount(ctx context.Context, userID int64, req models.DeleteAccountRequest) error {

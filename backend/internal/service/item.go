@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"database/sql"
-	"github.com/luizgustavojunqueira/blink/internal/apperr"
 	"strings"
 
 	"github.com/google/uuid"
@@ -12,8 +11,8 @@ import (
 )
 
 var (
-	ErrParentNotGroup = apperr.New("parent_not_group", "parent is not of type Group")
-	ErrMoveIntoItself = apperr.New("move_into_itself", "cannot move a group into itself")
+	ErrParentNotGroup = db.ErrParentNotGroup
+	ErrMoveIntoItself = db.ErrMoveIntoItself
 )
 
 func (s *Service) UpdateItem(ctx context.Context, req models.UpdateItemRequest) (*models.GetItemResponse, error) {
@@ -193,30 +192,6 @@ func (s *Service) BulkUpdateItem(ctx context.Context, req models.BulkUpdateItemR
 		tagsStr = &joined
 	}
 
-	var parentId *int64
-
-	if req.ParentGUID != nil {
-		parentItem, err := s.repo.GetItemByGuid(ctx, *req.ParentGUID)
-		if err != nil {
-			return nil, err
-		}
-
-		if parentItem.Type != string(models.Group) {
-			return nil, ErrParentNotGroup
-		}
-
-		inside, err := s.repo.IsInTree(ctx, req.GUIDS, *req.ParentGUID)
-		if err != nil {
-			return nil, err
-		}
-
-		if inside {
-			return nil, ErrMoveIntoItself
-		}
-
-		parentId = &parentItem.ID
-	}
-
 	updateItems, err := s.repo.BulkUpdateItems(ctx, db.BulkUpdateItemsParams{
 		Guids:       req.GUIDS,
 		Title:       req.Title,
@@ -224,7 +199,7 @@ func (s *Service) BulkUpdateItem(ctx context.Context, req models.BulkUpdateItemR
 		Status:      pointerToString(req.Status),
 		Priority:    pointerToString(req.Priority),
 		Tags:        tagsStr,
-		ParentID:    parentId,
+		ParentGuid:  req.ParentGUID,
 		DueDate:     req.DueDate,
 	})
 	if err != nil {

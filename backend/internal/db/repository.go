@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/Masterminds/squirrel"
+	"github.com/luizgustavojunqueira/blink/internal/apperr"
 	"github.com/luizgustavojunqueira/blink/internal/userctx"
 )
 
@@ -37,9 +38,14 @@ type BulkUpdateItemsParams struct {
 	Status      *string
 	Priority    *string
 	Tags        *string
-	ParentID    *int64
+	ParentGuid  *string
 	DueDate     *string
 }
+
+var (
+	ErrParentNotGroup = apperr.New("parent_not_group", "parent is not of type Group")
+	ErrMoveIntoItself = apperr.New("move_into_itself", "cannot move a group into itself")
+)
 
 type OrderBy struct {
 	Field string
@@ -177,7 +183,7 @@ func (s *SQLStore) BulkUpdateItems(ctx context.Context, arg BulkUpdateItemsParam
 	}
 
 	query := squirrel.Update("items").
-		Where(squirrel.Eq{"guid": arg.Guids, "user_id": userID}).
+		Where(squirrel.Eq{"guid": arg.Guids, "user_id": userID, "deleted_at": nil}).
 		Suffix(bulkUpdateReturning).
 		PlaceholderFormat(squirrel.Question)
 
@@ -196,25 +202,30 @@ func (s *SQLStore) BulkUpdateItems(ctx context.Context, arg BulkUpdateItemsParam
 	if arg.Tags != nil {
 		query = query.Set("tags", *arg.Tags)
 	}
-	if arg.ParentID != nil {
-		query = query.Set("parent_id", *arg.ParentID)
-	}
 	if arg.DueDate != nil {
 		query = query.Set("due_date", squirrel.Expr("NULLIF(?, '')", *arg.DueDate))
 	}
 
 	query = query.Set("updated_at", squirrel.Expr("CURRENT_TIMESTAMP"))
 
-	sql, args, err := query.ToSql()
-	if err != nil {
-		return nil, err
-	}
-
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
+
+	if arg.ParentGuid != nil {
+		parentID, err := resolveParent(ctx, tx, userID, arg.Guids, *arg.ParentGuid)
+		if err != nil {
+			return nil, err
+		}
+		query = query.Set("parent_id", parentID)
+	}
+
+	sql, args, err := query.ToSql()
+	if err != nil {
+		return nil, err
+	}
 
 	before, err := loadStates(ctx, tx, userID, arg.Guids)
 	if err != nil {
@@ -245,14 +256,14 @@ func (s *SQLStore) BulkUpdateItems(ctx context.Context, arg BulkUpdateItemsParam
 
 const deleteItemsQuery = `WITH RECURSIVE tree(id) AS (
 	SELECT id FROM items WHERE guid IN (%s) AND user_id = ? AND deleted_at IS NULL
-	UNION ALL
+	UNION
 	SELECT i.id FROM items i JOIN tree t ON i.parent_id = t.id WHERE i.deleted_at IS NULL
 )
 UPDATE items SET deleted_at = strftime('%%Y-%%m-%%d %%H:%%M:%%f', 'now') WHERE id IN (SELECT id FROM tree) RETURNING id`
 
 const restoreItemsQuery = `WITH RECURSIVE tree(id) AS (
 	SELECT id FROM items WHERE guid IN (%s) AND user_id = ? AND deleted_at IS NOT NULL
-	UNION ALL
+	UNION
 	SELECT i.id FROM items i JOIN tree t ON i.parent_id = t.id
 	WHERE i.deleted_at = (SELECT deleted_at FROM items WHERE id = t.id)
 )
@@ -260,10 +271,36 @@ UPDATE items SET deleted_at = NULL WHERE id IN (SELECT id FROM tree) ` + bulkUpd
 
 const inTreeQuery = `WITH RECURSIVE tree(id) AS (
 	SELECT id FROM items WHERE guid IN (%s) AND user_id = ?
-	UNION ALL
+	UNION
 	SELECT i.id FROM items i JOIN tree t ON i.parent_id = t.id
 )
 SELECT EXISTS(SELECT 1 FROM tree WHERE id = (SELECT id FROM items WHERE guid = ? AND user_id = ?))`
+
+func resolveParent(ctx context.Context, q execer, userID int64, guids []string, parentGuid string) (int64, error) {
+	var parentID int64
+	var parentType string
+	err := q.QueryRowContext(ctx, `SELECT id, type FROM items WHERE guid = ? AND user_id = ? AND deleted_at IS NULL`, parentGuid, userID).
+		Scan(&parentID, &parentType)
+	if err != nil {
+		return 0, err
+	}
+	if parentType != "GROUP" {
+		return 0, ErrParentNotGroup
+	}
+
+	placeholders, args := guidPlaceholders(guids)
+	args = append(args, userID, parentGuid, userID)
+
+	var inside bool
+	if err := q.QueryRowContext(ctx, fmt.Sprintf(inTreeQuery, placeholders), args...).Scan(&inside); err != nil {
+		return 0, err
+	}
+	if inside {
+		return 0, ErrMoveIntoItself
+	}
+
+	return parentID, nil
+}
 
 func (s *SQLStore) IsInTree(ctx context.Context, rootGuids []string, guid string) (bool, error) {
 	userID, err := userctx.ID(ctx)

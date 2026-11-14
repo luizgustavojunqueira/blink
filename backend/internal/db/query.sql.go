@@ -239,7 +239,7 @@ func (q *Queries) DeleteUserSessions(ctx context.Context, userID int64) error {
 }
 
 const getItem = `-- name: GetItem :one
-SELECT id, guid, title, description, type, parent_id, status, priority, tags, created_at, updated_at, completed_at, deleted_at, user_id, due_date FROM items WHERE id = ?1 AND user_id = ?2
+SELECT id, guid, title, description, type, parent_id, status, priority, tags, created_at, updated_at, completed_at, deleted_at, user_id, due_date FROM items WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL
 `
 
 type GetItemParams struct {
@@ -271,7 +271,7 @@ func (q *Queries) GetItem(ctx context.Context, arg GetItemParams) (Item, error) 
 }
 
 const getItemByGuid = `-- name: GetItemByGuid :one
-SELECT id, guid, title, description, type, parent_id, status, priority, tags, created_at, updated_at, completed_at, deleted_at, user_id, due_date FROM items WHERE guid = ?1 AND user_id = ?2
+SELECT id, guid, title, description, type, parent_id, status, priority, tags, created_at, updated_at, completed_at, deleted_at, user_id, due_date FROM items WHERE guid = ?1 AND user_id = ?2 AND deleted_at IS NULL
 `
 
 type GetItemByGuidParams struct {
@@ -507,7 +507,7 @@ SET
     due_date = CASE WHEN ?7 IS NULL THEN due_date ELSE NULLIF(?7, '') END,
     updated_at = CURRENT_TIMESTAMP,
     completed_at = COALESCE(?8, completed_at)
-WHERE guid = ?9 AND user_id = ?10
+WHERE guid = ?9 AND user_id = ?10 AND deleted_at IS NULL
 RETURNING id, guid, title, description, type, parent_id, status, priority, tags, created_at, updated_at, completed_at, deleted_at, user_id, due_date
 `
 

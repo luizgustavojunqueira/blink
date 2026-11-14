@@ -1,8 +1,8 @@
 -- name: GetItem :one
-SELECT * FROM items WHERE id = sqlc.arg('id') AND user_id = sqlc.arg('user_id');
+SELECT * FROM items WHERE id = sqlc.arg('id') AND user_id = sqlc.arg('user_id') AND deleted_at IS NULL;
 
 -- name: GetItemByGuid :one
-SELECT * FROM items WHERE guid = sqlc.arg('guid') AND user_id = sqlc.arg('user_id');
+SELECT * FROM items WHERE guid = sqlc.arg('guid') AND user_id = sqlc.arg('user_id') AND deleted_at IS NULL;
 
 -- name: CreateItem :one
 INSERT INTO items (
@@ -24,7 +24,7 @@ SET
     due_date = CASE WHEN sqlc.narg('due_date') IS NULL THEN due_date ELSE NULLIF(sqlc.narg('due_date'), '') END,
     updated_at = CURRENT_TIMESTAMP,
     completed_at = COALESCE(sqlc.narg('completed_at'), completed_at)
-WHERE guid = sqlc.arg('guid') AND user_id = sqlc.arg('user_id')
+WHERE guid = sqlc.arg('guid') AND user_id = sqlc.arg('user_id') AND deleted_at IS NULL
 RETURNING *;
 
 -- name: DeleteItem :exec

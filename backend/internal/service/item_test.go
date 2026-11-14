@@ -711,8 +711,8 @@ func TestService_BulkUpdateItem(t *testing.T) {
 				}
 			}
 
-			if mockRepo.capturedBulkUpdateParams.ParentID != nil {
-				t.Errorf("expected no parent id, got %d", *mockRepo.capturedBulkUpdateParams.ParentID)
+			if mockRepo.capturedBulkUpdateParams.ParentGuid != nil {
+				t.Errorf("expected no parent, got %s", *mockRepo.capturedBulkUpdateParams.ParentGuid)
 			}
 
 			assertStringPointer(t, "title", mockRepo.capturedBulkUpdateParams.Title, tt.wantTitle)
@@ -749,43 +749,30 @@ func TestService_BulkUpdateItem(t *testing.T) {
 }
 
 func TestService_BulkUpdateItem_Parent(t *testing.T) {
-	t.Run("Success - parent guid resolves to a group and is attached", func(t *testing.T) {
-		mockRepo := &MockRepository{
-			itemsByGuid: map[string]db.Item{
-				"parent-guid": {ID: 42, Guid: "parent-guid", Type: string(models.Group)},
-			},
-			bulkUpdateParentGuid: sql.NullString{String: "parent-guid", Valid: true},
-		}
+	t.Run("The parent guid goes to the repository, which checks it", func(t *testing.T) {
+		mockRepo := &MockRepository{bulkUpdateParentGuid: sql.NullString{String: "parent-guid", Valid: true}}
 		svc := service.NewService(mockRepo)
 
-		parentGuid := "parent-guid"
 		resp, err := svc.BulkUpdateItem(context.Background(), models.BulkUpdateItemRequest{
 			GUIDS:      []string{"item-1", "item-2"},
-			ParentGUID: &parentGuid,
+			ParentGUID: new("parent-guid"),
 		})
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
 
-		if mockRepo.capturedBulkUpdateParams == nil {
-			t.Fatal("expected repo to be called")
+		if got := mockRepo.capturedBulkUpdateParams.ParentGuid; got == nil || *got != "parent-guid" {
+			t.Errorf("expected parent guid to pass through, got %v", got)
 		}
-
-		if mockRepo.capturedBulkUpdateParams.ParentID == nil || *mockRepo.capturedBulkUpdateParams.ParentID != 42 {
-			t.Errorf("expected parent id 42, got %v", mockRepo.capturedBulkUpdateParams.ParentID)
-		}
-
 		for _, item := range resp {
-			if item.ParentGUID == nil || *item.ParentGUID != parentGuid {
-				t.Errorf("expected response parent guid %s, got %v", parentGuid, item.ParentGUID)
+			if item.ParentGUID == nil || *item.ParentGUID != "parent-guid" {
+				t.Errorf("expected response parent guid, got %v", item.ParentGUID)
 			}
 		}
 	})
 
 	t.Run("The parent guid of an untouched parent comes from the updated row", func(t *testing.T) {
-		mockRepo := &MockRepository{
-			bulkUpdateParentGuid: sql.NullString{String: "existing-parent", Valid: true},
-		}
+		mockRepo := &MockRepository{bulkUpdateParentGuid: sql.NullString{String: "existing-parent", Valid: true}}
 		svc := service.NewService(mockRepo)
 
 		resp, err := svc.BulkUpdateItem(context.Background(), models.BulkUpdateItemRequest{
@@ -796,91 +783,11 @@ func TestService_BulkUpdateItem_Parent(t *testing.T) {
 			t.Fatalf("expected no error, got %v", err)
 		}
 
-		if mockRepo.capturedBulkUpdateParams.ParentID != nil {
-			t.Errorf("expected parent id to stay out of the SET, got %d", *mockRepo.capturedBulkUpdateParams.ParentID)
+		if mockRepo.capturedBulkUpdateParams.ParentGuid != nil {
+			t.Errorf("expected the parent to stay out of the SET, got %s", *mockRepo.capturedBulkUpdateParams.ParentGuid)
 		}
-
 		if resp[0].ParentGUID == nil || *resp[0].ParentGUID != "existing-parent" {
 			t.Errorf("expected parent guid %q, got %v", "existing-parent", resp[0].ParentGUID)
-		}
-	})
-
-	t.Run("Error - parent guid does not exist", func(t *testing.T) {
-		mockRepo := &MockRepository{}
-		svc := service.NewService(mockRepo)
-
-		parentGuid := "does-not-exist"
-		_, err := svc.BulkUpdateItem(context.Background(), models.BulkUpdateItemRequest{
-			GUIDS:      []string{"item-1"},
-			ParentGUID: &parentGuid,
-		})
-		if err == nil {
-			t.Error("expected an error when the parent guid does not exist")
-		}
-
-		if mockRepo.capturedBulkUpdateParams != nil {
-			t.Error("expected BulkUpdateItems to not be called when the parent lookup fails")
-		}
-	})
-
-	t.Run("Error - parent exists but is not a Group", func(t *testing.T) {
-		mockRepo := &MockRepository{
-			itemsByGuid: map[string]db.Item{
-				"parent-guid": {ID: 42, Guid: "parent-guid", Type: string(models.Task)},
-			},
-		}
-		svc := service.NewService(mockRepo)
-
-		parentGuid := "parent-guid"
-		_, err := svc.BulkUpdateItem(context.Background(), models.BulkUpdateItemRequest{
-			GUIDS:      []string{"item-1"},
-			ParentGUID: &parentGuid,
-		})
-		if err == nil {
-			t.Error("expected an error when the parent is not of type Group")
-		}
-
-		if mockRepo.capturedBulkUpdateParams != nil {
-			t.Error("expected BulkUpdateItems to not be called when the parent is not a Group")
-		}
-	})
-}
-
-func TestService_BulkUpdateItem_MoveIntoGroup(t *testing.T) {
-	groups := map[string]db.Item{
-		"group":  {ID: 7, Guid: "group", Type: string(models.Group)},
-		"target": {ID: 9, Guid: "target", Type: string(models.Group)},
-	}
-
-	t.Run("Success - items move into the group", func(t *testing.T) {
-		mockRepo := &MockRepository{itemsByGuid: groups}
-		svc := service.NewService(mockRepo)
-
-		_, err := svc.BulkUpdateItem(context.Background(), models.BulkUpdateItemRequest{
-			GUIDS: []string{"group"}, ParentGUID: new("target"),
-		})
-		if err != nil {
-			t.Fatalf("Didn't expect error but got: %v", err)
-		}
-
-		if mockRepo.capturedBulkUpdateParams == nil || *mockRepo.capturedBulkUpdateParams.ParentID != 9 {
-			t.Errorf("expected parent id 9, got %+v", mockRepo.capturedBulkUpdateParams)
-		}
-	})
-
-	t.Run("Error - a group cannot move into itself or its own tree", func(t *testing.T) {
-		mockRepo := &MockRepository{itemsByGuid: groups}
-		svc := service.NewService(mockRepo)
-
-		_, err := svc.BulkUpdateItem(context.Background(), models.BulkUpdateItemRequest{
-			GUIDS: []string{"group", "target"}, ParentGUID: new("group"),
-		})
-		if err == nil {
-			t.Fatal("expected an error when moving a group into itself")
-		}
-
-		if mockRepo.capturedBulkUpdateParams != nil {
-			t.Error("expected BulkUpdateItems to not be called")
 		}
 	})
 }

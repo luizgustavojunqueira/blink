@@ -350,14 +350,9 @@ func TestBulkUpdateItems(t *testing.T) {
 		store := newTestStore(t)
 		seedGroups(t, store)
 
-		group, err := store.GetItemByGuid(ctx, "group")
-		if err != nil {
-			t.Fatalf("failed to read the group: %v", err)
-		}
-
 		updated, err := store.BulkUpdateItems(ctx, db.BulkUpdateItemsParams{
-			Guids:    []string{"a", "b"},
-			ParentID: &group.ID,
+			Guids:      []string{"a", "b"},
+			ParentGuid: new("group"),
 		})
 		if err != nil {
 			t.Fatalf("failed to bulk update: %v", err)
@@ -546,6 +541,81 @@ func TestDeleteAndRestoreItems_ScaleLinearly(t *testing.T) {
 	if elapsed > 3*time.Second {
 		t.Errorf("Expected deleting and restoring %d items to take well under 3s, took %v", count, elapsed)
 	}
+}
+
+func TestBulkUpdateItems_MoveChecks(t *testing.T) {
+	ctx := userCtx()
+
+	cases := []struct {
+		name   string
+		guids  []string
+		parent string
+		want   error
+	}{
+		{"into itself", []string{"group"}, "group", db.ErrMoveIntoItself},
+		{"into its own child tree", []string{"group", "a"}, "group", db.ErrMoveIntoItself},
+		{"into a task", []string{"a"}, "child-a", db.ErrParentNotGroup},
+		{"into a missing group", []string{"a"}, "nope", sql.ErrNoRows},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			store := newTestStore(t)
+			seedGroups(t, store)
+
+			_, err := store.BulkUpdateItems(ctx, db.BulkUpdateItemsParams{Guids: tc.guids, ParentGuid: &tc.parent})
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("expected %v, got %v", tc.want, err)
+			}
+		})
+	}
+
+	t.Run("into a deleted group", func(t *testing.T) {
+		store := newTestStore(t)
+		seedGroups(t, store)
+		if err := store.DeleteItems(ctx, []string{"empty"}); err != nil {
+			t.Fatalf("failed to delete: %v", err)
+		}
+
+		if _, err := store.BulkUpdateItems(ctx, db.BulkUpdateItemsParams{Guids: []string{"a"}, ParentGuid: new("empty")}); !errors.Is(err, sql.ErrNoRows) {
+			t.Fatalf("expected a deleted group to be missing, got %v", err)
+		}
+		if _, err := store.CreateItem(ctx, db.CreateItemParams{Guid: "late", Title: "late", Type: "TASK", Status: "TODO", Priority: "NORMAL"}); err != nil {
+			t.Fatalf("failed to create: %v", err)
+		}
+		if _, err := store.GetItemByGuid(ctx, "empty"); !errors.Is(err, sql.ErrNoRows) {
+			t.Errorf("expected a deleted item to be hidden from lookups, got %v", err)
+		}
+		if _, err := store.UpdateItem(ctx, db.UpdateItemParams{Guid: "empty", Title: sql.NullString{String: "x", Valid: true}}); !errors.Is(err, sql.ErrNoRows) {
+			t.Errorf("expected a deleted item to refuse updates, got %v", err)
+		}
+		changed, err := store.BulkUpdateItems(ctx, db.BulkUpdateItemsParams{Guids: []string{"empty"}, Title: new("x")})
+		if err != nil || len(changed) != 0 {
+			t.Errorf("expected bulk updates to skip deleted items, got %d (%v)", len(changed), err)
+		}
+	})
+
+	t.Run("a cycle that slipped in does not hang the tree queries", func(t *testing.T) {
+		store, rawConn := newTestStoreConn(t)
+		seedGroups(t, store)
+		if _, err := rawConn.Exec(`UPDATE items SET parent_id = (SELECT id FROM items WHERE guid = 'empty') WHERE guid = 'group'`); err != nil {
+			t.Fatalf("exec failed: %v", err)
+		}
+		if _, err := rawConn.Exec(`UPDATE items SET parent_id = (SELECT id FROM items WHERE guid = 'group') WHERE guid = 'empty'`); err != nil {
+			t.Fatalf("exec failed: %v", err)
+		}
+
+		done := make(chan error, 1)
+		go func() { done <- store.DeleteItems(ctx, []string{"group"}) }()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatalf("delete failed: %v", err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("delete of a cyclic tree did not finish")
+		}
+	})
 }
 
 func TestIsInTree(t *testing.T) {

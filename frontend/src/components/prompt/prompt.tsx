@@ -1,5 +1,5 @@
 import { useUiStore } from "../../stores/ui";
-import { memo, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { memo, useEffect, useRef, type KeyboardEvent, useCallback } from "react";
 import { parse } from "../../lib/parser";
 import { execute } from "../../lib/executor";
 import TextField from "../textField/textField";
@@ -21,7 +21,8 @@ interface IPrompt {
 
 function PromptComponent({ paneId }: IPrompt) {
   const app = getAppContext();
-  const [message, setMessage] = useState<string>("");
+  const message = useUiStore((s) => (s.notice?.paneId === paneId ? s.notice.text : ""));
+  const setMessage = useCallback((text: string) => useUiStore.getState().notify(paneId, text), [paneId]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const prompt = usePaneValue(paneId, selectPrompt);

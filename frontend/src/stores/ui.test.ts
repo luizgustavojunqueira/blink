@@ -67,6 +67,18 @@ describe("ui store: setRendered", () => {
     expect(firstPane().renderedGuids).toBe(previous);
   });
 
+  it("drops marks whose rows leave the list, so hidden rows get no bulk action", () => {
+    const pane = seedRoot(["a", "b", "c"], "a");
+    useUiStore.setState({ panes: [{ ...pane, markedGuids: new Set(["a", "b", "c"]) }] });
+    const unchanged = firstPane().markedGuids;
+
+    state().setRendered("root", ["a", "b", "c", "d"], allTasks(["a", "b", "c", "d"]));
+    expect(firstPane().markedGuids).toBe(unchanged);
+
+    state().setRendered("root", ["a", "d"], allTasks(["a", "d"]));
+    expect([...firstPane().markedGuids]).toEqual(["a"]);
+  });
+
   it("keeps the selection when it survives the new list", () => {
     seedRoot(["a", "b"], "b");
 
@@ -1134,5 +1146,19 @@ describe("ui store: toggleHint", () => {
 
     expect(useUiStore.getState().showHint).toBe(true);
     expect(loadShowHint()).toBe(true);
+  });
+});
+
+describe("ui store: notify", () => {
+  it("shows one notice for a pane and clears it with empty text", () => {
+    state().notify("root", "Delete failed");
+    expect(state().notice).toEqual({ paneId: "root", text: "Delete failed" });
+
+    const same = state().notice;
+    state().notify("root", "Delete failed");
+    expect(state().notice).toBe(same);
+
+    state().notify("root", "");
+    expect(state().notice).toBeNull();
   });
 });

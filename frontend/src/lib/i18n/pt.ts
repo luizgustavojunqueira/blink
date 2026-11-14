@@ -138,6 +138,7 @@ export const pt: Record<TextKey | `api.${string}`, string> = {
   "error.ambiguousGroup": '"{name}" é ambíguo, digite o caminho completo',
   "error.moveIntoItself": "Não dá para mover um grupo para dentro dele mesmo",
   "error.deleteFailed": "Falha ao excluir",
+  "error.undoFailed": "Falha ao desfazer",
   "error.unknownCommand": "Comando desconhecido: {name}",
   "error.commandUnavailable": ":{name} não está disponível aqui",
 

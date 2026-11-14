@@ -1,3 +1,5 @@
+import { targetGuids } from "../../removeSelection";
+import { clearPaneMarks } from "../../marks";
 import { useUiStore } from "../../../stores/ui";
 import {
   DESCRIPTION_MODIFIER,
@@ -39,12 +41,7 @@ export const editCommand: CommandDefinition = {
     const pane = state.panes.find((p) => p.id === state.activePaneId);
     if (!pane || pane.type !== "list") return;
 
-    const guids =
-      pane.markedGuids.size > 0
-        ? [...pane.markedGuids]
-        : pane.selectedGuid
-          ? [pane.selectedGuid]
-          : [];
+    const guids = targetGuids(pane);
     if (guids.length === 0) return { message: t("error.noItem") };
 
     const result = parseEdit(rawArgs, guids.length);
@@ -59,6 +56,7 @@ export const editCommand: CommandDefinition = {
       return { message: t("error.nothingChanged") };
     }
 
+    if (pane.markedGuids.size > 0) clearPaneMarks(pane.id);
     return { shouldClearPrompt: true };
   },
 };

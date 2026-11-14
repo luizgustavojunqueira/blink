@@ -33,10 +33,14 @@ export type UiState = {
   currentKeySeq: string;
   fieldStates: Record<string, FieldState>;
   rowEdit: RowEdit | null;
+  notice: Notice | null;
 };
+
+export type Notice = { paneId: string; text: string };
 
 export type UiActions = {
   setPrompt: (prompt: string) => void;
+  notify: (paneId: string, text: string) => void;
   setFilter: (filter: GetItemRequest) => void;
   setMode: (mode: Mode) => void;
   select: (paneId: string, guid: string | null) => void;
@@ -225,6 +229,14 @@ export const useUiStore = create<UiStore>(
     showHint: loadShowHint(),
     currentKeySeq: "",
     fieldStates: {},
+    notice: null,
+
+    notify: (paneId, text) =>
+      set((s) => {
+        if (!text) return s.notice ? { notice: null } : s;
+        if (s.notice?.paneId === paneId && s.notice.text === text) return s;
+        return { notice: { paneId, text } };
+      }),
     rowEdit: null,
 
     setCurrentKeySeq: (keySeq: string) => set({ currentKeySeq: keySeq }),
@@ -259,10 +271,16 @@ export const useUiStore = create<UiStore>(
           return {};
         }
 
+        const rendered = new Set(newGuids);
+        const hiddenMarks = [...pane.markedGuids].some((g) => !rendered.has(g));
+
         const nextPane: Pane = {
           ...pane,
           renderedGuids: newGuids,
           renderedTypes: newTypes,
+          markedGuids: hiddenMarks
+            ? new Set([...pane.markedGuids].filter((g) => rendered.has(g)))
+            : pane.markedGuids,
           selectedGuid:
             pane.selectedGuid && !newGuids.includes(pane.selectedGuid)
               ? (newGuids[0] ?? null)

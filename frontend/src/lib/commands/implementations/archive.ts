@@ -2,6 +2,7 @@ import { useUiStore } from "../../../stores/ui";
 import { Archived, Done } from "../../../types/backend";
 import type { CommandDefinition } from "../types";
 import { t } from "../../i18n";
+import { clearPaneMarks } from "../../marks";
 
 export const archiveCommand: CommandDefinition = {
   id: "archive",
@@ -23,6 +24,7 @@ export const archiveCommand: CommandDefinition = {
       return { message: err instanceof Error ? err.message : t("error.archiveFailed") };
     }
 
+    if (pane.markedGuids.size > 0) clearPaneMarks(pane.id);
     return { shouldClearPrompt: true };
   },
 };

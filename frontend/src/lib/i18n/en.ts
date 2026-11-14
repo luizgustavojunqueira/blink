@@ -136,6 +136,7 @@ export const en = {
   "error.ambiguousGroup": '"{name}" is ambiguous, type the full path',
   "error.moveIntoItself": "Can't move a group into itself",
   "error.deleteFailed": "Delete failed",
+  "error.undoFailed": "Undo failed",
   "error.unknownCommand": "Unknown command: {name}",
   "error.commandUnavailable": ":{name} isn't available here",
 

@@ -1,3 +1,4 @@
+import { clearPaneMarks, errorText } from "../../marks";
 import {
   Archived,
   Canceled,
@@ -6,7 +7,7 @@ import {
   ToDo,
   type ItemStatus,
 } from "../../../types/backend";
-import type { TextKey } from "../../i18n";
+import { t, type TextKey } from "../../i18n";
 import type { KeyBinding } from "../types";
 
 const statusToKey = {
@@ -54,7 +55,11 @@ const bulkUpdateStatusBinds = (status: ItemStatus): KeyBinding => ({
   },
   run: ({ app, pane }) => {
     if (pane.type !== "list") return;
-    if (pane.markedGuids.size > 0) app.items.bulkSetFields([...pane.markedGuids], { status });
+    if (pane.markedGuids.size === 0) return;
+    app.items.bulkSetFields([...pane.markedGuids], { status }).then(
+      () => clearPaneMarks(pane.id),
+      (err: unknown) => app.ui.notify(pane.id, errorText(err, t("common.saveFailed"))),
+    );
   },
 });
 

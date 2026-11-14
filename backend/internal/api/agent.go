@@ -8,7 +8,7 @@ import (
 )
 
 func (a *API) GetAgents(w http.ResponseWriter, r *http.Request) {
-	agents, err := a.itemService.GetAgents(r.Context())
+	agents, err := a.agentService.GetAgents(r.Context())
 	if err != nil {
 		apperr.Respond(w, err)
 		return
@@ -23,7 +23,7 @@ func (a *API) CreateAgent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	agent, err := a.itemService.CreateAgent(r.Context(), req)
+	agent, err := a.agentService.CreateAgent(r.Context(), req)
 	if err != nil {
 		apperr.Respond(w, err)
 		return
@@ -33,7 +33,7 @@ func (a *API) CreateAgent(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) DeleteAgent(w http.ResponseWriter, r *http.Request) {
-	if err := a.itemService.DeleteAgent(r.Context(), r.PathValue("guid")); err != nil {
+	if err := a.agentService.DeleteAgent(r.Context(), r.PathValue("guid")); err != nil {
 		apperr.Respond(w, err)
 		return
 	}

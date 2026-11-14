@@ -506,6 +506,9 @@ func TestDeleteAndRestoreItems(t *testing.T) {
 }
 
 func TestDeleteAndRestoreItems_ScaleLinearly(t *testing.T) {
+	if raceEnabled {
+		t.Skip("timing is meaningless under the race detector")
+	}
 	const count = 33000
 	store, conn := newTestStoreConn(t)
 	ctx := userCtx()

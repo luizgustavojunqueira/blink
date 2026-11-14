@@ -7,7 +7,9 @@ import (
 	"strings"
 
 	"github.com/luizgustavojunqueira/blink/internal/db"
+	"github.com/luizgustavojunqueira/blink/internal/events"
 	"github.com/luizgustavojunqueira/blink/internal/models"
+	"github.com/luizgustavojunqueira/blink/internal/userctx"
 )
 
 type Repository interface {
@@ -29,11 +31,46 @@ type Repository interface {
 }
 
 type Service struct {
-	repo Repository
+	repo   Repository
+	events *events.Hub
 }
 
 func NewService(repo Repository) *Service {
 	return &Service{repo: repo}
+}
+
+func (s *Service) WithEvents(hub *events.Hub) *Service {
+	s.events = hub
+	return s
+}
+
+func (s *Service) publish(ctx context.Context, guids, parents []string) {
+	if s.events == nil || len(guids) == 0 {
+		return
+	}
+	userID, err := userctx.ID(ctx)
+	if err != nil {
+		return
+	}
+	s.events.Publish(userID, events.Event{Origin: userctx.Origin(ctx), Guids: guids, Parents: parents})
+}
+
+func (s *Service) publishItems(ctx context.Context, items []models.GetItemResponse) {
+	guids := make([]string, 0, len(items))
+	parents := make([]string, 0, len(items))
+	seen := make(map[string]struct{}, len(items))
+	for _, item := range items {
+		guids = append(guids, item.GUID)
+		parent := ""
+		if item.ParentGUID != nil {
+			parent = *item.ParentGUID
+		}
+		if _, ok := seen[parent]; !ok {
+			seen[parent] = struct{}{}
+			parents = append(parents, parent)
+		}
+	}
+	s.publish(ctx, guids, parents)
 }
 
 func nullStringToPointer(ns sql.NullString) *string {

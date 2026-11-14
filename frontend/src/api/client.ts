@@ -1,6 +1,10 @@
+import { newId } from "../lib/id";
 import { translateApiError } from "../lib/i18n";
 
 const BASE_URL = "/api";
+
+export const CLIENT_HEADER = "X-Blink-Client";
+export const clientId = newId();
 
 export class ApiError extends Error {
   readonly code: string | null;
@@ -43,11 +47,12 @@ export async function api<T>(
   options?: RequestInit,
 ): Promise<T> {
   const res = await fetch(`${BASE_URL}${endpoint}`, {
+    ...options,
     headers: {
       "Content-Type": "application/json",
+      [CLIENT_HEADER]: clientId,
       ...options?.headers,
     },
-    ...options,
   });
 
   if (res.status === 401 && !endpoint.startsWith("/auth/")) onUnauthorized?.();

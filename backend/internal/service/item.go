@@ -35,8 +35,6 @@ func (s *Service) UpdateItem(ctx context.Context, req models.UpdateItemRequest) 
 		return nil, err
 	}
 
-	tags := tagsToStringSlice(item.Tags)
-
 	var parentGuid *string
 	if item.ParentID.Valid {
 		parent, err := s.repo.GetItem(ctx, item.ParentID.Int64)
@@ -46,17 +44,9 @@ func (s *Service) UpdateItem(ctx context.Context, req models.UpdateItemRequest) 
 		parentGuid = &parent.Guid
 	}
 
-	return &models.GetItemResponse{
-		GUID:        item.Guid,
-		Title:       item.Title,
-		Description: nullStringToPointer(item.Description),
-		Type:        models.ItemType(item.Type),
-		Status:      models.ItemStatus(item.Status),
-		Priority:    models.ItemPriority(item.Priority),
-		Tags:        tags,
-		DueDate:     nullStringToPointer(item.DueDate),
-		ParentGUID:  parentGuid,
-	}, nil
+	resp := toResponse(item, parentGuid)
+	s.publishItems(ctx, []models.GetItemResponse{resp})
+	return &resp, nil
 }
 
 func (s *Service) CreateItem(ctx context.Context, req models.CreateItemRequest) (*models.GetItemResponse, error) {
@@ -67,6 +57,7 @@ func (s *Service) CreateItem(ctx context.Context, req models.CreateItemRequest) 
 	}
 
 	parentId := sql.NullInt64{Valid: false}
+	var parentGuid *string
 
 	if req.ParentGUID != nil {
 		parentItem, err := s.repo.GetItemByGuid(ctx, *req.ParentGUID)
@@ -80,6 +71,7 @@ func (s *Service) CreateItem(ctx context.Context, req models.CreateItemRequest) 
 
 		parentId.Int64 = parentItem.ID
 		parentId.Valid = true
+		parentGuid = &parentItem.Guid
 	}
 
 	item, err := s.repo.CreateItem(ctx, db.CreateItemParams{
@@ -97,19 +89,9 @@ func (s *Service) CreateItem(ctx context.Context, req models.CreateItemRequest) 
 		return nil, err
 	}
 
-	tags := tagsToStringSlice(item.Tags)
-
-	return &models.GetItemResponse{
-		GUID:        item.Guid,
-		Title:       item.Title,
-		Description: nullStringToPointer(item.Description),
-		Type:        models.ItemType(item.Type),
-		Status:      models.ItemStatus(item.Status),
-		Priority:    models.ItemPriority(item.Priority),
-		Tags:        tags,
-		DueDate:     nullStringToPointer(item.DueDate),
-		ParentGUID:  req.ParentGUID,
-	}, nil
+	resp := toResponse(item, parentGuid)
+	s.publishItems(ctx, []models.GetItemResponse{resp})
+	return &resp, nil
 }
 
 func (s *Service) GetItems(ctx context.Context, req models.GetItemRequest) ([]models.GetItemResponse, error) {
@@ -148,28 +130,7 @@ func (s *Service) GetItems(ctx context.Context, req models.GetItemRequest) ([]mo
 		return nil, err
 	}
 
-	itemsResponse := make([]models.GetItemResponse, 0)
-
-	for _, item := range items {
-
-		tags := tagsToStringSlice(item.Tags)
-
-		itemResp := models.GetItemResponse{
-			GUID:        item.Guid,
-			Title:       item.Title,
-			Description: nullStringToPointer(item.Description),
-			Type:        models.ItemType(item.Type),
-			Status:      models.ItemStatus(item.Status),
-			Priority:    models.ItemPriority(item.Priority),
-			Tags:        tags,
-			DueDate:     nullStringToPointer(item.DueDate),
-			ParentGUID:  nullStringToPointer(item.ParentGuid),
-		}
-
-		itemsResponse = append(itemsResponse, itemResp)
-	}
-
-	return itemsResponse, nil
+	return toResponses(items), nil
 }
 
 func (s *Service) GetTags(ctx context.Context) (*models.GetTagsResponse, error) {
@@ -206,32 +167,17 @@ func (s *Service) BulkUpdateItem(ctx context.Context, req models.BulkUpdateItemR
 		return nil, err
 	}
 
-	itemsResponse := make([]models.GetItemResponse, 0)
-
-	for _, item := range updateItems {
-
-		tags := tagsToStringSlice(item.Tags)
-
-		itemResp := models.GetItemResponse{
-			GUID:        item.Guid,
-			Title:       item.Title,
-			Description: nullStringToPointer(item.Description),
-			Type:        models.ItemType(item.Type),
-			Status:      models.ItemStatus(item.Status),
-			Priority:    models.ItemPriority(item.Priority),
-			Tags:        tags,
-			DueDate:     nullStringToPointer(item.DueDate),
-			ParentGUID:  nullStringToPointer(item.ParentGuid),
-		}
-
-		itemsResponse = append(itemsResponse, itemResp)
-	}
-
-	return itemsResponse, nil
+	resp := toResponses(updateItems)
+	s.publishItems(ctx, resp)
+	return resp, nil
 }
 
 func (s *Service) DeleteItems(ctx context.Context, req models.ItemGuidsRequest) error {
-	return s.repo.DeleteItems(ctx, req.GUIDS)
+	if err := s.repo.DeleteItems(ctx, req.GUIDS); err != nil {
+		return err
+	}
+	s.publish(ctx, req.GUIDS, nil)
+	return nil
 }
 
 func (s *Service) RestoreItems(ctx context.Context, req models.ItemGuidsRequest) ([]models.GetItemResponse, error) {
@@ -240,23 +186,9 @@ func (s *Service) RestoreItems(ctx context.Context, req models.ItemGuidsRequest)
 		return nil, err
 	}
 
-	itemsResponse := make([]models.GetItemResponse, 0, len(items))
-
-	for _, item := range items {
-		itemsResponse = append(itemsResponse, models.GetItemResponse{
-			GUID:        item.Guid,
-			Title:       item.Title,
-			Description: nullStringToPointer(item.Description),
-			Type:        models.ItemType(item.Type),
-			Status:      models.ItemStatus(item.Status),
-			Priority:    models.ItemPriority(item.Priority),
-			Tags:        tagsToStringSlice(item.Tags),
-			DueDate:     nullStringToPointer(item.DueDate),
-			ParentGUID:  nullStringToPointer(item.ParentGuid),
-		})
-	}
-
-	return itemsResponse, nil
+	resp := toResponses(items)
+	s.publishItems(ctx, resp)
+	return resp, nil
 }
 
 func (s *Service) GetItemHistory(ctx context.Context, guid string, before *int64) ([]models.ItemHistoryEntry, error) {
@@ -291,4 +223,26 @@ func optionalString(value *string) any {
 		return nil
 	}
 	return *value
+}
+
+func toResponse(item db.Item, parentGuid *string) models.GetItemResponse {
+	return models.GetItemResponse{
+		GUID:        item.Guid,
+		Title:       item.Title,
+		Description: nullStringToPointer(item.Description),
+		Type:        models.ItemType(item.Type),
+		Status:      models.ItemStatus(item.Status),
+		Priority:    models.ItemPriority(item.Priority),
+		Tags:        tagsToStringSlice(item.Tags),
+		DueDate:     nullStringToPointer(item.DueDate),
+		ParentGUID:  parentGuid,
+	}
+}
+
+func toResponses(items []db.ItemWithParent) []models.GetItemResponse {
+	resp := make([]models.GetItemResponse, 0, len(items))
+	for _, item := range items {
+		resp = append(resp, toResponse(item.Item, nullStringToPointer(item.ParentGuid)))
+	}
+	return resp
 }

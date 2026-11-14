@@ -9,6 +9,7 @@ import (
 
 	"github.com/luizgustavojunqueira/blink/internal/api"
 	"github.com/luizgustavojunqueira/blink/internal/apperr"
+	"github.com/luizgustavojunqueira/blink/internal/events"
 	"github.com/luizgustavojunqueira/blink/ui"
 )
 
@@ -22,13 +23,19 @@ const (
 )
 
 type App struct {
-	api  *api.API
-	auth *api.AuthAPI
-	mcp  http.Handler
+	api    *api.API
+	auth   *api.AuthAPI
+	mcp    http.Handler
+	events *events.Hub
 }
 
 func New(api *api.API, auth *api.AuthAPI, mcp http.Handler) *App {
 	return &App{api: api, auth: auth, mcp: mcp}
+}
+
+func (a *App) WithEvents(hub *events.Hub) *App {
+	a.events = hub
+	return a
 }
 
 func (a *App) Handler() http.Handler {
@@ -63,6 +70,10 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("POST /api/agents", protected(a.api.CreateAgent))
 	mux.Handle("DELETE /api/agents/{guid}", protected(a.api.DeleteAgent))
 
+	if a.events != nil {
+		mux.Handle("GET /api/events", protected(api.Events(a.events)))
+	}
+
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		apperr.Respond(w, apperr.ErrNotFound)
 	})
@@ -84,6 +95,10 @@ func (a *App) Start(ctx context.Context, port string) error {
 		ReadTimeout:       readTimeout,
 		WriteTimeout:      writeTimeout,
 		IdleTimeout:       idleTimeout,
+	}
+
+	if a.events != nil {
+		srv.RegisterOnShutdown(a.events.Close)
 	}
 
 	errs := make(chan error, 1)

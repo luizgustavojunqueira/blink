@@ -11,6 +11,7 @@ import (
 	"github.com/luizgustavojunqueira/blink/internal/api"
 	"github.com/luizgustavojunqueira/blink/internal/app"
 	"github.com/luizgustavojunqueira/blink/internal/db"
+	"github.com/luizgustavojunqueira/blink/internal/events"
 	"github.com/luizgustavojunqueira/blink/internal/service"
 )
 
@@ -46,7 +47,8 @@ func run() error {
 	log.Println("Migrations applied successfully!")
 
 	repo := db.NewRepository(conn)
-	svc := service.NewService(repo)
+	hub := events.NewHub()
+	svc := service.NewService(repo).WithEvents(hub)
 	myAPI := api.NewAPI(svc)
 
 	authSvc, err := service.NewAuthService(repo)
@@ -55,7 +57,7 @@ func run() error {
 	}
 	authAPI := api.NewAuthAPI(authSvc, api.AuthConfig{TrustProxy: os.Getenv("TRUST_PROXY") == "true"})
 
-	application := app.New(myAPI, authAPI, agent.NewHandler(svc, svc))
+	application := app.New(myAPI, authAPI, agent.NewHandler(svc, svc)).WithEvents(hub)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

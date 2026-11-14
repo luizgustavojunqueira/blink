@@ -9,6 +9,7 @@ import { paneRegistry } from "./lib/pane/registry";
 import Hint from "./components/hint/hint";
 import Loading from "./components/loading";
 import { bootUrlState, hasUrlState } from "./lib/urlState";
+import { startLiveUpdates } from "./lib/liveUpdates";
 import { useAuthStore } from "./lib/auth/store";
 import AuthScreen from "./components/auth/authScreen";
 import { useLocale } from "./lib/i18n";
@@ -23,6 +24,8 @@ function Main() {
   useEffect(() => {
     bootUrlState(queryClient).then(() => setReady(true));
   }, []);
+
+  useEffect(() => startLiveUpdates(queryClient), []);
 
   const panes = useVisiblePanes(2);
   const activePaneId = useUiStore((s) => s.activePaneId);

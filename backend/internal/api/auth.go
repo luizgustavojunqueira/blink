@@ -99,6 +99,9 @@ func (a *AuthAPI) RequireSession(next http.Handler) http.Handler {
 
 		ctx := userctx.With(r.Context(), userID)
 		ctx = context.WithValue(ctx, userKey{}, user)
+		if origin := r.Header.Get(ClientHeader); origin != "" {
+			ctx = userctx.WithOrigin(ctx, origin)
+		}
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

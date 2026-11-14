@@ -12,6 +12,8 @@ type key struct{}
 
 type agentKey struct{}
 
+type originKey struct{}
+
 type Agent struct {
 	UserID int64
 	ID     int64
@@ -32,6 +34,20 @@ func ID(ctx context.Context) (int64, error) {
 		return 0, ErrNoUser
 	}
 	return id, nil
+}
+
+func WithOrigin(ctx context.Context, origin string) context.Context {
+	return context.WithValue(ctx, originKey{}, origin)
+}
+
+func Origin(ctx context.Context) string {
+	if origin, ok := ctx.Value(originKey{}).(string); ok {
+		return origin
+	}
+	if agent, ok := AgentOf(ctx); ok {
+		return "agent:" + agent.Name
+	}
+	return ""
 }
 
 func AgentOf(ctx context.Context) (Agent, bool) {

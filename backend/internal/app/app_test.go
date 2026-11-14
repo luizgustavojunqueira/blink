@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"bufio"
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
@@ -11,11 +12,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/luizgustavojunqueira/blink/internal/agent"
 	"github.com/luizgustavojunqueira/blink/internal/api"
 	"github.com/luizgustavojunqueira/blink/internal/app"
 	"github.com/luizgustavojunqueira/blink/internal/db"
+	"github.com/luizgustavojunqueira/blink/internal/events"
 	"github.com/luizgustavojunqueira/blink/internal/models"
 	"github.com/luizgustavojunqueira/blink/internal/service"
 )
@@ -33,22 +36,24 @@ func newServer(t *testing.T) *httptest.Server {
 	}
 
 	repo := db.NewRepository(conn)
-	svc := service.NewService(repo)
+	hub := events.NewHub()
+	svc := service.NewService(repo).WithEvents(hub)
 	authSvc, err := service.NewAuthService(repo)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	a := app.New(api.NewAPI(svc), api.NewAuthAPI(authSvc, api.AuthConfig{}), agent.NewHandler(svc, svc))
+	a := app.New(api.NewAPI(svc), api.NewAuthAPI(authSvc, api.AuthConfig{}), agent.NewHandler(svc, svc)).WithEvents(hub)
 	srv := httptest.NewServer(a.Handler())
 	t.Cleanup(srv.Close)
 	return srv
 }
 
 type client struct {
-	t   *testing.T
-	srv *httptest.Server
-	c   *http.Client
+	t      *testing.T
+	srv    *httptest.Server
+	c      *http.Client
+	origin string
 }
 
 func newClient(t *testing.T, srv *httptest.Server) *client {
@@ -65,6 +70,9 @@ func (c *client) do(method, path string, body any, out any) int {
 	}
 	req, _ := http.NewRequest(method, c.srv.URL+path, buf)
 	req.Header.Set("Content-Type", "application/json")
+	if c.origin != "" {
+		req.Header.Set(api.ClientHeader, c.origin)
+	}
 	res, err := c.c.Do(req)
 	if err != nil {
 		c.t.Fatal(err)
@@ -237,4 +245,57 @@ func TestServerPlumbing(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestEventsReachTheUsersOtherTabs(t *testing.T) {
+	srv := newServer(t)
+	alice := signup(t, srv, "alice")
+	bob := signup(t, srv, "bob")
+	alice.origin = "tab-1"
+
+	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/events", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	res, err := http.DefaultTransport.RoundTrip(withJar(req, alice))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Encoding") != "" || !strings.HasPrefix(res.Header.Get("Content-Type"), "text/event-stream") {
+		t.Fatalf("unexpected stream response %d %v", res.StatusCode, res.Header)
+	}
+
+	lines := make(chan string, 16)
+	go func() {
+		scanner := bufio.NewScanner(res.Body)
+		for scanner.Scan() {
+			if data, ok := strings.CutPrefix(scanner.Text(), "data: "); ok {
+				lines <- data
+			}
+		}
+		close(lines)
+	}()
+
+	bob.do(http.MethodPost, "/api/items", models.CreateItemRequest{Title: "bob's", Type: models.Task, Status: models.ToDo, Priority: models.Normal}, nil)
+	var created models.GetItemResponse
+	alice.do(http.MethodPost, "/api/items", models.CreateItemRequest{Title: "alice's", Type: models.Task, Status: models.ToDo, Priority: models.Normal}, &created)
+
+	select {
+	case line := <-lines:
+		var e events.Event
+		if err := json.Unmarshal([]byte(line), &e); err != nil {
+			t.Fatal(err)
+		}
+		if e.Origin != "tab-1" || len(e.Guids) != 1 || e.Guids[0] != created.GUID || len(e.Parents) != 1 || e.Parents[0] != "" {
+			t.Errorf("unexpected event %+v", e)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("no event arrived")
+	}
+}
+
+func withJar(req *http.Request, c *client) *http.Request {
+	for _, cookie := range c.c.Jar.Cookies(req.URL) {
+		req.AddCookie(cookie)
+	}
+	return req
 }

@@ -2,6 +2,8 @@
 package app
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -16,6 +18,7 @@ const (
 	readTimeout       = 30 * time.Second
 	writeTimeout      = 60 * time.Second
 	idleTimeout       = 120 * time.Second
+	shutdownTimeout   = 10 * time.Second
 )
 
 type App struct {
@@ -28,14 +31,7 @@ func New(api *api.API, auth *api.AuthAPI, mcp http.Handler) *App {
 	return &App{api: api, auth: auth, mcp: mcp}
 }
 
-func limitBody(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-		next.ServeHTTP(w, r)
-	})
-}
-
-func (a *App) Start(port string) error {
+func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 
 	protected := func(h http.HandlerFunc) http.Handler {
@@ -77,14 +73,36 @@ func (a *App) Start(port string) error {
 
 	mux.Handle("/", ui.SPAHandler())
 
+	return securityHeaders(compress(limitBody(http.NewCrossOriginProtection().Handler(mux))))
+}
+
+func (a *App) Start(ctx context.Context, port string) error {
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           limitBody(mux),
+		Handler:           a.Handler(),
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       readTimeout,
 		WriteTimeout:      writeTimeout,
 		IdleTimeout:       idleTimeout,
 	}
 
-	return srv.ListenAndServe()
+	errs := make(chan error, 1)
+	go func() { errs <- srv.ListenAndServe() }()
+
+	select {
+	case err := <-errs:
+		return err
+	case <-ctx.Done():
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		return err
+	}
+	if err := <-errs; !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
 }

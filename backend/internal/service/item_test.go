@@ -804,7 +804,7 @@ func (m *MockRepository) ListItemHistory(ctx context.Context, guid string) ([]db
 
 func TestGetItemHistory(t *testing.T) {
 	t.Run("Maps nullable columns to pointers", func(t *testing.T) {
-		svc := service.NewService(&MockRepository{})
+		svc := service.NewService(&MockRepository{itemsByGuid: map[string]db.Item{"abc": {Guid: "abc"}}})
 
 		got, err := svc.GetItemHistory(context.Background(), "abc")
 		if err != nil {
@@ -821,6 +821,14 @@ func TestGetItemHistory(t *testing.T) {
 
 		if got[1].Actor != nil || got[1].OldValue != nil || got[1].NewValue != nil {
 			t.Errorf("Expected null columns to map to nil: %+v", got[1])
+		}
+	})
+
+	t.Run("An unknown item is not found", func(t *testing.T) {
+		svc := service.NewService(&MockRepository{})
+
+		if _, err := svc.GetItemHistory(context.Background(), "nope"); !errors.Is(err, sql.ErrNoRows) {
+			t.Errorf("expected ErrNoRows, got %v", err)
 		}
 	})
 

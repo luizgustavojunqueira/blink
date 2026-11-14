@@ -1,28 +1,22 @@
 package main
 
 import (
-	"database/sql"
-	"fmt"
+	"context"
 	"log"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/luizgustavojunqueira/blink/internal/agent"
 	"github.com/luizgustavojunqueira/blink/internal/api"
 	"github.com/luizgustavojunqueira/blink/internal/app"
 	"github.com/luizgustavojunqueira/blink/internal/db"
-	"github.com/luizgustavojunqueira/blink/internal/db/migrations"
 	"github.com/luizgustavojunqueira/blink/internal/service"
-
-	"github.com/golang-migrate/migrate/v4"
-	"github.com/golang-migrate/migrate/v4/database/sqlite"
-	"github.com/golang-migrate/migrate/v4/source/iofs"
-
-	_ "modernc.org/sqlite"
 )
 
 func main() {
 	if err := run(); err != nil {
-		log.Fatalf("Fatal erro: %v", err)
+		log.Fatalf("fatal error: %v", err)
 	}
 }
 
@@ -36,9 +30,9 @@ func run() error {
 		dbPath = "data/blink.db"
 	}
 
-	conn, err := sql.Open("sqlite", dbPath+"?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_txlock=immediate")
+	conn, err := db.Open(dbPath)
 	if err != nil {
-		return fmt.Errorf("could not connect to DB: %w", err)
+		return err
 	}
 	defer func() {
 		if cerr := conn.Close(); cerr != nil {
@@ -46,23 +40,8 @@ func run() error {
 		}
 	}()
 
-	driver, err := sqlite.WithInstance(conn, &sqlite.Config{})
-	if err != nil {
-		return fmt.Errorf("could not create migrate driver: %w", err)
-	}
-
-	sourceDriver, err := iofs.New(migrations.FS, ".")
-	if err != nil {
-		return fmt.Errorf("could not create iofs driver: %w", err)
-	}
-
-	m, err := migrate.NewWithInstance("iofs", sourceDriver, "sqlite", driver)
-	if err != nil {
-		return fmt.Errorf("could not create migrate instance: %w", err)
-	}
-
-	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
-		return fmt.Errorf("could not run migrations: %w", err)
+	if err := db.Migrate(conn); err != nil {
+		return err
 	}
 	log.Println("Migrations applied successfully!")
 
@@ -72,15 +51,14 @@ func run() error {
 
 	authSvc, err := service.NewAuthService(repo)
 	if err != nil {
-		return fmt.Errorf("could not create auth service: %w", err)
+		return err
 	}
 	authAPI := api.NewAuthAPI(authSvc, api.AuthConfig{TrustProxy: os.Getenv("TRUST_PROXY") == "true"})
 
 	application := app.New(myAPI, authAPI, agent.NewHandler(svc, svc))
 
-	if err := application.Start(port); err != nil {
-		return fmt.Errorf("could not start app: %w", err)
-	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
-	return nil
+	return application.Start(ctx, port)
 }

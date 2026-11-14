@@ -260,6 +260,10 @@ func (s *Service) RestoreItems(ctx context.Context, req models.ItemGuidsRequest)
 }
 
 func (s *Service) GetItemHistory(ctx context.Context, guid string) ([]models.ItemHistoryEntry, error) {
+	if _, err := s.repo.GetItemByGuid(ctx, guid); err != nil {
+		return nil, err
+	}
+
 	rows, err := s.repo.ListItemHistory(ctx, guid)
 	if err != nil {
 		return nil, err

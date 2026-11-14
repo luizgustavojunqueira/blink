@@ -109,4 +109,11 @@ describe("tokenizePrompt", () => {
       expect(classOf("title !high @done #dev %priority", token)).toBeTruthy();
     }
   });
+
+  it("does not highlight modifier characters inside a word", () => {
+    const tokens = tokenizePrompt("mail bob@acme.com x^2");
+
+    expect(tokens.every((t) => t.className === "")).toBe(true);
+    expect(tokens.map((t) => t.text).join("")).toBe("mail bob@acme.com x^2");
+  });
 });

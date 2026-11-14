@@ -1,3 +1,4 @@
+import { useUiStore } from "../../stores/ui";
 import { memo, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { parse } from "../../lib/parser";
 import { execute } from "../../lib/executor";
@@ -78,7 +79,7 @@ function PromptComponent({ paneId }: IPrompt) {
     }
     setMessage(result?.message ?? "");
 
-    app.ui.escape();
+    if (useUiStore.getState().mode === "insert") app.ui.escape();
   };
 
   return (
@@ -89,6 +90,7 @@ function PromptComponent({ paneId }: IPrompt) {
         value={prompt}
         onChange={(value) => {
           app.ui.setPrompt(value);
+          setMessage("");
           helper.update();
           liveFilter.schedule(value, inputRef.current?.selectionStart ?? value.length);
         }}

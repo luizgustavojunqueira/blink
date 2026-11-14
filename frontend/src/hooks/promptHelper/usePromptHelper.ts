@@ -22,6 +22,11 @@ function isSingleSpaceAway(text: string, wordStart: number): boolean {
 const EMPTY_TAGS: string[] = [];
 const EMPTY_GROUPS: GetItemResponse[] = [];
 
+function lastWordStart(text: string) {
+  for (let i = text.length - 1; i >= 0; i--) if (/\s/.test(text[i])) return i + 1;
+  return 0;
+}
+
 export function usePromptHelper(
   inputRef: React.RefObject<HTMLTextAreaElement | null>,
   setPrompt: (prompt: string) => void,
@@ -44,12 +49,12 @@ export function usePromptHelper(
     const textUntilCursor = input.value.slice(0, cursorPos);
     const trimmedStart = textUntilCursor.trimStart();
     const isCommandContext = trimmedStart.startsWith(COMMAND_PREFIX);
-    const wordStart = textUntilCursor.lastIndexOf(" ") + 1;
+    const wordStart = lastWordStart(textUntilCursor);
     const word = textUntilCursor.slice(wordStart, cursorPos);
 
     if (isCommandContext) {
       const ui = useUiStore.getState();
-      const spaceIndex = trimmedStart.indexOf(" ");
+      const spaceIndex = trimmedStart.search(/\s/);
 
       if (spaceIndex === -1) {
         const filter = word.slice(1).toLowerCase();
@@ -69,7 +74,7 @@ export function usePromptHelper(
         return;
       }
 
-      const cmdId = trimmedStart.slice(1, spaceIndex);
+      const cmdId = trimmedStart.slice(1, spaceIndex).toLowerCase();
       const command = getCommand(cmdId);
       const rawargs = trimmedStart.slice(spaceIndex + 1);
 
@@ -102,14 +107,14 @@ export function usePromptHelper(
     const value = input.value;
 
     const textUntilCursor = value.slice(0, cursorPos);
-    let wordStart = textUntilCursor.lastIndexOf(" ") + 1;
+    let wordStart = lastWordStart(textUntilCursor);
 
     if (selected.kind === "COMMAND_ARG") {
       const trimmedStart = textUntilCursor.trimStart();
-      const spaceIndex = trimmedStart.startsWith(COMMAND_PREFIX) ? trimmedStart.indexOf(" ") : -1;
+      const spaceIndex = trimmedStart.startsWith(COMMAND_PREFIX) ? trimmedStart.search(/\s/) : -1;
 
       if (spaceIndex !== -1) {
-        const command = getCommand(trimmedStart.slice(1, spaceIndex));
+        const command = getCommand(trimmedStart.slice(1, spaceIndex).toLowerCase());
         const leadingWhitespace = textUntilCursor.length - trimmedStart.length;
         const rawArgsStart = leadingWhitespace + spaceIndex + 1;
         const rawArgsSoFar = value.slice(rawArgsStart, cursorPos);
@@ -119,7 +124,7 @@ export function usePromptHelper(
     }
 
     const textFromCursor = value.slice(cursorPos);
-    const spaceAfterOffset = textFromCursor.indexOf(" ");
+    const spaceAfterOffset = textFromCursor.search(/\s/);
     const wordEnd = spaceAfterOffset === -1 ? value.length : cursorPos + spaceAfterOffset;
 
     const before = value.slice(0, wordStart);
@@ -132,11 +137,12 @@ export function usePromptHelper(
     const newCursorPos = before.length + inserted.length;
 
     if (selected.kind === "MODIFIER") {
-      const newPrompt = `${before}${selected.value}`;
+      const newPrompt = `${before}${selected.value}${after}`;
+      const cursor = before.length + selected.value.length;
       setPrompt(newPrompt);
       requestAnimationFrame(() => {
         input.focus();
-        input.setSelectionRange(newPrompt.length, newPrompt.length);
+        input.setSelectionRange(cursor, cursor);
         update();
       });
       return;

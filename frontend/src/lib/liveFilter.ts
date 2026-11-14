@@ -31,7 +31,7 @@ export function applyLiveFilter(paneId: string, prompt: string, cursor?: number)
   if (state.activePaneId !== paneId) return;
 
   const pane = state.panes.find((p) => p.id === paneId);
-  if (!pane || pane.type !== "list") return;
+  if (!pane || pane.type !== "list" || pane.prompt !== prompt) return;
 
   const args = liveFilterArgs(prompt, cursor);
   if (args === null) return;

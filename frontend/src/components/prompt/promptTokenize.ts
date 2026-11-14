@@ -25,7 +25,7 @@ const MODIFIER_CHARS = new Set([
 export function tokenizePrompt(text: string): Token[] {
   const allowed = new Set(modifiersFor(text));
   const regex = new RegExp(
-    `([\\${PRIORITY_MODIFIER}\\${TAG_MODIFIER}\\${STATUS_MODIFIER}\\${ORDER_MODIFIER}\\${TYPE_MODIFIER}\\${DUE_MODIFIER}]\\S+|\\${DESCRIPTION_MODIFIER})`,
+    `((?<!\\S)[\\${PRIORITY_MODIFIER}\\${TAG_MODIFIER}\\${STATUS_MODIFIER}\\${ORDER_MODIFIER}\\${TYPE_MODIFIER}\\${DUE_MODIFIER}]\\S+|(?<!\\S)\\${DESCRIPTION_MODIFIER})`,
     "g",
   );
   const parts = text.split(regex);

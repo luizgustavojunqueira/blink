@@ -43,6 +43,40 @@ describe("usePromptHelper", () => {
     expect(result.current.selectedIndex).toBe(0);
   });
 
+  it("keeps the text after the cursor when picking a ? option", () => {
+    const setPrompt = vi.fn();
+    const inputRef = createInputRef("buy ? milk", 5);
+
+    const { result } = renderHook(() => usePromptHelper(inputRef, setPrompt));
+    act(() => result.current.update());
+    const picked = result.current.options[0];
+    act(() => result.current.onSelect(0));
+
+    expect(setPrompt).toHaveBeenCalledWith(`buy ${picked.value} milk`);
+  });
+
+  it("completes tags on a word that starts after a newline", () => {
+    const setPrompt = vi.fn();
+    const inputRef = createInputRef("title\n@do");
+
+    const { result } = renderHook(() => usePromptHelper(inputRef, setPrompt));
+    act(() => result.current.update());
+
+    expect(result.current.isOpen).toBe(true);
+    expect(result.current.options.some((o) => o.value.toLowerCase().includes("done"))).toBe(true);
+  });
+
+  it("offers command arguments whatever the case of the command name", () => {
+    const setPrompt = vi.fn();
+    const inputRef = createInputRef(cmd("THEME "));
+
+    const { result } = renderHook(() => usePromptHelper(inputRef, setPrompt));
+    act(() => result.current.update());
+
+    expect(result.current.isOpen).toBe(true);
+    expect(result.current.options.every((o) => o.kind === "COMMAND_ARG")).toBe(true);
+  });
+
   it("does not open MODIFIER options for ? inside a command", () => {
     const setPrompt = vi.fn();
     const inputRef = createInputRef(cmd("theme ?"));

@@ -195,6 +195,17 @@ describe("Prompt", () => {
     await waitFor(() => expect(screen.queryByText("Invalid theme")).not.toBeInTheDocument());
   });
 
+  it("drops the message once the prompt is edited", async () => {
+    vi.mocked(execute).mockResolvedValue({ message: "title is required" });
+    render(<Prompt paneId={ROOT_ID} />);
+
+    fireEvent.keyDown(screen.getByTestId("prompt"), { key: "Enter" });
+    expect(await screen.findByText("title is required")).toBeInTheDocument();
+
+    type("x");
+    expect(screen.queryByText("title is required")).not.toBeInTheDocument();
+  });
+
   it("shows the message a command returns", async () => {
     vi.mocked(execute).mockResolvedValue({ message: "title is required" });
 
@@ -234,6 +245,30 @@ describe("Prompt vs. the global keymap", () => {
     expect(useUiStore.getState().panes).toHaveLength(1);
 
     await act(async () => {});
+  });
+
+  it("leaves the selection alone when the command already went back to normal mode", async () => {
+    const input = mountBoth();
+    vi.mocked(execute).mockImplementation(async () => {
+      useUiStore.setState({ mode: "normal" });
+    });
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    await act(async () => {});
+
+    const pane = useUiStore.getState().panes[0] as ListPane;
+    expect(useUiStore.getState().mode).toBe("normal");
+    expect(pane.selectedGuid).toBe("item-1");
+  });
+
+  it("goes back to normal mode after a command that stays in insert", async () => {
+    const input = mountBoth();
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    await act(async () => {});
+
+    expect(useUiStore.getState().mode).toBe("normal");
+    expect((useUiStore.getState().panes[0] as ListPane).selectedGuid).toBe("item-1");
   });
 
   it("keeps insert mode when the open autocomplete swallows Escape", async () => {

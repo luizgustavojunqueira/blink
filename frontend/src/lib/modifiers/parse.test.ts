@@ -86,4 +86,12 @@ describe("parseModifiers()", () => {
     expect(Object.values(values).every((v) => v.length === 0)).toBe(true);
     expect(Object.values(invalid).every((v) => v.length === 0)).toBe(true);
   });
+
+  it("leaves modifier characters inside a word alone", () => {
+    const { text, invalid, values } = parseModifiers("mail bob@acme.com about x^2 and issue#12 cost$5 #real");
+
+    expect(text).toBe("mail bob@acme.com about x^2 and issue#12 cost$5");
+    expect(values["#"]).toEqual(["real"]);
+    expect(Object.values(invalid).every((v) => v.length === 0)).toBe(true);
+  });
 });

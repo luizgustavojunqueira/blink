@@ -4,7 +4,7 @@ import { describeDue, dueKeywords, parseDue } from "../../dates/due";
 import { DUE_MODIFIER } from "../delimiters";
 import { t } from "../../i18n";
 
-const DUE_REGEX = new RegExp(`\\${DUE_MODIFIER}(\\S+)`, "g");
+const DUE_REGEX = new RegExp(`(?<!\\S)\\${DUE_MODIFIER}(\\S+)`, "g");
 
 export function extractDue(raw: string) {
   const found = [...raw.matchAll(DUE_REGEX)].map((m) => m[1]);

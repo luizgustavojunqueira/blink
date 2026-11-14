@@ -174,9 +174,20 @@ func (req *GetItemRequest) Validate() error {
 	return nil
 }
 
+func validTitle(title *string) error {
+	if title != nil && strings.TrimSpace(*title) == "" {
+		return ErrTitleRequired
+	}
+	return nil
+}
+
 func (req *BulkUpdateItemRequest) Validate() error {
 	if len(req.GUIDS) == 0 {
-		return ErrGUIDRequired
+		return ErrGUIDsRequired
+	}
+
+	if err := validTitle(req.Title); err != nil {
+		return err
 	}
 
 	if req.Tags != nil {
@@ -217,6 +228,10 @@ func (req *UpdateItemRequest) Validate() error {
 		return ErrGUIDRequired
 	}
 
+	if err := validTitle(req.Title); err != nil {
+		return err
+	}
+
 	if req.Tags != nil {
 		if err := validTags(*req.Tags); err != nil {
 			return err
@@ -242,8 +257,8 @@ func (req *UpdateItemRequest) Validate() error {
 }
 
 func (req *CreateItemRequest) Validate() error {
-	if req.Title == "" {
-		return ErrTitleRequired
+	if err := validTitle(&req.Title); err != nil {
+		return err
 	}
 
 	if req.ParentGUID != nil && *req.ParentGUID == "" {

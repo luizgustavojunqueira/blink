@@ -23,7 +23,7 @@ type MockRepository struct {
 	bulkUpdateParentGuid     sql.NullString
 	getItemCalled            bool
 	capturedGetItemID        *int64
-	capturedFilter           *db.GetIemsFilter
+	capturedFilter           *db.GetItemsFilter
 	capturedCreateParams     *db.CreateItemParams
 	capturedUpdateParams     *db.UpdateItemParams
 	capturedBulkUpdateParams *db.BulkUpdateItemsParams
@@ -59,7 +59,7 @@ func (m *MockRepository) CreateItem(ctx context.Context, arg db.CreateItemParams
 	}, nil
 }
 
-func (m *MockRepository) GetItemsDynamic(ctx context.Context, filter db.GetIemsFilter) ([]db.ItemWithParent, error) {
+func (m *MockRepository) GetItemsDynamic(ctx context.Context, filter db.GetItemsFilter) ([]db.ItemWithParent, error) {
 	m.capturedFilter = &filter
 	if m.simulateErr != nil {
 		return nil, m.simulateErr

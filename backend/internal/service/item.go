@@ -119,7 +119,7 @@ func (s *Service) GetItems(ctx context.Context, req models.GetItemRequest) ([]mo
 		tags = append(tags, tag)
 	}
 
-	filter := db.GetIemsFilter{
+	filter := db.GetItemsFilter{
 		Title:       req.Title,
 		Description: req.Description,
 		Priority:    toStringSlice(req.Priority),

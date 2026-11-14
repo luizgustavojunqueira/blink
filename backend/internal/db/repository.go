@@ -4,6 +4,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -12,7 +13,7 @@ import (
 	"github.com/luizgustavojunqueira/blink/internal/userctx"
 )
 
-type GetIemsFilter struct {
+type GetItemsFilter struct {
 	Status      []string
 	Priority    []string
 	Type        []string
@@ -76,12 +77,18 @@ const completedAtExpr = `CASE
 	WHEN ? IS NOT NULL THEN NULL
 END`
 
+const subtreeQuery = `i.id IN (WITH RECURSIVE tree(id) AS (
+	SELECT c.id FROM items c JOIN items p ON c.parent_id = p.id WHERE p.guid = ? AND p.user_id = ?
+	UNION
+	SELECT c.id FROM items c JOIN tree t ON c.parent_id = t.id
+) SELECT id FROM tree)`
+
 var defaultOrder = []string{statusRankExpr + " ASC", "i.created_at DESC"}
 
 const bulkUpdateReturning = `RETURNING id, guid, title, description, type, parent_id, status, priority, tags, created_at, updated_at, completed_at, deleted_at, due_date, (SELECT p.guid FROM items p WHERE p.id = items.parent_id) AS parent_guid`
 
 var orderColumns = map[string]string{
-	"title":    "i.title",
+	"title":    "i.title COLLATE NOCASE",
 	"created":  "i.created_at",
 	"updated":  "i.updated_at",
 	"priority": priorityRankExpr,
@@ -89,7 +96,7 @@ var orderColumns = map[string]string{
 	"due":      "COALESCE(i.due_date, '9999-12-31')",
 }
 
-func (s *SQLStore) GetItemsDynamic(ctx context.Context, filter GetIemsFilter) ([]ItemWithParent, error) {
+func (s *SQLStore) GetItemsDynamic(ctx context.Context, filter GetItemsFilter) ([]ItemWithParent, error) {
 	userID, err := userctx.ID(ctx)
 	if err != nil {
 		return nil, err
@@ -141,6 +148,8 @@ func (s *SQLStore) GetItemsDynamic(ctx context.Context, filter GetIemsFilter) ([
 	}
 
 	switch {
+	case filter.Recursive && filter.ParentID != nil:
+		query = query.Where(squirrel.Expr(subtreeQuery, *filter.ParentID, userID))
 	case filter.Recursive:
 	case filter.ParentID == nil:
 		query = query.Where(squirrel.Eq{"i.parent_id": nil})
@@ -189,7 +198,8 @@ func (s *SQLStore) BulkUpdateItems(ctx context.Context, arg BulkUpdateItemsParam
 	}
 
 	query := squirrel.Update("items").
-		Where(squirrel.Eq{"guid": arg.Guids, "user_id": userID, "deleted_at": nil}).
+		Where(squirrel.Expr("guid IN (SELECT value FROM json_each(?))", guidsJSON(arg.Guids))).
+		Where(squirrel.Eq{"user_id": userID, "deleted_at": nil}).
 		Suffix(bulkUpdateReturning).
 		PlaceholderFormat(squirrel.Question)
 
@@ -331,11 +341,12 @@ func containsPattern(text string) string {
 }
 
 func guidPlaceholders(guids []string) (string, []any) {
-	args := make([]any, len(guids))
-	for i, g := range guids {
-		args[i] = g
-	}
-	return strings.TrimSuffix(strings.Repeat("?,", len(guids)), ","), args
+	return "SELECT value FROM json_each(?)", []any{guidsJSON(guids)}
+}
+
+func guidsJSON(guids []string) string {
+	raw, _ := json.Marshal(guids)
+	return string(raw)
 }
 
 func (s *SQLStore) DeleteItems(ctx context.Context, guids []string) error {
@@ -406,6 +417,8 @@ func (s *SQLStore) RestoreItems(ctx context.Context, guids []string) ([]ItemWith
 }
 
 func scanIDs(rows *sql.Rows) ([]int64, error) {
+	defer func() { _ = rows.Close() }()
+
 	var ids []int64
 
 	for rows.Next() {
@@ -423,6 +436,8 @@ func scanIDs(rows *sql.Rows) ([]int64, error) {
 }
 
 func scanItemsWithParent(rows *sql.Rows) ([]ItemWithParent, error) {
+	defer func() { _ = rows.Close() }()
+
 	var items []ItemWithParent
 
 	for rows.Next() {

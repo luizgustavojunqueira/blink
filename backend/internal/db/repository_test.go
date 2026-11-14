@@ -130,7 +130,7 @@ func TestGetItemsDynamic_Parent(t *testing.T) {
 		store := newTestStore(t)
 		seedGroups(t, store)
 
-		items, err := store.GetItemsDynamic(userCtx(), db.GetIemsFilter{})
+		items, err := store.GetItemsDynamic(userCtx(), db.GetItemsFilter{})
 		if err != nil {
 			t.Fatalf("Didn't expect error but got: %v", err)
 		}
@@ -155,7 +155,7 @@ func TestGetItemsDynamic_Parent(t *testing.T) {
 		parent := "group"
 		items, err := store.GetItemsDynamic(
 			userCtx(),
-			db.GetIemsFilter{ParentID: &parent, Order: byTitle},
+			db.GetItemsFilter{ParentID: &parent, Order: byTitle},
 		)
 		if err != nil {
 			t.Fatalf("Didn't expect error but got: %v", err)
@@ -172,7 +172,7 @@ func TestGetItemsDynamic_Parent(t *testing.T) {
 		seedGroups(t, store)
 
 		parent := "empty"
-		items, err := store.GetItemsDynamic(userCtx(), db.GetIemsFilter{ParentID: &parent})
+		items, err := store.GetItemsDynamic(userCtx(), db.GetItemsFilter{ParentID: &parent})
 		if err != nil {
 			t.Fatalf("Didn't expect error but got: %v", err)
 		}
@@ -187,7 +187,7 @@ func TestGetItemsDynamic_Parent(t *testing.T) {
 		seedGroups(t, store)
 
 		parent := "does-not-exist"
-		items, err := store.GetItemsDynamic(userCtx(), db.GetIemsFilter{ParentID: &parent})
+		items, err := store.GetItemsDynamic(userCtx(), db.GetItemsFilter{ParentID: &parent})
 		if err != nil {
 			t.Fatalf("Didn't expect error but got: %v", err)
 		}
@@ -204,7 +204,7 @@ func TestGetItemsDynamic_Parent(t *testing.T) {
 		parent := "group"
 		children, err := store.GetItemsDynamic(
 			userCtx(),
-			db.GetIemsFilter{ParentID: &parent, Order: byTitle},
+			db.GetItemsFilter{ParentID: &parent, Order: byTitle},
 		)
 		if err != nil {
 			t.Fatalf("Didn't expect error but got: %v", err)
@@ -216,7 +216,7 @@ func TestGetItemsDynamic_Parent(t *testing.T) {
 			}
 		}
 
-		roots, err := store.GetItemsDynamic(userCtx(), db.GetIemsFilter{})
+		roots, err := store.GetItemsDynamic(userCtx(), db.GetItemsFilter{})
 		if err != nil {
 			t.Fatalf("Didn't expect error but got: %v", err)
 		}
@@ -276,7 +276,7 @@ func TestGetItemsDynamic_Order(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			store := newTestStore(t)
 
-			items, err := store.GetItemsDynamic(userCtx(), db.GetIemsFilter{Order: tt.order})
+			items, err := store.GetItemsDynamic(userCtx(), db.GetItemsFilter{Order: tt.order})
 			if err != nil {
 				t.Fatalf("Didn't expect error but got: %v", err)
 			}
@@ -394,7 +394,7 @@ func TestDeleteAndRestoreItems(t *testing.T) {
 
 	listed := func(t *testing.T, store *db.SQLStore, parent *string) []string {
 		t.Helper()
-		items, err := store.GetItemsDynamic(ctx, db.GetIemsFilter{ParentID: parent})
+		items, err := store.GetItemsDynamic(ctx, db.GetItemsFilter{ParentID: parent})
 		if err != nil {
 			t.Fatalf("failed to list items: %v", err)
 		}
@@ -506,7 +506,7 @@ func TestDeleteAndRestoreItems(t *testing.T) {
 }
 
 func TestDeleteAndRestoreItems_ScaleLinearly(t *testing.T) {
-	const count = 8000
+	const count = 33000
 	store, conn := newTestStoreConn(t)
 	ctx := userCtx()
 
@@ -538,8 +538,13 @@ func TestDeleteAndRestoreItems_ScaleLinearly(t *testing.T) {
 	if len(restored) != count {
 		t.Fatalf("Expected %d restored items, got %d", count, len(restored))
 	}
-	if elapsed > 3*time.Second {
-		t.Errorf("Expected deleting and restoring %d items to take well under 3s, took %v", count, elapsed)
+	if elapsed > 6*time.Second {
+		t.Errorf("Expected deleting and restoring %d items to take well under 6s, took %v", count, elapsed)
+	}
+
+	updated, err := store.BulkUpdateItems(ctx, db.BulkUpdateItemsParams{Guids: guids, Status: new("DONE")})
+	if err != nil || len(updated) != count {
+		t.Fatalf("expected to update all %d items past the variable limit, got %d (%v)", count, len(updated), err)
 	}
 }
 
@@ -653,7 +658,7 @@ func TestGetItemsDynamic_Recursive(t *testing.T) {
 	store := newTestStore(t)
 	seedGroups(t, store)
 
-	items, err := store.GetItemsDynamic(userCtx(), db.GetIemsFilter{Type: []string{"GROUP"}, Recursive: true})
+	items, err := store.GetItemsDynamic(userCtx(), db.GetItemsFilter{Type: []string{"GROUP"}, Recursive: true})
 	if err != nil {
 		t.Fatalf("Didn't expect error but got: %v", err)
 	}
@@ -662,12 +667,66 @@ func TestGetItemsDynamic_Recursive(t *testing.T) {
 		t.Errorf("expected both groups, got %v", got)
 	}
 
-	all, err := store.GetItemsDynamic(userCtx(), db.GetIemsFilter{Recursive: true})
+	all, err := store.GetItemsDynamic(userCtx(), db.GetItemsFilter{Recursive: true})
 	if err != nil {
 		t.Fatalf("Didn't expect error but got: %v", err)
 	}
 	if !slices.Contains(guidsOf(all), "child-a") {
 		t.Errorf("expected children to be listed, got %v", guidsOf(all))
+	}
+
+	if _, err := store.CreateItem(userCtx(), db.CreateItemParams{Guid: "nested", Title: "nested", Type: "GROUP", Status: "TODO", Priority: "NORMAL", ParentID: sql.NullInt64{Int64: idOf(t, store, "group"), Valid: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.CreateItem(userCtx(), db.CreateItemParams{Guid: "deep", Title: "deep", Type: "TASK", Status: "TODO", Priority: "NORMAL", ParentID: sql.NullInt64{Int64: idOf(t, store, "nested"), Valid: true}}); err != nil {
+		t.Fatal(err)
+	}
+
+	under, err := store.GetItemsDynamic(userCtx(), db.GetItemsFilter{Recursive: true, ParentID: new("group")})
+	if err != nil {
+		t.Fatalf("Didn't expect error but got: %v", err)
+	}
+	got := guidsOf(under)
+	slices.Sort(got)
+	if !slices.Equal(got, []string{"child-a", "child-b", "deep", "nested"}) {
+		t.Errorf("expected the whole subtree of group, got %v", got)
+	}
+}
+
+func idOf(t *testing.T, store *db.SQLStore, guid string) int64 {
+	t.Helper()
+	item, err := store.GetItemByGuid(userCtx(), guid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return item.ID
+}
+
+func TestGetItemsDynamic_TitleSortIgnoresCase(t *testing.T) {
+	store := newTestStore(t)
+	for _, title := range []string{"banana", "Apple", "cherry"} {
+		if _, err := store.CreateItem(userCtx(), db.CreateItemParams{Guid: title, Title: title, Type: "TASK", Status: "TODO", Priority: "NORMAL"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	items, err := store.GetItemsDynamic(userCtx(), db.GetItemsFilter{Title: new("an"), Order: []db.OrderBy{{Field: "title"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := guidsOf(items); !slices.Equal(got, []string{"banana"}) {
+		t.Errorf("unexpected %v", got)
+	}
+
+	items, _ = store.GetItemsDynamic(userCtx(), db.GetItemsFilter{Type: []string{"TASK"}, Order: []db.OrderBy{{Field: "title"}}})
+	var titles []string
+	for _, i := range items {
+		if slices.Contains([]string{"banana", "Apple", "cherry"}, i.Title) {
+			titles = append(titles, i.Title)
+		}
+	}
+	if !slices.Equal(titles, []string{"Apple", "banana", "cherry"}) {
+		t.Errorf("expected a case-insensitive order, got %v", titles)
 	}
 }
 
@@ -715,7 +774,7 @@ func TestRepository_RequiresAUser(t *testing.T) {
 	store := newTestStore(t)
 	ctx := context.Background()
 
-	if _, err := store.GetItemsDynamic(ctx, db.GetIemsFilter{Recursive: true}); !errors.Is(err, userctx.ErrNoUser) {
+	if _, err := store.GetItemsDynamic(ctx, db.GetItemsFilter{Recursive: true}); !errors.Is(err, userctx.ErrNoUser) {
 		t.Errorf("expected ErrNoUser listing without a user, got %v", err)
 	}
 	if _, err := store.GetItemByGuid(ctx, "a"); !errors.Is(err, userctx.ErrNoUser) {
@@ -734,7 +793,7 @@ func TestRepository_IsolatesUsers(t *testing.T) {
 	mine := userCtx()
 	theirs := otherCtx()
 
-	items, err := store.GetItemsDynamic(theirs, db.GetIemsFilter{Recursive: true})
+	items, err := store.GetItemsDynamic(theirs, db.GetItemsFilter{Recursive: true})
 	if err != nil || len(items) != 0 {
 		t.Fatalf("expected the other user to see nothing, got %d (%v)", len(items), err)
 	}
@@ -766,7 +825,7 @@ func TestRepository_IsolatesUsers(t *testing.T) {
 		t.Errorf("expected another user's tree to be empty, got %v (%v)", inTree, err)
 	}
 
-	still, err := store.GetItemsDynamic(mine, db.GetIemsFilter{Recursive: true})
+	still, err := store.GetItemsDynamic(mine, db.GetItemsFilter{Recursive: true})
 	if err != nil || len(still) != 4 {
 		t.Fatalf("expected the owner to keep all 4 items, got %d (%v)", len(still), err)
 	}
@@ -824,7 +883,7 @@ func TestRepository_SignupLeavesOrphansAlone(t *testing.T) {
 		t.Fatalf("failed to create user: %v", err)
 	}
 
-	items, err := store.GetItemsDynamic(userctx.With(context.Background(), user.ID), db.GetIemsFilter{Recursive: true})
+	items, err := store.GetItemsDynamic(userctx.With(context.Background(), user.ID), db.GetItemsFilter{Recursive: true})
 	if err != nil || len(items) != 0 {
 		t.Errorf("expected the new user to own nothing, got %d (%v)", len(items), err)
 	}
@@ -859,7 +918,7 @@ func TestRepository_DeleteUserData(t *testing.T) {
 	if err := rawConn.QueryRow(`SELECT COUNT(*) FROM items WHERE user_id = 1`).Scan(&left); err != nil || left != 0 {
 		t.Errorf("expected no items left for the deleted user, got %d (%v)", left, err)
 	}
-	kept, err := store.GetItemsDynamic(otherCtx(), db.GetIemsFilter{Recursive: true})
+	kept, err := store.GetItemsDynamic(otherCtx(), db.GetItemsFilter{Recursive: true})
 	if err != nil || len(kept) != 1 {
 		t.Errorf("expected the other user's item to survive, got %d (%v)", len(kept), err)
 	}
@@ -880,7 +939,7 @@ func TestGetItemsDynamic_FiltersAreLiteral(t *testing.T) {
 		}
 	}
 
-	guids := func(filter db.GetIemsFilter) []string {
+	guids := func(filter db.GetItemsFilter) []string {
 		t.Helper()
 		items, err := store.GetItemsDynamic(ctx, filter)
 		if err != nil {
@@ -894,16 +953,16 @@ func TestGetItemsDynamic_FiltersAreLiteral(t *testing.T) {
 		return out
 	}
 
-	if got := guids(db.GetIemsFilter{Title: new("50%")}); !slices.Equal(got, []string{"pct"}) {
+	if got := guids(db.GetItemsFilter{Title: new("50%")}); !slices.Equal(got, []string{"pct"}) {
 		t.Errorf("title 50%%: got %v", got)
 	}
-	if got := guids(db.GetIemsFilter{Title: new("snake_case")}); !slices.Equal(got, []string{"under"}) {
+	if got := guids(db.GetItemsFilter{Title: new("snake_case")}); !slices.Equal(got, []string{"under"}) {
 		t.Errorf("title snake_case: got %v", got)
 	}
-	if got := guids(db.GetIemsFilter{Tags: []string{"work"}}); !slices.Equal(got, []string{"other", "pct"}) {
+	if got := guids(db.GetItemsFilter{Tags: []string{"work"}}); !slices.Equal(got, []string{"other", "pct"}) {
 		t.Errorf("tag work: got %v", got)
 	}
-	if got := guids(db.GetIemsFilter{Tags: []string{"wo_k"}}); !slices.Equal(got, []string{"plain"}) {
+	if got := guids(db.GetItemsFilter{Tags: []string{"wo_k"}}); !slices.Equal(got, []string{"plain"}) {
 		t.Errorf("tag wo_k: got %v", got)
 	}
 }

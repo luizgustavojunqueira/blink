@@ -173,9 +173,6 @@ func newServer(svc ItemService) *mcp.Server {
 		if in.Status == nil && in.Priority == nil && in.Title == nil && in.Description == nil && in.Tags == nil && in.DueDate == nil {
 			return nil, itemOutput{}, errors.New("nothing to update")
 		}
-		if in.Title != nil && *in.Title == "" {
-			return nil, itemOutput{}, errors.New("title cannot be empty")
-		}
 
 		req := models.UpdateItemRequest{
 			GUID:        in.GUID,

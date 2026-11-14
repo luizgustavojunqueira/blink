@@ -113,7 +113,7 @@ func TestDueDate_FilterAndOrder(t *testing.T) {
 	setDue(t, store, "b", "2026-11-20")
 	setDue(t, store, "c", "2026-11-15")
 
-	list := func(filter db.GetIemsFilter) []string {
+	list := func(filter db.GetItemsFilter) []string {
 		t.Helper()
 		items, err := store.GetItemsDynamic(userCtx(), filter)
 		if err != nil {
@@ -122,17 +122,17 @@ func TestDueDate_FilterAndOrder(t *testing.T) {
 		return guidsOf(items)
 	}
 
-	if got := list(db.GetIemsFilter{DueTo: str("2026-11-15")}); !slices.Equal(sorted(got), []string{"a", "c"}) {
+	if got := list(db.GetItemsFilter{DueTo: str("2026-11-15")}); !slices.Equal(sorted(got), []string{"a", "c"}) {
 		t.Errorf("Expected items due on or before the 15th, got %v", got)
 	}
-	if got := list(db.GetIemsFilter{DueFrom: str("2026-11-15"), DueTo: str("2026-11-15")}); !slices.Equal(got, []string{"c"}) {
+	if got := list(db.GetItemsFilter{DueFrom: str("2026-11-15"), DueTo: str("2026-11-15")}); !slices.Equal(got, []string{"c"}) {
 		t.Errorf("Expected only the item due on the 15th, got %v", got)
 	}
-	if got := list(db.GetIemsFilter{DueFrom: str("2026-11-16")}); !slices.Equal(got, []string{"b"}) {
+	if got := list(db.GetItemsFilter{DueFrom: str("2026-11-16")}); !slices.Equal(got, []string{"b"}) {
 		t.Errorf("Expected items due from the 16th, got %v", got)
 	}
 
-	got := list(db.GetIemsFilter{Order: []db.OrderBy{{Field: "due"}}})
+	got := list(db.GetItemsFilter{Order: []db.OrderBy{{Field: "due"}}})
 	if !slices.Equal(got[:3], []string{"a", "c", "b"}) {
 		t.Errorf("Expected the earliest due dates first and items without one last, got %v", got)
 	}

@@ -367,3 +367,27 @@ func TestTagValidation(t *testing.T) {
 		t.Errorf("expected an empty list to clear tags, got %v", err)
 	}
 }
+
+func TestTitlesCannotBeBlank(t *testing.T) {
+	blank := "   "
+
+	create := models.CreateItemRequest{Title: blank, Type: models.Task, Status: models.ToDo, Priority: models.Normal}
+	if err := create.Validate(); !errors.Is(err, models.ErrTitleRequired) {
+		t.Errorf("create: expected ErrTitleRequired, got %v", err)
+	}
+
+	update := models.UpdateItemRequest{GUID: "a", Title: &blank}
+	if err := update.Validate(); !errors.Is(err, models.ErrTitleRequired) {
+		t.Errorf("update: expected ErrTitleRequired, got %v", err)
+	}
+
+	bulk := models.BulkUpdateItemRequest{GUIDS: []string{"a"}, Title: &blank}
+	if err := bulk.Validate(); !errors.Is(err, models.ErrTitleRequired) {
+		t.Errorf("bulk: expected ErrTitleRequired, got %v", err)
+	}
+
+	empty := models.BulkUpdateItemRequest{}
+	if err := empty.Validate(); !errors.Is(err, models.ErrGUIDsRequired) {
+		t.Errorf("bulk without guids: expected ErrGUIDsRequired, got %v", err)
+	}
+}

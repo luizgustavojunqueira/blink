@@ -743,30 +743,20 @@ func TestRepository_IsolatesAgents(t *testing.T) {
 	}
 }
 
-func TestRepository_FirstUserAdoptsOrphans(t *testing.T) {
+func TestRepository_SignupLeavesOrphansAlone(t *testing.T) {
 	store, rawConn := newTestStoreConn(t)
-	conn := func(q string, args ...any) {
-		t.Helper()
-		if _, err := rawConn.Exec(q, args...); err != nil {
-			t.Fatalf("exec failed: %v", err)
-		}
+	if _, err := rawConn.Exec(`UPDATE items SET user_id = NULL`); err != nil {
+		t.Fatalf("exec failed: %v", err)
 	}
-	conn(`UPDATE items SET user_id = NULL`)
-	conn(`INSERT INTO agents (guid, name, token_hash) VALUES ('old', 'old-agent', 'old-hash')`)
 
-	user, err := store.CreateUserAdoptingOrphans(context.Background(), db.CreateUserParams{Guid: "u3", Username: "first", PasswordHash: "x"})
+	user, err := store.CreateUser(context.Background(), db.CreateUserParams{Guid: "u3", Username: "first", PasswordHash: "x"})
 	if err != nil {
 		t.Fatalf("failed to create user: %v", err)
 	}
 
-	ctx := userctx.With(context.Background(), user.ID)
-	items, err := store.GetItemsDynamic(ctx, db.GetIemsFilter{Recursive: true})
-	if err != nil || len(items) != 4 {
-		t.Errorf("expected the new user to adopt 4 items, got %d (%v)", len(items), err)
-	}
-	agents, err := store.ListAgents(ctx)
-	if err != nil || len(agents) != 1 {
-		t.Errorf("expected the new user to adopt the agent, got %+v (%v)", agents, err)
+	items, err := store.GetItemsDynamic(userctx.With(context.Background(), user.ID), db.GetIemsFilter{Recursive: true})
+	if err != nil || len(items) != 0 {
+		t.Errorf("expected the new user to own nothing, got %d (%v)", len(items), err)
 	}
 }
 

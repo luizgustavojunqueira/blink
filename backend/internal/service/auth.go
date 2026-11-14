@@ -31,7 +31,7 @@ var (
 type AuthRepository interface {
 	GetUserByUsername(ctx context.Context, username string) (db.User, error)
 	GetUserByID(ctx context.Context, id int64) (db.User, error)
-	CreateUserAdoptingOrphans(ctx context.Context, arg db.CreateUserParams) (db.User, error)
+	CreateUser(ctx context.Context, arg db.CreateUserParams) (db.User, error)
 	UpdateUserPassword(ctx context.Context, arg db.UpdateUserPasswordParams) error
 	CreateSession(ctx context.Context, arg db.CreateSessionParams) error
 	GetSessionUser(ctx context.Context, tokenHash string) (db.GetSessionUserRow, error)
@@ -105,7 +105,7 @@ func (s *AuthService) Signup(ctx context.Context, creds models.Credentials) (*mo
 		return nil, nil, err
 	}
 
-	user, err := s.repo.CreateUserAdoptingOrphans(ctx, db.CreateUserParams{
+	user, err := s.repo.CreateUser(ctx, db.CreateUserParams{
 		Guid:         uuid.New().String(),
 		Username:     creds.Username,
 		PasswordHash: hash,

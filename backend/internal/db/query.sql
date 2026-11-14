@@ -86,12 +86,6 @@ SELECT COUNT(*) FROM users;
 -- name: UpdateUserPassword :exec
 UPDATE users SET password_hash = ? WHERE id = ?;
 
--- name: AdoptOrphanItems :exec
-UPDATE items SET user_id = ? WHERE user_id IS NULL;
-
--- name: AdoptOrphanAgents :exec
-UPDATE agents SET user_id = ? WHERE user_id IS NULL;
-
 -- name: CreateSession :exec
 INSERT INTO sessions (user_id, token_hash, expires_at) VALUES (?, ?, ?);
 

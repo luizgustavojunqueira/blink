@@ -133,31 +133,6 @@ func (s *SQLStore) DeleteAgent(ctx context.Context, guid string) (int64, error) 
 	return s.Queries.DeleteAgent(ctx, DeleteAgentParams{Guid: guid, UserID: user})
 }
 
-func (s *SQLStore) CreateUserAdoptingOrphans(ctx context.Context, arg CreateUserParams) (User, error) {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return User{}, err
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	q := s.WithTx(tx)
-
-	user, err := q.CreateUser(ctx, arg)
-	if err != nil {
-		return User{}, err
-	}
-
-	owner := sql.NullInt64{Int64: user.ID, Valid: true}
-	if err := q.AdoptOrphanItems(ctx, owner); err != nil {
-		return User{}, err
-	}
-	if err := q.AdoptOrphanAgents(ctx, owner); err != nil {
-		return User{}, err
-	}
-
-	return user, tx.Commit()
-}
-
 func (s *SQLStore) DeleteUserData(ctx context.Context, userID int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

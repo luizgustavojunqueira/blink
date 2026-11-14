@@ -102,4 +102,15 @@ describe("modifierOptions", () => {
     const names = modifierOptions(allowed)(HELP_MODIFIER).map((o) => o.name);
     expect(names).toEqual([STATUS_MODIFIER, DESCRIPTION_MODIFIER]);
   });
+
+  it("labels the ? menu by what the command does with the values", () => {
+    const labels = (command: "create" | "edit" | "group" | "filter" | "today") =>
+      commands[command].getOptions!(HELP_MODIFIER).map((o) => o.description);
+
+    for (const command of ["create", "edit", "group"] as const) {
+      expect(labels(command)).toContain("Status");
+      expect(labels(command).filter((l) => l.startsWith("Filter"))).toEqual([]);
+    }
+    for (const command of ["filter", "today"] as const) expect(labels(command)).toContain("Filter by status");
+  });
 });

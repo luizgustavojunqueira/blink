@@ -33,7 +33,7 @@ export const editCommand: CommandDefinition = {
   when: ({ pane }) =>
     pane.type === "list" && (pane.markedGuids.size > 0 || pane.selectedGuid !== null),
   modifiers: EDIT_MODIFIERS,
-  getOptions: modifierOptions(EDIT_MODIFIERS),
+  getOptions: modifierOptions(EDIT_MODIFIERS, "set"),
   execute: async ({ rawArgs, app }) => {
     const state = useUiStore.getState();
     const pane = state.panes.find((p) => p.id === state.activePaneId);

@@ -28,7 +28,7 @@ export const groupCommand: CommandDefinition = {
   strictArgPosition: false,
   when: ({ pane }) => pane.type === "list" && pane.markedGuids.size > 0,
   modifiers: GROUP_MODIFIERS,
-  getOptions: modifierOptions(GROUP_MODIFIERS),
+  getOptions: modifierOptions(GROUP_MODIFIERS, "set"),
   execute: async ({ rawArgs, app }) => {
     const state = useUiStore.getState();
     const pane = state.panes.find((p) => p.id === state.activePaneId);

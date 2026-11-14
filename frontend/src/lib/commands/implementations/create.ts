@@ -33,7 +33,7 @@ export const createCommand: CommandDefinition = {
   strictArgPosition: false,
   when: ({ pane }) => pane.type === "list",
   modifiers: CREATE_MODIFIERS,
-  getOptions: modifierOptions(CREATE_MODIFIERS),
+  getOptions: modifierOptions(CREATE_MODIFIERS, "set"),
   execute: async ({ rawArgs, app }) => {
     const state = useUiStore.getState();
     const pane = state.panes.find((p) => p.id === state.activePaneId);

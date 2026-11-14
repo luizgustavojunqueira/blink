@@ -16,6 +16,7 @@ export type CommandDefinition<TOptions = any> = {
   id: string;
   displayName: string;
   description: string;
+  fieldLabel?: string;
   when?: (ctx: KeyQueryContext) => boolean;
   modifiers?: readonly string[];
 

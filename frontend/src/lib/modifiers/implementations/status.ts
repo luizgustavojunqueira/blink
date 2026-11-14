@@ -42,6 +42,7 @@ export const statusModifier: CommandDefinition = {
   id: STATUS_MODIFIER,
   displayName: STATUS_MODIFIER,
   description: "Filter by status",
+  fieldLabel: "Status",
   getOptions: (rawArgs) => {
     const filter = rawArgs.trim().toUpperCase();
 

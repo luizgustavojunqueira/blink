@@ -12,6 +12,7 @@ export const tagModifier: CommandDefinition<TagModifierOptions> = {
   id: TAG_MODIFIER,
   displayName: TAG_MODIFIER,
   description: "Filter by tag",
+  fieldLabel: "Tag",
 
   getOptions: (rawArgs: string, options?: TagModifierOptions) => {
     if (!options) return [];

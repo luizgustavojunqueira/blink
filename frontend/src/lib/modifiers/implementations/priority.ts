@@ -31,6 +31,7 @@ export const priorityModifier: CommandDefinition = {
   id: PRIORITY_MODIFIER,
   displayName: PRIORITY_MODIFIER,
   description: "Filter by priority",
+  fieldLabel: "Priority",
   getOptions: (rawArgs) => {
     const filter = rawArgs.trim().toUpperCase();
 

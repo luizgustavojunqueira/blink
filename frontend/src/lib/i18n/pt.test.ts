@@ -24,6 +24,7 @@ const definitionKeys = () => [
   ...getAllCommands().map((c) => c.description),
   ...getAllModifiers().flatMap((m) => [
     m.description,
+    m.fieldLabel ?? "",
     ...(m.id === DUE_MODIFIER ? [] : (m.getOptions?.("") ?? []).map((o) => o.description)),
   ]),
   ...keyBindings.flatMap((b) => [b.description, b.hint?.group ?? "misc", b.scope]),

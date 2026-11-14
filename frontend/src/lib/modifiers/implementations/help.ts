@@ -16,11 +16,13 @@ const OTHER_MODIFIERS = [
   orderModifier,
 ];
 
-export const helpOptions = (allowed?: readonly string[]) =>
+export type ModifierPurpose = "filter" | "set";
+
+export const helpOptions = (allowed?: readonly string[], purpose: ModifierPurpose = "filter") =>
   OTHER_MODIFIERS.filter((m) => !allowed || allowed.includes(m.id)).map((m) =>
     toPromptOption("MODIFIER", {
       name: m.id,
-      description: m.description,
+      description: (purpose === "set" && m.fieldLabel) || m.description,
       value: m.id,
     }),
   );

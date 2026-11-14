@@ -51,6 +51,12 @@ func (s *SQLStore) CreateItem(ctx context.Context, arg CreateItemParams) (Item, 
 		return Item{}, err
 	}
 
+	if item.Status == "DONE" || item.Status == "CANCELED" {
+		if err := tx.QueryRowContext(ctx, `UPDATE items SET completed_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING completed_at`, item.ID).Scan(&item.CompletedAt); err != nil {
+			return Item{}, err
+		}
+	}
+
 	created := historyEntry{itemID: item.ID, field: "created", newValue: sql.NullString{String: item.Title, Valid: true}}
 	if err := insertHistory(ctx, tx, userID, []historyEntry{created}); err != nil {
 		return Item{}, err

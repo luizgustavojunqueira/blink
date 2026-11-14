@@ -23,7 +23,12 @@ SET
     parent_id = COALESCE(sqlc.narg('parent_id'), parent_id),
     due_date = CASE WHEN sqlc.narg('due_date') IS NULL THEN due_date ELSE NULLIF(sqlc.narg('due_date'), '') END,
     updated_at = CURRENT_TIMESTAMP,
-    completed_at = COALESCE(sqlc.narg('completed_at'), completed_at)
+    completed_at = CASE
+        WHEN sqlc.narg('status') IS NULL OR sqlc.narg('status') = 'ARCHIVED' THEN completed_at
+        WHEN sqlc.narg('status') IN ('DONE', 'CANCELED') THEN
+            CASE WHEN status IN ('DONE', 'CANCELED') THEN completed_at ELSE CURRENT_TIMESTAMP END
+        ELSE NULL
+    END
 WHERE guid = sqlc.arg('guid') AND user_id = sqlc.arg('user_id') AND deleted_at IS NULL
 RETURNING *;
 

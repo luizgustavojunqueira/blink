@@ -506,8 +506,13 @@ SET
     parent_id = COALESCE(?6, parent_id),
     due_date = CASE WHEN ?7 IS NULL THEN due_date ELSE NULLIF(?7, '') END,
     updated_at = CURRENT_TIMESTAMP,
-    completed_at = COALESCE(?8, completed_at)
-WHERE guid = ?9 AND user_id = ?10 AND deleted_at IS NULL
+    completed_at = CASE
+        WHEN ?3 IS NULL OR ?3 = 'ARCHIVED' THEN completed_at
+        WHEN ?3 IN ('DONE', 'CANCELED') THEN
+            CASE WHEN status IN ('DONE', 'CANCELED') THEN completed_at ELSE CURRENT_TIMESTAMP END
+        ELSE NULL
+    END
+WHERE guid = ?8 AND user_id = ?9 AND deleted_at IS NULL
 RETURNING id, guid, title, description, type, parent_id, status, priority, tags, created_at, updated_at, completed_at, deleted_at, user_id, due_date
 `
 
@@ -519,7 +524,6 @@ type UpdateItemParams struct {
 	Tags        sql.NullString
 	ParentID    sql.NullInt64
 	DueDate     any
-	CompletedAt sql.NullTime
 	Guid        string
 	UserID      sql.NullInt64
 }
@@ -533,7 +537,6 @@ func (q *Queries) UpdateItem(ctx context.Context, arg UpdateItemParams) (Item, e
 		arg.Tags,
 		arg.ParentID,
 		arg.DueDate,
-		arg.CompletedAt,
 		arg.Guid,
 		arg.UserID,
 	)

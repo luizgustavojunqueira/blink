@@ -70,6 +70,12 @@ const (
 	orderTiebreaker  = "i.id DESC"
 )
 
+const completedAtExpr = `CASE
+	WHEN ? = 'ARCHIVED' THEN completed_at
+	WHEN ? IN ('DONE', 'CANCELED') THEN CASE WHEN status IN ('DONE', 'CANCELED') THEN completed_at ELSE CURRENT_TIMESTAMP END
+	WHEN ? IS NOT NULL THEN NULL
+END`
+
 var defaultOrder = []string{statusRankExpr + " ASC", "i.created_at DESC"}
 
 const bulkUpdateReturning = `RETURNING id, guid, title, description, type, parent_id, status, priority, tags, created_at, updated_at, completed_at, deleted_at, due_date, (SELECT p.guid FROM items p WHERE p.id = items.parent_id) AS parent_guid`
@@ -195,6 +201,7 @@ func (s *SQLStore) BulkUpdateItems(ctx context.Context, arg BulkUpdateItemsParam
 	}
 	if arg.Status != nil {
 		query = query.Set("status", *arg.Status)
+		query = query.Set("completed_at", squirrel.Expr(completedAtExpr, *arg.Status, *arg.Status, *arg.Status))
 	}
 	if arg.Priority != nil {
 		query = query.Set("priority", *arg.Priority)

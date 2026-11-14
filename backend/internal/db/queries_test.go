@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -109,8 +110,6 @@ func TestUpdateItem(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to get parent: %v", err)
 	}
-	completed := time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
-
 	if _, err := store.UpdateItem(ctx, db.UpdateItemParams{
 		Guid:        "b",
 		Title:       sql.NullString{String: "renamed", Valid: true},
@@ -118,7 +117,6 @@ func TestUpdateItem(t *testing.T) {
 		Priority:    sql.NullString{String: "HIGH", Valid: true},
 		Tags:        sql.NullString{String: "x,y", Valid: true},
 		ParentID:    sql.NullInt64{Int64: parent.ID, Valid: true},
-		CompletedAt: sql.NullTime{Time: completed, Valid: true},
 	}); err != nil {
 		t.Fatalf("failed to update all fields: %v", err)
 	}
@@ -131,8 +129,8 @@ func TestUpdateItem(t *testing.T) {
 		got.Tags.String != "x,y" || got.ParentID.Int64 != parent.ID || got.Status != "DONE" {
 		t.Errorf("unexpected stored item: %+v", got)
 	}
-	if !got.CompletedAt.Valid || !got.CompletedAt.Time.Equal(completed) {
-		t.Errorf("expected completed_at %v, got %v", completed, got.CompletedAt)
+	if !got.CompletedAt.Valid {
+		t.Errorf("expected completed_at to stay set while DONE, got %v", got.CompletedAt)
 	}
 
 	kept, err := store.UpdateItem(ctx, db.UpdateItemParams{Guid: "b"})
@@ -287,5 +285,69 @@ func TestSessions(t *testing.T) {
 	}
 	if _, err := store.GetSessionUser(ctx, "other"); err != nil {
 		t.Errorf("expected another user's session to survive, got %v", err)
+	}
+}
+
+func TestCompletedAtFollowsStatus(t *testing.T) {
+	ctx := userCtx()
+	store, conn := newTestStoreConn(t)
+
+	completedAt := func(guid string) sql.NullString {
+		t.Helper()
+		var v sql.NullString
+		if err := conn.QueryRow(`SELECT completed_at FROM items WHERE guid = ?`, guid).Scan(&v); err != nil {
+			t.Fatalf("read failed: %v", err)
+		}
+		return v
+	}
+	single := func(guid, status string) {
+		t.Helper()
+		if _, err := store.UpdateItem(ctx, db.UpdateItemParams{Guid: guid, Status: sql.NullString{String: status, Valid: true}}); err != nil {
+			t.Fatalf("update failed: %v", err)
+		}
+	}
+	bulk := func(guid, status string) {
+		t.Helper()
+		if _, err := store.BulkUpdateItems(ctx, db.BulkUpdateItemsParams{Guids: []string{guid}, Status: &status}); err != nil {
+			t.Fatalf("bulk failed: %v", err)
+		}
+	}
+
+	for name, set := range map[string]func(string, string){"single": single, "bulk": bulk} {
+		t.Run(name, func(t *testing.T) {
+			guid := "b"
+			if name == "bulk" {
+				guid = "c"
+			}
+			set(guid, "DONE")
+			done := completedAt(guid)
+			if !done.Valid {
+				t.Fatal("expected DONE to set completed_at")
+			}
+			if _, err := conn.Exec(`UPDATE items SET completed_at = '2020-01-01 00:00:00' WHERE guid = ?`, guid); err != nil {
+				t.Fatal(err)
+			}
+			set(guid, "CANCELED")
+			if got := completedAt(guid); !strings.HasPrefix(got.String, "2020-01-01") {
+				t.Errorf("expected DONE to CANCELED to keep the time, got %v", got)
+			}
+			set(guid, "ARCHIVED")
+			if got := completedAt(guid); !strings.HasPrefix(got.String, "2020-01-01") {
+				t.Errorf("expected archiving to keep the time, got %v", got)
+			}
+			set(guid, "TODO")
+			if got := completedAt(guid); got.Valid {
+				t.Errorf("expected TODO to clear completed_at, got %v", got)
+			}
+			set(guid, "CANCELED")
+			if got := completedAt(guid); !got.Valid {
+				t.Error("expected CANCELED to set completed_at")
+			}
+		})
+	}
+
+	created, err := store.CreateItem(ctx, db.CreateItemParams{Guid: "done-now", Title: "x", Type: "TASK", Status: "DONE", Priority: "NORMAL"})
+	if err != nil || !created.CompletedAt.Valid {
+		t.Errorf("expected creating a DONE item to set completed_at, got %v (%v)", created.CompletedAt, err)
 	}
 }

@@ -5,12 +5,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/luizgustavojunqueira/blink/internal/db"
-	"github.com/luizgustavojunqueira/blink/internal/db/migrations"
 	"github.com/luizgustavojunqueira/blink/internal/userctx"
 	_ "modernc.org/sqlite"
 )
@@ -26,10 +26,10 @@ func newTestStore(t *testing.T) *db.SQLStore {
 	return store
 }
 
-func newTestStoreConn(t *testing.T) (*db.SQLStore, *sql.DB) {
+func openMigrated(t testing.TB) *sql.DB {
 	t.Helper()
 
-	conn, err := sql.Open("sqlite", ":memory:?_pragma=foreign_keys(1)")
+	conn, err := db.Open(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatalf("failed to open database: %v", err)
 	}
@@ -39,16 +39,16 @@ func newTestStoreConn(t *testing.T) (*db.SQLStore, *sql.DB) {
 		}
 	})
 
-	for _, name := range []string{"000001_create_items_table.up.sql", "000002_add_items_deleted_at.up.sql", "000003_create_agents_table.up.sql", "000004_create_users.up.sql", "000005_add_items_user_id.up.sql", "000006_scope_agents_by_user.up.sql", "000007_create_item_history.up.sql", "000008_index_items_parent_deleted.up.sql", "000009_add_items_due_date.up.sql"} {
-		schema, err := migrations.FS.ReadFile(name)
-		if err != nil {
-			t.Fatalf("failed to read migration: %v", err)
-		}
-
-		if _, err := conn.Exec(string(schema)); err != nil {
-			t.Fatalf("failed to apply migration: %v", err)
-		}
+	if err := db.Migrate(conn); err != nil {
+		t.Fatalf("failed to migrate: %v", err)
 	}
+	return conn
+}
+
+func newTestStoreConn(t *testing.T) (*db.SQLStore, *sql.DB) {
+	t.Helper()
+
+	conn := openMigrated(t)
 
 	if _, err := conn.Exec(`INSERT INTO users (id, guid, username, password_hash) VALUES (1, 'u1', 'tester', 'x'), (2, 'u2', 'other', 'x')`); err != nil {
 		t.Fatalf("failed to insert users: %v", err)

@@ -3,7 +3,6 @@ package api_test
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -11,12 +10,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/golang-migrate/migrate/v4"
-	"github.com/golang-migrate/migrate/v4/database/sqlite"
-	"github.com/golang-migrate/migrate/v4/source/iofs"
 	"github.com/luizgustavojunqueira/blink/internal/api"
 	"github.com/luizgustavojunqueira/blink/internal/db"
-	"github.com/luizgustavojunqueira/blink/internal/db/migrations"
 	"github.com/luizgustavojunqueira/blink/internal/service"
 	"github.com/luizgustavojunqueira/blink/internal/userctx"
 	_ "modernc.org/sqlite"
@@ -40,26 +35,14 @@ type benchEnv struct {
 func newBenchEnv(b *testing.B, n int) *benchEnv {
 	b.Helper()
 
-	conn, err := sql.Open("sqlite", filepath.Join(b.TempDir(), "bench.db")+"?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_txlock=immediate")
+	conn, err := db.Open(filepath.Join(b.TempDir(), "bench.db"))
 	if err != nil {
 		b.Fatalf("open db: %v", err)
 	}
 	b.Cleanup(func() { _ = conn.Close() })
 
-	driver, err := sqlite.WithInstance(conn, &sqlite.Config{})
-	if err != nil {
-		b.Fatalf("migrate driver: %v", err)
-	}
-	source, err := iofs.New(migrations.FS, ".")
-	if err != nil {
-		b.Fatalf("migrate source: %v", err)
-	}
-	m, err := migrate.NewWithInstance("iofs", source, "sqlite", driver)
-	if err != nil {
+	if err := db.Migrate(conn); err != nil {
 		b.Fatalf("migrate: %v", err)
-	}
-	if err := m.Up(); err != nil {
-		b.Fatalf("migrate up: %v", err)
 	}
 
 	if _, err := conn.Exec(`INSERT INTO users (id, guid, username, password_hash) VALUES (?, 'bench-user', 'bench', 'x')`, benchUserID); err != nil {

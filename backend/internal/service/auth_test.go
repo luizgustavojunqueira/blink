@@ -2,14 +2,13 @@ package service_test
 
 import (
 	"context"
-	"database/sql"
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/luizgustavojunqueira/blink/internal/db"
-	"github.com/luizgustavojunqueira/blink/internal/db/migrations"
 	"github.com/luizgustavojunqueira/blink/internal/models"
 	"github.com/luizgustavojunqueira/blink/internal/service"
 	"github.com/luizgustavojunqueira/blink/internal/userctx"
@@ -19,28 +18,14 @@ import (
 func newAuthService(t *testing.T) (*service.AuthService, *service.Service, *db.SQLStore) {
 	t.Helper()
 
-	conn, err := sql.Open("sqlite", ":memory:?_pragma=foreign_keys(1)")
+	conn, err := db.Open(filepath.Join(t.TempDir(), "auth.db"))
 	if err != nil {
 		t.Fatalf("failed to open database: %v", err)
 	}
-	conn.SetMaxOpenConns(1)
 	t.Cleanup(func() { _ = conn.Close() })
 
-	entries, err := migrations.FS.ReadDir(".")
-	if err != nil {
-		t.Fatalf("failed to list migrations: %v", err)
-	}
-	for _, e := range entries {
-		if !strings.HasSuffix(e.Name(), ".up.sql") {
-			continue
-		}
-		schema, err := migrations.FS.ReadFile(e.Name())
-		if err != nil {
-			t.Fatalf("failed to read %s: %v", e.Name(), err)
-		}
-		if _, err := conn.Exec(string(schema)); err != nil {
-			t.Fatalf("failed to apply %s: %v", e.Name(), err)
-		}
+	if err := db.Migrate(conn); err != nil {
+		t.Fatalf("failed to migrate: %v", err)
 	}
 
 	store := db.NewRepository(conn)

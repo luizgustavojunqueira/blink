@@ -7,8 +7,11 @@ CREATE TABLE agents_old (
     last_used_at DATETIME
 );
 
-INSERT OR IGNORE INTO agents_old (id, guid, name, token_hash, created_at, last_used_at)
-SELECT id, guid, name, token_hash, created_at, last_used_at FROM agents;
+INSERT INTO agents_old (id, guid, name, token_hash, created_at, last_used_at)
+SELECT id, guid,
+    CASE WHEN ROW_NUMBER() OVER (PARTITION BY name ORDER BY id) > 1 THEN name || '-' || id ELSE name END,
+    token_hash, created_at, last_used_at
+FROM agents;
 
 DROP TABLE agents;
 

@@ -131,7 +131,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (guid, username, password_hash) VALUES (?, ?, ?)
-RETURNING id, guid, username, password_hash, created_at
+RETURNING id, guid, username, password_hash, created_at, settings
 `
 
 type CreateUserParams struct {
@@ -149,6 +149,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.Username,
 		&i.PasswordHash,
 		&i.CreatedAt,
+		&i.Settings,
 	)
 	return i, err
 }
@@ -350,7 +351,7 @@ func (q *Queries) GetSessionUser(ctx context.Context, tokenHash string) (GetSess
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, guid, username, password_hash, created_at FROM users WHERE id = ?
+SELECT id, guid, username, password_hash, created_at, settings FROM users WHERE id = ?
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id int64) (User, error) {
@@ -362,12 +363,13 @@ func (q *Queries) GetUserByID(ctx context.Context, id int64) (User, error) {
 		&i.Username,
 		&i.PasswordHash,
 		&i.CreatedAt,
+		&i.Settings,
 	)
 	return i, err
 }
 
 const getUserByUsername = `-- name: GetUserByUsername :one
-SELECT id, guid, username, password_hash, created_at FROM users WHERE username = ?
+SELECT id, guid, username, password_hash, created_at, settings FROM users WHERE username = ?
 `
 
 func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User, error) {
@@ -379,8 +381,20 @@ func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User,
 		&i.Username,
 		&i.PasswordHash,
 		&i.CreatedAt,
+		&i.Settings,
 	)
 	return i, err
+}
+
+const getUserSettings = `-- name: GetUserSettings :one
+SELECT settings FROM users WHERE id = ?
+`
+
+func (q *Queries) GetUserSettings(ctx context.Context, id int64) (sql.NullString, error) {
+	row := q.db.QueryRowContext(ctx, getUserSettings, id)
+	var settings sql.NullString
+	err := row.Scan(&settings)
+	return settings, err
 }
 
 const listAgents = `-- name: ListAgents :many
@@ -597,5 +611,19 @@ type UpdateUserPasswordParams struct {
 
 func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error {
 	_, err := q.db.ExecContext(ctx, updateUserPassword, arg.PasswordHash, arg.ID)
+	return err
+}
+
+const updateUserSettings = `-- name: UpdateUserSettings :exec
+UPDATE users SET settings = ? WHERE id = ?
+`
+
+type UpdateUserSettingsParams struct {
+	Settings sql.NullString
+	ID       int64
+}
+
+func (q *Queries) UpdateUserSettings(ctx context.Context, arg UpdateUserSettingsParams) error {
+	_, err := q.db.ExecContext(ctx, updateUserSettings, arg.Settings, arg.ID)
 	return err
 }

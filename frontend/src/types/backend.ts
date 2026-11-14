@@ -121,6 +121,9 @@ export const UsernameMin = 3;
 export const UsernameMax = 32;
 export const PasswordMin = 8;
 export const PasswordMax = 128;
+export interface SettingsResponse {
+  settings: unknown;
+}
 export interface ItemHistoryEntry {
   id: number;
   at: string;

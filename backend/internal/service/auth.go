@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"github.com/luizgustavojunqueira/blink/internal/apperr"
 	"strings"
@@ -39,6 +40,8 @@ type AuthRepository interface {
 	DeleteUserSessions(ctx context.Context, userID int64) error
 	DeleteExpiredSessions(ctx context.Context, now time.Time) error
 	DeleteUserData(ctx context.Context, userID int64) error
+	GetUserSettings(ctx context.Context, id int64) (sql.NullString, error)
+	UpdateUserSettings(ctx context.Context, arg db.UpdateUserSettingsParams) error
 }
 
 type AuthService struct {
@@ -242,4 +245,25 @@ func (s *AuthService) purgeExpired(ctx context.Context) {
 	}
 
 	_ = s.repo.DeleteExpiredSessions(ctx, now.UTC())
+}
+
+func (s *AuthService) GetSettings(ctx context.Context, userID int64) (json.RawMessage, error) {
+	raw, err := s.repo.GetUserSettings(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if !raw.Valid {
+		return nil, nil
+	}
+	return json.RawMessage(raw.String), nil
+}
+
+func (s *AuthService) SaveSettings(ctx context.Context, userID int64, settings json.RawMessage) error {
+	if err := models.ValidateSettings(settings); err != nil {
+		return err
+	}
+	return s.repo.UpdateUserSettings(ctx, db.UpdateUserSettingsParams{
+		Settings: sql.NullString{String: string(settings), Valid: true},
+		ID:       userID,
+	})
 }

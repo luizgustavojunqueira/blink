@@ -19,6 +19,7 @@ import {
   type AnimationSetting,
 } from "../motion";
 import { applyLanguage, isLanguageSetting, LANGUAGE_SETTINGS, t, type LanguageSetting } from "../i18n";
+import { getSettings, saveSettings } from "../../api/auth";
 
 export const STORAGE_KEY = "blink-config";
 export const LEGACY_THEME_KEY = "blink-theme";
@@ -130,15 +131,62 @@ export function loadConfig(): Config {
   return sanitizeConfig(raw, read(LEGACY_THEME_KEY));
 }
 
-function saveConfig({ theme, keymap, themes, animations, language }: Config) {
+const persisted = ({ theme, keymap, themes, animations, language }: Config): Config => ({
+  theme,
+  keymap,
+  themes,
+  animations,
+  language,
+});
+
+function saveConfig(config: Config) {
   try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ theme, keymap, themes, animations, language }),
-    );
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted(config)));
   } catch {
     return;
   }
+}
+
+const PUSH_DELAY = 400;
+
+let accountReady = false;
+let applyingRemote = false;
+let pushTimer: ReturnType<typeof setTimeout> | null = null;
+
+function pushToAccount(config: Config) {
+  if (!accountReady || applyingRemote) return;
+  if (pushTimer) clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => {
+    pushTimer = null;
+    void saveSettings(persisted(config)).catch(() => {});
+  }, PUSH_DELAY);
+}
+
+export async function syncConfigWithAccount() {
+  let remote: unknown;
+  try {
+    ({ settings: remote } = await getSettings());
+  } catch {
+    return;
+  }
+
+  if (remote && typeof remote === "object") {
+    const next = sanitizeConfig(remote);
+    const current = persisted(useConfigStore.getState());
+    if (JSON.stringify(next) !== JSON.stringify(current)) {
+      applyingRemote = true;
+      try {
+        useConfigStore.setState(next);
+      } finally {
+        applyingRemote = false;
+      }
+    }
+    accountReady = true;
+    return;
+  }
+
+  accountReady = true;
+  pushToAccount(useConfigStore.getState());
 }
 
 const sameKeys = (a: string[], b: string[]) =>
@@ -294,6 +342,7 @@ useConfigStore.subscribe((s, prev) => {
     s.language !== prev.language
   ) {
     saveConfig(s);
+    pushToAccount(s);
   }
 });
 

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -16,10 +17,23 @@ import (
 )
 
 type fakeAuth struct {
+	settings   json.RawMessage
 	err        error
 	loggedOut  string
 	changedFor int64
 	deletedFor int64
+}
+
+func (f *fakeAuth) GetSettings(context.Context, int64) (json.RawMessage, error) {
+	return f.settings, f.err
+}
+
+func (f *fakeAuth) SaveSettings(_ context.Context, _ int64, settings json.RawMessage) error {
+	if err := models.ValidateSettings(settings); err != nil {
+		return err
+	}
+	f.settings = settings
+	return f.err
 }
 
 func (f *fakeAuth) session() *service.Session {

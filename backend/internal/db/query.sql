@@ -116,3 +116,9 @@ WHERE i.guid = sqlc.arg('guid') AND i.user_id = sqlc.arg('user_id')
     AND (sqlc.narg('before') IS NULL OR h.id < sqlc.narg('before'))
 ORDER BY h.id DESC
 LIMIT 200;
+
+-- name: GetUserSettings :one
+SELECT settings FROM users WHERE id = ?;
+
+-- name: UpdateUserSettings :exec
+UPDATE users SET settings = ? WHERE id = ?;

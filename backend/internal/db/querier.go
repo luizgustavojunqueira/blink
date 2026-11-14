@@ -30,12 +30,14 @@ type Querier interface {
 	GetSessionUser(ctx context.Context, tokenHash string) (GetSessionUserRow, error)
 	GetUserByID(ctx context.Context, id int64) (User, error)
 	GetUserByUsername(ctx context.Context, username string) (User, error)
+	GetUserSettings(ctx context.Context, id int64) (sql.NullString, error)
 	ListAgents(ctx context.Context, userID sql.NullInt64) ([]Agent, error)
 	ListItemHistory(ctx context.Context, arg ListItemHistoryParams) ([]ListItemHistoryRow, error)
 	ListItemTags(ctx context.Context, userID sql.NullInt64) ([]sql.NullString, error)
 	TouchAgent(ctx context.Context, id int64) error
 	UpdateItem(ctx context.Context, arg UpdateItemParams) (Item, error)
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
+	UpdateUserSettings(ctx context.Context, arg UpdateUserSettingsParams) error
 }
 
 var _ Querier = (*Queries)(nil)

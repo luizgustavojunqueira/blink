@@ -1,6 +1,8 @@
 package models
 
 import (
+	"encoding/json"
+
 	"github.com/luizgustavojunqueira/blink/internal/apperr"
 	"regexp"
 	"strings"
@@ -43,6 +45,33 @@ type Credentials struct {
 type UserResponse struct {
 	GUID     string `json:"guid"`
 	Username string `json:"username"`
+}
+
+const SettingsMax = 64 << 10
+
+var ErrInvalidSettings = apperr.New("invalid_settings", "settings must be a JSON object of at most 64 KiB")
+
+type SettingsRequest struct {
+	Settings json.RawMessage `json:"settings"`
+}
+
+type SettingsResponse struct {
+	Settings json.RawMessage `json:"settings"`
+}
+
+func ValidateSettings(raw json.RawMessage) error {
+	if len(raw) == 0 || len(raw) > SettingsMax {
+		return ErrInvalidSettings
+	}
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &obj); err != nil || obj == nil {
+		return ErrInvalidSettings
+	}
+	return nil
+}
+
+func (r *SettingsRequest) Validate() error {
+	return ValidateSettings(r.Settings)
 }
 
 type ChangePasswordRequest struct {

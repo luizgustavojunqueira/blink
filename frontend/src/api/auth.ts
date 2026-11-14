@@ -2,6 +2,7 @@ import type {
   ChangePasswordRequest,
   Credentials,
   DeleteAccountRequest,
+  SettingsResponse,
   UserResponse,
 } from "../types/backend";
 import { api } from "./client";
@@ -28,4 +29,12 @@ export function changePassword(req: ChangePasswordRequest) {
 
 export function deleteAccount(req: DeleteAccountRequest) {
   return api<void>("/me", { method: "DELETE", body: JSON.stringify(req) });
+}
+
+export function getSettings() {
+  return api<SettingsResponse>("/me/settings");
+}
+
+export function saveSettings(settings: unknown) {
+  return api<void>("/me/settings", { method: "PUT", body: JSON.stringify({ settings }) });
 }

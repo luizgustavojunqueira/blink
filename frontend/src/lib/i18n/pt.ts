@@ -303,6 +303,7 @@ export const pt: Record<TextKey | `api.${string}`, string> = {
   "api.invalid_order_field": "Campo de ordenação inválido",
   "api.invalid_priority": "Prioridade inválida",
   "api.invalid_cursor": "Cursor de histórico inválido",
+  "api.invalid_settings": "Configurações inválidas",
   "api.invalid_tag": "Tags não podem ser vazias nem ter vírgulas ou espaços",
   "api.agent_name_required": "O nome é obrigatório",
   "api.agent_name_too_long": "O nome é longo demais",

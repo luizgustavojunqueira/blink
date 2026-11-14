@@ -57,6 +57,8 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /api/me", protected(a.auth.Me))
 	mux.Handle("POST /api/me/password", protected(a.auth.Limited(a.auth.ChangePassword)))
 	mux.Handle("DELETE /api/me", protected(a.auth.Limited(a.auth.DeleteAccount)))
+	mux.Handle("GET /api/me/settings", protected(a.auth.GetSettings))
+	mux.Handle("PUT /api/me/settings", protected(a.auth.SaveSettings))
 
 	mux.Handle("POST /api/items", protected(a.api.CreateItem))
 	mux.Handle("PATCH /api/items", protected(a.api.UpdateItem))

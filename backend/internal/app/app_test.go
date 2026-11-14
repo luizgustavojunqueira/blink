@@ -141,6 +141,9 @@ func TestEveryDataRouteNeedsASession(t *testing.T) {
 		{http.MethodGet, "/api/me"},
 		{http.MethodPost, "/api/me/password"},
 		{http.MethodDelete, "/api/me"},
+		{http.MethodGet, "/api/me/settings"},
+		{http.MethodPut, "/api/me/settings"},
+		{http.MethodGet, "/api/events"},
 		{http.MethodGet, "/api/items"},
 		{http.MethodPost, "/api/items"},
 		{http.MethodPatch, "/api/items"},
@@ -298,4 +301,40 @@ func withJar(req *http.Request, c *client) *http.Request {
 		req.AddCookie(cookie)
 	}
 	return req
+}
+
+func TestSettingsFollowTheAccount(t *testing.T) {
+	srv := newServer(t)
+	laptop := signup(t, srv, "dana")
+	phone := newClient(t, srv)
+	if code := phone.do(http.MethodPost, "/api/auth/login", models.Credentials{Username: "dana", Password: "password123"}, nil); code != http.StatusOK {
+		t.Fatalf("login: %d", code)
+	}
+	other := signup(t, srv, "erin")
+
+	var got models.SettingsResponse
+	laptop.do(http.MethodGet, "/api/me/settings", nil, &got)
+	if string(got.Settings) != "null" && len(got.Settings) != 0 {
+		t.Errorf("expected no settings yet, got %s", got.Settings)
+	}
+
+	saved := json.RawMessage(`{"theme":"nord","keymap":{"item:down":["n"]}}`)
+	if code := laptop.do(http.MethodPut, "/api/me/settings", models.SettingsRequest{Settings: saved}, nil); code != http.StatusNoContent {
+		t.Fatalf("save: %d", code)
+	}
+
+	phone.do(http.MethodGet, "/api/me/settings", nil, &got)
+	if string(got.Settings) != string(saved) {
+		t.Errorf("expected the other device to see %s, got %s", saved, got.Settings)
+	}
+	other.do(http.MethodGet, "/api/me/settings", nil, &got)
+	if len(got.Settings) != 0 && string(got.Settings) != "null" {
+		t.Errorf("another user sees %s", got.Settings)
+	}
+
+	for _, bad := range []string{`[]`, `"x"`, `null`, `{"a":"` + strings.Repeat("x", models.SettingsMax) + `"}`} {
+		if code := laptop.do(http.MethodPut, "/api/me/settings", models.SettingsRequest{Settings: json.RawMessage(bad)}, nil); code != http.StatusBadRequest {
+			t.Errorf("expected %.20s to be refused, got %d", bad, code)
+		}
+	}
 }

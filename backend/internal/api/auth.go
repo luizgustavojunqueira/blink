@@ -22,6 +22,8 @@ type AuthService interface {
 	Authenticate(ctx context.Context, token string) (int64, *models.UserResponse, error)
 	ChangePassword(ctx context.Context, userID int64, req models.ChangePasswordRequest) (*service.Session, error)
 	DeleteAccount(ctx context.Context, userID int64, req models.DeleteAccountRequest) error
+	GetSettings(ctx context.Context, userID int64) (json.RawMessage, error)
+	SaveSettings(ctx context.Context, userID int64, settings json.RawMessage) error
 }
 
 type AuthConfig struct {
@@ -234,4 +236,40 @@ func (a *AuthAPI) Limited(next http.HandlerFunc) http.HandlerFunc {
 func isInputError(err error) bool {
 	var v models.ValidationError
 	return errors.As(err, &v)
+}
+
+func (a *AuthAPI) GetSettings(w http.ResponseWriter, r *http.Request) {
+	userID, err := userctx.ID(r.Context())
+	if err != nil {
+		apperr.Respond(w, apperr.ErrUnauthorized)
+		return
+	}
+
+	settings, err := a.auth.GetSettings(r.Context(), userID)
+	if err != nil {
+		apperr.Respond(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, models.SettingsResponse{Settings: settings})
+}
+
+func (a *AuthAPI) SaveSettings(w http.ResponseWriter, r *http.Request) {
+	userID, err := userctx.ID(r.Context())
+	if err != nil {
+		apperr.Respond(w, apperr.ErrUnauthorized)
+		return
+	}
+
+	var req models.SettingsRequest
+	if !decode(w, r, &req) {
+		return
+	}
+
+	if err := a.auth.SaveSettings(r.Context(), userID, req.Settings); err != nil {
+		apperr.Respond(w, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }

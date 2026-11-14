@@ -25,7 +25,7 @@ func TestMigrationsGoDownAndBackUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := m.Steps(-7); err != nil {
+	if err := m.Steps(-8); err != nil {
 		t.Fatalf("down: %v", err)
 	}
 

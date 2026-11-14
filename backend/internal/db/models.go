@@ -63,4 +63,5 @@ type User struct {
 	Username     string
 	PasswordHash string
 	CreatedAt    time.Time
+	Settings     sql.NullString
 }

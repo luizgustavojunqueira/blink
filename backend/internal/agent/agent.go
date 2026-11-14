@@ -60,8 +60,10 @@ type itemOutput struct {
 	Item models.GetItemResponse `json:"item"`
 }
 
+const agentInfoKey = "agent"
+
 type TokenVerifier interface {
-	VerifyAgentToken(ctx context.Context, token string) (int64, bool, error)
+	VerifyAgentToken(ctx context.Context, token string) (userctx.Agent, bool, error)
 }
 
 func NewHandler(svc ItemService, tokens TokenVerifier) http.Handler {
@@ -73,14 +75,14 @@ func NewHandler(svc ItemService, tokens TokenVerifier) http.Handler {
 	)
 
 	verify := func(ctx context.Context, got string, _ *http.Request) (*auth.TokenInfo, error) {
-		userID, valid, err := tokens.VerifyAgentToken(ctx, got)
+		agent, valid, err := tokens.VerifyAgentToken(ctx, got)
 		if err != nil {
 			return nil, err
 		}
 		if !valid {
 			return nil, auth.ErrInvalidToken
 		}
-		return &auth.TokenInfo{UserID: strconv.FormatInt(userID, 10)}, nil
+		return &auth.TokenInfo{UserID: strconv.FormatInt(agent.UserID, 10), Extra: map[string]any{agentInfoKey: agent}}, nil
 	}
 
 	withUser := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -89,12 +91,12 @@ func NewHandler(svc ItemService, tokens TokenVerifier) http.Handler {
 			apperr.Write(w, http.StatusUnauthorized, apperr.ErrUnauthorized)
 			return
 		}
-		userID, err := strconv.ParseInt(info.UserID, 10, 64)
-		if err != nil {
+		agent, ok := info.Extra[agentInfoKey].(userctx.Agent)
+		if !ok {
 			apperr.Write(w, http.StatusUnauthorized, apperr.ErrUnauthorized)
 			return
 		}
-		handler.ServeHTTP(w, r.WithContext(userctx.With(r.Context(), userID)))
+		handler.ServeHTTP(w, r.WithContext(userctx.WithAgent(r.Context(), agent)))
 	})
 
 	return auth.RequireBearerToken(verify, &auth.RequireBearerTokenOptions{AllowMissingExpiration: true})(withUser)

@@ -259,12 +259,12 @@ func (s *Service) RestoreItems(ctx context.Context, req models.ItemGuidsRequest)
 	return itemsResponse, nil
 }
 
-func (s *Service) GetItemHistory(ctx context.Context, guid string) ([]models.ItemHistoryEntry, error) {
+func (s *Service) GetItemHistory(ctx context.Context, guid string, before *int64) ([]models.ItemHistoryEntry, error) {
 	if _, err := s.repo.GetItemByGuid(ctx, guid); err != nil {
 		return nil, err
 	}
 
-	rows, err := s.repo.ListItemHistory(ctx, guid)
+	rows, err := s.repo.ListItemHistory(ctx, guid, before)
 	if err != nil {
 		return nil, err
 	}
@@ -273,8 +273,10 @@ func (s *Service) GetItemHistory(ctx context.Context, guid string) ([]models.Ite
 
 	for _, row := range rows {
 		entries = append(entries, models.ItemHistoryEntry{
+			ID:       row.ID,
 			At:       row.At,
 			Actor:    nullStringToPointer(row.Actor),
+			Agent:    nullStringToPointer(row.AgentName),
 			Field:    row.Field,
 			OldValue: nullStringToPointer(row.OldValue),
 			NewValue: nullStringToPointer(row.NewValue),

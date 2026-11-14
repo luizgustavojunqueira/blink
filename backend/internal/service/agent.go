@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/luizgustavojunqueira/blink/internal/db"
 	"github.com/luizgustavojunqueira/blink/internal/models"
+	"github.com/luizgustavojunqueira/blink/internal/userctx"
 )
 
 const tokenPrefix = "blk_"
@@ -106,18 +107,29 @@ func (s *Service) DeleteAgent(ctx context.Context, guid string) error {
 	return nil
 }
 
-func (s *Service) VerifyAgentToken(ctx context.Context, token string) (int64, bool, error) {
+const touchEvery = time.Minute
+
+func (s *Service) VerifyAgentToken(ctx context.Context, token string) (userctx.Agent, bool, error) {
 	if !strings.HasPrefix(token, tokenPrefix) {
-		return 0, false, nil
+		return userctx.Agent{}, false, nil
 	}
 
-	owner, err := s.repo.TouchAgentByTokenHash(ctx, hashToken(token))
+	row, err := s.repo.GetAgentByTokenHash(ctx, hashToken(token))
 	if errors.Is(err, sql.ErrNoRows) {
-		return 0, false, nil
+		return userctx.Agent{}, false, nil
 	}
 	if err != nil {
-		return 0, false, err
+		return userctx.Agent{}, false, err
+	}
+	if !row.UserID.Valid {
+		return userctx.Agent{}, false, nil
 	}
 
-	return owner.Int64, owner.Valid, nil
+	if !row.LastUsedAt.Valid || time.Since(row.LastUsedAt.Time) >= touchEvery {
+		if err := s.repo.TouchAgent(ctx, row.ID); err != nil {
+			return userctx.Agent{}, false, err
+		}
+	}
+
+	return userctx.Agent{UserID: row.UserID.Int64, ID: row.ID, Name: row.Name}, true, nil
 }

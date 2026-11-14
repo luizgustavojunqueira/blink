@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/luizgustavojunqueira/blink/internal/apperr"
@@ -152,7 +153,17 @@ func parseQueryValue[T ~string](val string) *T {
 }
 
 func (a *API) GetItemHistory(w http.ResponseWriter, r *http.Request) {
-	history, err := a.itemService.GetItemHistory(r.Context(), r.PathValue("guid"))
+	var before *int64
+	if raw := r.URL.Query().Get("before"); raw != "" {
+		id, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			apperr.Respond(w, models.ErrInvalidCursor)
+			return
+		}
+		before = &id
+	}
+
+	history, err := a.itemService.GetItemHistory(r.Context(), r.PathValue("guid"), before)
 	if err != nil {
 		apperr.Respond(w, err)
 		return

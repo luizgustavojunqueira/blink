@@ -126,8 +126,8 @@ type fakeVerifier struct {
 	err   error
 }
 
-func (f fakeVerifier) VerifyAgentToken(_ context.Context, token string) (int64, bool, error) {
-	return 1, token == f.valid, f.err
+func (f fakeVerifier) VerifyAgentToken(_ context.Context, token string) (userctx.Agent, bool, error) {
+	return userctx.Agent{UserID: 1, ID: 1, Name: "fake"}, token == f.valid, f.err
 }
 
 func TestHandler_RequiresAValidAgentToken(t *testing.T) {

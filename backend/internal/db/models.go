@@ -38,13 +38,15 @@ type Item struct {
 }
 
 type ItemHistory struct {
-	ID       int64
-	ItemID   int64
-	ActorID  sql.NullInt64
-	Field    string
-	OldValue sql.NullString
-	NewValue sql.NullString
-	At       time.Time
+	ID        int64
+	ItemID    int64
+	ActorID   sql.NullInt64
+	Field     string
+	OldValue  sql.NullString
+	NewValue  sql.NullString
+	At        time.Time
+	AgentID   sql.NullInt64
+	AgentName sql.NullString
 }
 
 type Session struct {

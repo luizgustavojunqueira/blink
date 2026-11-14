@@ -14,7 +14,7 @@ func str(s string) *string { return &s }
 func historyFields(ctx context.Context, t *testing.T, store *db.SQLStore, guid string) []db.ListItemHistoryRow {
 	t.Helper()
 
-	rows, err := store.ListItemHistory(ctx, guid)
+	rows, err := store.ListItemHistory(ctx, guid, nil)
 	if err != nil {
 		t.Fatalf("Didn't expect error but got: %v", err)
 	}
@@ -173,5 +173,40 @@ func TestItemHistory_DeleteUserData(t *testing.T) {
 
 	if err := store.DeleteUserData(context.Background(), 1); err != nil {
 		t.Fatalf("Didn't expect error but got: %v", err)
+	}
+}
+
+func TestItemHistory_RecordsTheAgentAndPages(t *testing.T) {
+	store, conn := newTestStoreConn(t)
+	if _, err := conn.Exec(`INSERT INTO agents (id, guid, name, token_hash, user_id) VALUES (9, 'ag', 'claude', 'h', 1)`); err != nil {
+		t.Fatal(err)
+	}
+
+	agentCtx := userctx.WithAgent(context.Background(), userctx.Agent{UserID: 1, ID: 9, Name: "claude"})
+	if _, err := store.CreateItem(agentCtx, db.CreateItemParams{Guid: "by-agent", Title: "x", Type: "TASK", Status: "TODO", Priority: "NORMAL"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, title := range []string{"one", "two", "three"} {
+		if _, err := store.UpdateItem(userctx.With(context.Background(), 1), db.UpdateItemParams{Guid: "by-agent", Title: sql.NullString{String: title, Valid: true}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	ctx := userctx.With(context.Background(), 1)
+	rows, err := store.ListItemHistory(ctx, "by-agent", nil)
+	if err != nil || len(rows) != 4 {
+		t.Fatalf("expected 4 entries, got %d (%v)", len(rows), err)
+	}
+	created := rows[len(rows)-1]
+	if created.Field != "created" || created.AgentName.String != "claude" {
+		t.Errorf("expected the creation to name the agent, got %+v", created)
+	}
+	if rows[0].AgentName.Valid {
+		t.Errorf("expected the user's own edit to have no agent, got %+v", rows[0])
+	}
+
+	older, err := store.ListItemHistory(ctx, "by-agent", &rows[1].ID)
+	if err != nil || len(older) != 2 || older[0].ID >= rows[1].ID {
+		t.Errorf("expected the 2 entries before %d, got %+v (%v)", rows[1].ID, older, err)
 	}
 }

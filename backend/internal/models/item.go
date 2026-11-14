@@ -112,8 +112,10 @@ type GetItemResponse struct {
 }
 
 type ItemHistoryEntry struct {
+	ID       int64     `json:"id"`
 	At       time.Time `json:"at"`
 	Actor    *string   `json:"actor"`
+	Agent    *string   `json:"agent"`
 	OldValue *string   `json:"old_value"`
 	NewValue *string   `json:"new_value"`
 	Field    string    `json:"field"`
@@ -134,6 +136,7 @@ var (
 	ErrInvalidStatus     = apperr.New("invalid_status", "invalid status")
 	ErrInvalidOrderField = apperr.New("invalid_order_field", "invalid field")
 	ErrInvalidPriority   = apperr.New("invalid_priority", "invalid priority")
+	ErrInvalidCursor     = apperr.New("invalid_cursor", "before must be a history id")
 	ErrInvalidTag        = apperr.New("invalid_tag", "tags cannot be empty or contain commas or spaces")
 )
 

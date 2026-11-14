@@ -238,6 +238,29 @@ func (q *Queries) DeleteUserSessions(ctx context.Context, userID int64) error {
 	return err
 }
 
+const getAgentByTokenHash = `-- name: GetAgentByTokenHash :one
+SELECT id, user_id, name, last_used_at FROM agents WHERE token_hash = ? AND user_id IS NOT NULL
+`
+
+type GetAgentByTokenHashRow struct {
+	ID         int64
+	UserID     sql.NullInt64
+	Name       string
+	LastUsedAt sql.NullTime
+}
+
+func (q *Queries) GetAgentByTokenHash(ctx context.Context, tokenHash string) (GetAgentByTokenHashRow, error) {
+	row := q.db.QueryRowContext(ctx, getAgentByTokenHash, tokenHash)
+	var i GetAgentByTokenHashRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.LastUsedAt,
+	)
+	return i, err
+}
+
 const getItem = `-- name: GetItem :one
 SELECT id, guid, title, description, type, parent_id, status, priority, tags, created_at, updated_at, completed_at, deleted_at, user_id, due_date FROM items WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL
 `
@@ -399,6 +422,7 @@ const listItemHistory = `-- name: ListItemHistory :many
 SELECT
     h.id,
     u.username AS actor,
+    h.agent_name,
     h.field,
     h.old_value,
     h.new_value,
@@ -407,6 +431,7 @@ FROM item_history h
 JOIN items i ON i.id = h.item_id
 LEFT JOIN users u ON u.id = h.actor_id
 WHERE i.guid = ?1 AND i.user_id = ?2
+    AND (?3 IS NULL OR h.id < ?3)
 ORDER BY h.id DESC
 LIMIT 200
 `
@@ -414,19 +439,21 @@ LIMIT 200
 type ListItemHistoryParams struct {
 	Guid   string
 	UserID sql.NullInt64
+	Before any
 }
 
 type ListItemHistoryRow struct {
-	ID       int64
-	Actor    sql.NullString
-	Field    string
-	OldValue sql.NullString
-	NewValue sql.NullString
-	At       time.Time
+	ID        int64
+	Actor     sql.NullString
+	AgentName sql.NullString
+	Field     string
+	OldValue  sql.NullString
+	NewValue  sql.NullString
+	At        time.Time
 }
 
 func (q *Queries) ListItemHistory(ctx context.Context, arg ListItemHistoryParams) ([]ListItemHistoryRow, error) {
-	rows, err := q.db.QueryContext(ctx, listItemHistory, arg.Guid, arg.UserID)
+	rows, err := q.db.QueryContext(ctx, listItemHistory, arg.Guid, arg.UserID, arg.Before)
 	if err != nil {
 		return nil, err
 	}
@@ -437,6 +464,7 @@ func (q *Queries) ListItemHistory(ctx context.Context, arg ListItemHistoryParams
 		if err := rows.Scan(
 			&i.ID,
 			&i.Actor,
+			&i.AgentName,
 			&i.Field,
 			&i.OldValue,
 			&i.NewValue,
@@ -483,16 +511,13 @@ func (q *Queries) ListItemTags(ctx context.Context, userID sql.NullInt64) ([]sql
 	return items, nil
 }
 
-const touchAgentByTokenHash = `-- name: TouchAgentByTokenHash :one
-UPDATE agents SET last_used_at = CURRENT_TIMESTAMP WHERE token_hash = ? AND user_id IS NOT NULL
-RETURNING user_id
+const touchAgent = `-- name: TouchAgent :exec
+UPDATE agents SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?
 `
 
-func (q *Queries) TouchAgentByTokenHash(ctx context.Context, tokenHash string) (sql.NullInt64, error) {
-	row := q.db.QueryRowContext(ctx, touchAgentByTokenHash, tokenHash)
-	var user_id sql.NullInt64
-	err := row.Scan(&user_id)
-	return user_id, err
+func (q *Queries) TouchAgent(ctx context.Context, id int64) error {
+	_, err := q.db.ExecContext(ctx, touchAgent, id)
+	return err
 }
 
 const updateItem = `-- name: UpdateItem :one

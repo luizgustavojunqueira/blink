@@ -12,9 +12,9 @@ function moveRow(app: AppContext, pane: Pane, to: (index: number, last: number) 
   if (!entries || entries.length === 0) return;
 
   const last = entries.length - 1;
-  const index = pane.selectedRow === null ? -1 : Number(pane.selectedRow);
+  const index = pane.selectedRow === null ? -1 : entries.findIndex((e) => String(e.id) === pane.selectedRow);
   const next = Math.min(Math.max(to(index, last), 0), last);
-  app.ui.selectRow(pane.id, String(next));
+  app.ui.selectRow(pane.id, String(entries[next].id));
 }
 
 const nav = (

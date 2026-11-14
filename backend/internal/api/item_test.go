@@ -516,7 +516,7 @@ func TestBulkUpdateItem_RespondsWithTheUpdatedItems(t *testing.T) {
 	}
 }
 
-func (m *MockItemService) GetItemHistory(ctx context.Context, guid string) ([]models.ItemHistoryEntry, error) {
+func (m *MockItemService) GetItemHistory(ctx context.Context, guid string, before *int64) ([]models.ItemHistoryEntry, error) {
 	if m.simulateErr != nil {
 		return nil, m.simulateErr
 	}

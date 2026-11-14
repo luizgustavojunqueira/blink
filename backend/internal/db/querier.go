@@ -24,6 +24,7 @@ type Querier interface {
 	DeleteUserAgents(ctx context.Context, userID sql.NullInt64) error
 	DeleteUserItems(ctx context.Context, userID sql.NullInt64) error
 	DeleteUserSessions(ctx context.Context, userID int64) error
+	GetAgentByTokenHash(ctx context.Context, tokenHash string) (GetAgentByTokenHashRow, error)
 	GetItem(ctx context.Context, arg GetItemParams) (Item, error)
 	GetItemByGuid(ctx context.Context, arg GetItemByGuidParams) (Item, error)
 	GetSessionUser(ctx context.Context, tokenHash string) (GetSessionUserRow, error)
@@ -32,7 +33,7 @@ type Querier interface {
 	ListAgents(ctx context.Context, userID sql.NullInt64) ([]Agent, error)
 	ListItemHistory(ctx context.Context, arg ListItemHistoryParams) ([]ListItemHistoryRow, error)
 	ListItemTags(ctx context.Context, userID sql.NullInt64) ([]sql.NullString, error)
-	TouchAgentByTokenHash(ctx context.Context, tokenHash string) (sql.NullInt64, error)
+	TouchAgent(ctx context.Context, id int64) error
 	UpdateItem(ctx context.Context, arg UpdateItemParams) (Item, error)
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
 }

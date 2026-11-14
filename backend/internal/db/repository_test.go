@@ -746,11 +746,15 @@ func TestAgents(t *testing.T) {
 		t.Error("expected a duplicate name to be refused")
 	}
 
-	if _, err := store.TouchAgentByTokenHash(ctx, "nope"); !errors.Is(err, sql.ErrNoRows) {
-		t.Errorf("expected an unknown hash to touch nothing, got %v", err)
+	if _, err := store.GetAgentByTokenHash(ctx, "nope"); !errors.Is(err, sql.ErrNoRows) {
+		t.Errorf("expected an unknown hash to match nothing, got %v", err)
 	}
-	if owner, err := store.TouchAgentByTokenHash(ctx, "hash-1"); err != nil || owner.Int64 != 1 {
-		t.Errorf("expected the known hash to be touched and return its owner, got %v (%v)", owner, err)
+	found, err := store.GetAgentByTokenHash(ctx, "hash-1")
+	if err != nil || found.UserID.Int64 != 1 || found.Name == "" {
+		t.Errorf("expected the known hash to return its agent and owner, got %+v (%v)", found, err)
+	}
+	if err := store.TouchAgent(ctx, found.ID); err != nil {
+		t.Fatalf("touch failed: %v", err)
 	}
 
 	agents, err := store.ListAgents(ctx)
@@ -761,7 +765,7 @@ func TestAgents(t *testing.T) {
 	if removed, _ := store.DeleteAgent(ctx, "g1"); removed != 1 {
 		t.Errorf("expected one agent removed, got %d", removed)
 	}
-	if _, err := store.TouchAgentByTokenHash(ctx, "hash-1"); !errors.Is(err, sql.ErrNoRows) {
+	if _, err := store.GetAgentByTokenHash(ctx, "hash-1"); !errors.Is(err, sql.ErrNoRows) {
 		t.Error("expected a removed agent to stop matching")
 	}
 }

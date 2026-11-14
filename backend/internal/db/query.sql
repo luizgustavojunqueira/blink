@@ -53,9 +53,11 @@ SELECT * FROM agents WHERE user_id = ? ORDER BY created_at ASC, id ASC;
 -- name: DeleteAgent :execrows
 DELETE FROM agents WHERE guid = sqlc.arg('guid') AND user_id = sqlc.arg('user_id');
 
--- name: TouchAgentByTokenHash :one
-UPDATE agents SET last_used_at = CURRENT_TIMESTAMP WHERE token_hash = ? AND user_id IS NOT NULL
-RETURNING user_id;
+-- name: GetAgentByTokenHash :one
+SELECT id, user_id, name, last_used_at FROM agents WHERE token_hash = ? AND user_id IS NOT NULL;
+
+-- name: TouchAgent :exec
+UPDATE agents SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?;
 
 -- name: CreateUser :one
 INSERT INTO users (guid, username, password_hash) VALUES (?, ?, ?)
@@ -102,6 +104,7 @@ DELETE FROM users WHERE id = ?;
 SELECT
     h.id,
     u.username AS actor,
+    h.agent_name,
     h.field,
     h.old_value,
     h.new_value,
@@ -110,5 +113,6 @@ FROM item_history h
 JOIN items i ON i.id = h.item_id
 LEFT JOIN users u ON u.id = h.actor_id
 WHERE i.guid = sqlc.arg('guid') AND i.user_id = sqlc.arg('user_id')
+    AND (sqlc.narg('before') IS NULL OR h.id < sqlc.narg('before'))
 ORDER BY h.id DESC
 LIMIT 200;

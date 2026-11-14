@@ -21,9 +21,9 @@ vi.mock("../../api/items", async (importOriginal) => ({
 const selectedRow = () => (useUiStore.getState().panes[1] as HistoryPaneState).selectedRow;
 
 const entries: ItemHistoryEntry[] = [
-  { at: "2026-10-26T12:30:00Z", actor: "alice", field: "status", old_value: "TODO", new_value: "DONE" },
-  { at: "2026-10-26T12:00:00Z", actor: null, field: "title", old_value: "a", new_value: "b" },
-  { at: "2026-10-26T11:00:00Z", actor: "alice", field: "created", old_value: null, new_value: "first" },
+  { id: 40, at: "2026-10-26T12:30:00Z", actor: "alice", agent: null, field: "status", old_value: "TODO", new_value: "DONE" },
+  { id: 30, at: "2026-10-26T12:00:00Z", actor: null, agent: null, field: "title", old_value: "a", new_value: "b" },
+  { id: 20, at: "2026-10-26T11:00:00Z", actor: "alice", agent: "claude", field: "created", old_value: null, new_value: "first" },
 ];
 
 function press(key: string) {
@@ -60,7 +60,8 @@ describe("HistoryPane", () => {
     expect(await screen.findByText("TODO → DONE")).toBeInTheDocument();
     expect(screen.getByText("a → b")).toBeInTheDocument();
     expect(screen.getByText("first")).toBeInTheDocument();
-    expect(screen.getAllByText("alice")).toHaveLength(2);
+    expect(screen.getAllByText("alice")).toHaveLength(1);
+    expect(screen.getByText("claude (agent)")).toBeInTheDocument();
     expect(screen.getByText("removed user")).toBeInTheDocument();
     expect(getItemHistory).toHaveBeenCalledWith("item-1");
   });
@@ -77,10 +78,28 @@ describe("HistoryPane", () => {
     await screen.findByText("TODO → DONE");
 
     press("j");
-    await waitFor(() => expect(selectedRow()).toBe("0"));
+    await waitFor(() => expect(selectedRow()).toBe("40"));
     press("j");
-    await waitFor(() => expect(selectedRow()).toBe("1"));
+    await waitFor(() => expect(selectedRow()).toBe("30"));
     press("k");
-    await waitFor(() => expect(selectedRow()).toBe("0"));
+    await waitFor(() => expect(selectedRow()).toBe("40"));
+  });
+
+  it("keeps the selected entry when a newer one arrives", async () => {
+    setup();
+    await screen.findByText("TODO → DONE");
+
+    press("j");
+    press("j");
+    await waitFor(() => expect(selectedRow()).toBe("30"));
+
+    const newer: ItemHistoryEntry = { id: 50, at: "2026-10-26T13:00:00Z", actor: "alice", agent: null, field: "priority", old_value: "LOW", new_value: "HIGH" };
+    act(() => {
+      queryClient.setQueryData(["history", "item-1"], [newer, ...entries]);
+    });
+    expect(await screen.findByText("LOW → HIGH")).toBeInTheDocument();
+
+    press("j");
+    await waitFor(() => expect(selectedRow()).toBe("20"));
   });
 });

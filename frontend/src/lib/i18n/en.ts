@@ -30,6 +30,7 @@ export const en = {
   "history.loadFailed": "could not load the history",
   "history.empty": "no changes yet",
   "history.removedUser": "removed user",
+  "history.agent": "{name} (agent)",
 
   "field.title": "title",
   "field.description": "description",

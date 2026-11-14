@@ -100,12 +100,16 @@ func (s *SQLStore) UpdateItem(ctx context.Context, arg UpdateItemParams) (Item, 
 	return item, tx.Commit()
 }
 
-func (s *SQLStore) ListItemHistory(ctx context.Context, guid string) ([]ListItemHistoryRow, error) {
+func (s *SQLStore) ListItemHistory(ctx context.Context, guid string, before *int64) ([]ListItemHistoryRow, error) {
 	user, err := nullUser(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return s.Queries.ListItemHistory(ctx, ListItemHistoryParams{Guid: guid, UserID: user})
+	params := ListItemHistoryParams{Guid: guid, UserID: user}
+	if before != nil {
+		params.Before = *before
+	}
+	return s.Queries.ListItemHistory(ctx, params)
 }
 
 func (s *SQLStore) GetTags(ctx context.Context) ([]string, error) {

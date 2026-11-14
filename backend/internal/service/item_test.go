@@ -14,6 +14,8 @@ import (
 
 type MockRepository struct {
 	agentsByHash             map[string]db.Agent
+	lastUsed                 sql.NullTime
+	touches                  int
 	simulateErr              error
 	getItemByGuidErr         error
 	getItemErr               error
@@ -154,14 +156,19 @@ func (m *MockRepository) DeleteAgent(ctx context.Context, guid string) (int64, e
 	return 0, nil
 }
 
-func (m *MockRepository) TouchAgentByTokenHash(ctx context.Context, tokenHash string) (sql.NullInt64, error) {
+func (m *MockRepository) GetAgentByTokenHash(ctx context.Context, tokenHash string) (db.GetAgentByTokenHashRow, error) {
 	if m.simulateErr != nil {
-		return sql.NullInt64{}, m.simulateErr
+		return db.GetAgentByTokenHashRow{}, m.simulateErr
 	}
-	if _, ok := m.agentsByHash[tokenHash]; ok {
-		return sql.NullInt64{Int64: 1, Valid: true}, nil
+	if agent, ok := m.agentsByHash[tokenHash]; ok {
+		return db.GetAgentByTokenHashRow{ID: agent.ID, UserID: sql.NullInt64{Int64: 1, Valid: true}, Name: agent.Name, LastUsedAt: m.lastUsed}, nil
 	}
-	return sql.NullInt64{}, sql.ErrNoRows
+	return db.GetAgentByTokenHashRow{}, sql.ErrNoRows
+}
+
+func (m *MockRepository) TouchAgent(ctx context.Context, id int64) error {
+	m.touches++
+	return nil
 }
 
 func (m *MockRepository) IsInTree(ctx context.Context, rootGuids []string, guid string) (bool, error) {
@@ -792,7 +799,7 @@ func TestService_BulkUpdateItem_Parent(t *testing.T) {
 	})
 }
 
-func (m *MockRepository) ListItemHistory(ctx context.Context, guid string) ([]db.ListItemHistoryRow, error) {
+func (m *MockRepository) ListItemHistory(ctx context.Context, guid string, before *int64) ([]db.ListItemHistoryRow, error) {
 	if m.simulateErr != nil {
 		return nil, m.simulateErr
 	}
@@ -806,7 +813,7 @@ func TestGetItemHistory(t *testing.T) {
 	t.Run("Maps nullable columns to pointers", func(t *testing.T) {
 		svc := service.NewService(&MockRepository{itemsByGuid: map[string]db.Item{"abc": {Guid: "abc"}}})
 
-		got, err := svc.GetItemHistory(context.Background(), "abc")
+		got, err := svc.GetItemHistory(context.Background(), "abc", nil)
 		if err != nil {
 			t.Fatalf("Didn't expect error but got: %v", err)
 		}
@@ -827,7 +834,7 @@ func TestGetItemHistory(t *testing.T) {
 	t.Run("An unknown item is not found", func(t *testing.T) {
 		svc := service.NewService(&MockRepository{})
 
-		if _, err := svc.GetItemHistory(context.Background(), "nope"); !errors.Is(err, sql.ErrNoRows) {
+		if _, err := svc.GetItemHistory(context.Background(), "nope", nil); !errors.Is(err, sql.ErrNoRows) {
 			t.Errorf("expected ErrNoRows, got %v", err)
 		}
 	})
@@ -835,7 +842,7 @@ func TestGetItemHistory(t *testing.T) {
 	t.Run("Repository errors are returned", func(t *testing.T) {
 		svc := service.NewService(&MockRepository{simulateErr: errors.New("boom")})
 
-		if _, err := svc.GetItemHistory(context.Background(), "abc"); err == nil {
+		if _, err := svc.GetItemHistory(context.Background(), "abc", nil); err == nil {
 			t.Error("Expected an error")
 		}
 	})

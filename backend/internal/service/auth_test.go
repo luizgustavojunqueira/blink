@@ -249,8 +249,8 @@ func TestAuth_UsersCannotSeeEachOthersItems(t *testing.T) {
 		t.Fatalf("Didn't expect error but got: %v", err)
 	}
 	owner, ok, err := svc.VerifyAgentToken(ctx, agent.Token)
-	if err != nil || !ok || owner != aliceID {
-		t.Errorf("expected the token to resolve to alice, got %d %v (%v)", owner, ok, err)
+	if err != nil || !ok || owner.UserID != aliceID {
+		t.Errorf("expected the token to resolve to alice, got %d %v (%v)", owner.UserID, ok, err)
 	}
 	if err := svc.DeleteAgent(bobCtx, agent.GUID); !errors.Is(err, service.ErrAgentNotFound) {
 		t.Errorf("expected bob to be unable to revoke alice's agent, got %v", err)

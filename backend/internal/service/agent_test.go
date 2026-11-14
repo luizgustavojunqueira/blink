@@ -2,9 +2,11 @@ package service_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/luizgustavojunqueira/blink/internal/models"
 	"github.com/luizgustavojunqueira/blink/internal/service"
@@ -102,6 +104,41 @@ func TestService_VerifyAgentToken(t *testing.T) {
 			t.Error("expected the revoked token to be rejected")
 		}
 	})
+}
+
+func TestService_VerifyAgentToken_ThrottlesTheTouch(t *testing.T) {
+	ctx := context.Background()
+	repo := &MockRepository{}
+	svc := service.NewService(repo)
+
+	created, err := svc.CreateAgent(ctx, models.CreateAgentRequest{Name: "claude"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	agent, ok, err := svc.VerifyAgentToken(ctx, created.Token)
+	if err != nil || !ok || agent.Name != "claude" || agent.UserID != 1 {
+		t.Fatalf("unexpected %+v %v %v", agent, ok, err)
+	}
+	if repo.touches != 1 {
+		t.Fatalf("expected a never-used agent to be touched, got %d", repo.touches)
+	}
+
+	repo.lastUsed = sql.NullTime{Time: time.Now(), Valid: true}
+	if _, _, err := svc.VerifyAgentToken(ctx, created.Token); err != nil {
+		t.Fatal(err)
+	}
+	if repo.touches != 1 {
+		t.Errorf("expected a recently used agent not to be touched again, got %d", repo.touches)
+	}
+
+	repo.lastUsed = sql.NullTime{Time: time.Now().Add(-2 * time.Minute), Valid: true}
+	if _, _, err := svc.VerifyAgentToken(ctx, created.Token); err != nil {
+		t.Fatal(err)
+	}
+	if repo.touches != 2 {
+		t.Errorf("expected a stale agent to be touched, got %d", repo.touches)
+	}
 }
 
 func TestService_DeleteAgent_Unknown(t *testing.T) {

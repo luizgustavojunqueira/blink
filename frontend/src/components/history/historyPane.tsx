@@ -34,14 +34,13 @@ const change = (e: ItemHistoryEntry) => {
 
 interface IHistoryRow {
   paneId: string;
-  index: number;
   entry: ItemHistoryEntry;
 }
 
-const HistoryRow = memo(function HistoryRow({ paneId, index, entry }: IHistoryRow) {
+const HistoryRow = memo(function HistoryRow({ paneId, entry }: IHistoryRow) {
   const ref = useRef<HTMLLIElement>(null);
   const selectRowAction = useUiStore((s) => s.selectRow);
-  const rowId = String(index);
+  const rowId = String(entry.id);
   const select = useCallback<PaneSelector<boolean>>(
     (pane) => pane?.type === "history" && pane.selectedRow === rowId,
     [rowId],
@@ -61,12 +60,17 @@ const HistoryRow = memo(function HistoryRow({ paneId, index, entry }: IHistoryRo
       className={`flex min-w-0 items-baseline gap-3 px-4 py-0.5 pointer-coarse:flex-wrap pointer-coarse:gap-y-0 pointer-coarse:py-2 ${isSelected ? "bg-bg-lighter" : "hover:bg-bg-soft"}`}
     >
       <span className="w-32 shrink-0 text-xs text-fg-muted">{formatTime(entry.at)}</span>
-      <span className="w-24 shrink-0 truncate text-xs text-fg-dim">{entry.actor ?? t("history.removedUser")}</span>
+      <span className="w-24 shrink-0 truncate text-xs text-fg-dim">{who(entry)}</span>
       <span className="w-24 shrink-0 text-accent">{t(`field.${entry.field}` as TextKey)}</span>
       <span className="flex-1 truncate text-fg pointer-coarse:basis-full pointer-coarse:whitespace-normal">{change(entry)}</span>
     </li>
   );
 });
+
+const who = (entry: ItemHistoryEntry) => {
+  if (entry.agent) return t("history.agent", { name: entry.agent });
+  return entry.actor ?? t("history.removedUser");
+};
 
 export default function HistoryPane({ paneId }: IHistoryPane) {
   const isActive = usePaneValue(paneId, paneIsActive);
@@ -85,8 +89,8 @@ export default function HistoryPane({ paneId }: IHistoryPane) {
       {data && data.length === 0 && <span className="px-4 pt-4 text-fg-muted">{t("history.empty")}</span>}
       {data && data.length > 0 && (
         <ul className="flex-1 overflow-y-auto">
-          {data.map((entry, i) => (
-            <HistoryRow key={i} paneId={paneId} index={i} entry={entry} />
+          {data.map((entry) => (
+            <HistoryRow key={entry.id} paneId={paneId} entry={entry} />
           ))}
         </ul>
       )}

@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+
+	"github.com/luizgustavojunqueira/blink/internal/userctx"
 )
 
 const historyChunk = 500
@@ -120,17 +122,22 @@ func marker(field string, ids []int64) []historyEntry {
 }
 
 func insertHistory(ctx context.Context, q execer, actorID int64, entries []historyEntry) error {
+	var agentID, agentName any
+	if agent, ok := userctx.AgentOf(ctx); ok {
+		agentID, agentName = agent.ID, agent.Name
+	}
+
 	for start := 0; start < len(entries); start += historyChunk {
 		end := min(start+historyChunk, len(entries))
 		chunk := entries[start:end]
 
-		args := make([]any, 0, len(chunk)*5)
+		args := make([]any, 0, len(chunk)*7)
 		for _, e := range chunk {
-			args = append(args, e.itemID, actorID, e.field, e.oldValue, e.newValue)
+			args = append(args, e.itemID, actorID, agentID, agentName, e.field, e.oldValue, e.newValue)
 		}
 
-		query := "INSERT INTO item_history (item_id, actor_id, field, old_value, new_value) VALUES " +
-			strings.TrimSuffix(strings.Repeat("(?,?,?,?,?),", len(chunk)), ",")
+		query := "INSERT INTO item_history (item_id, actor_id, agent_id, agent_name, field, old_value, new_value) VALUES " +
+			strings.TrimSuffix(strings.Repeat("(?,?,?,?,?,?,?),", len(chunk)), ",")
 
 		if _, err := q.ExecContext(ctx, query, args...); err != nil {
 			return err

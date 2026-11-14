@@ -1,3 +1,4 @@
+import type { TextKey } from "../../i18n";
 import { queryClient } from "../../queryClient";
 import type { ItemHistoryEntry } from "../../../types/backend";
 import type { AppContext } from "../../types";
@@ -19,7 +20,7 @@ function moveRow(app: AppContext, pane: Pane, to: (index: number, last: number) 
 const nav = (
   id: string,
   keys: string[],
-  description: string,
+  description: TextKey,
   to: (index: number, last: number) => number,
 ): KeyBinding => ({
   id,
@@ -33,10 +34,10 @@ const nav = (
 });
 
 export const historyPaneBindings: KeyBinding[] = [
-  nav("history:down", ["j", "arrowdown"], "Next entry", (i) => (i === -1 ? 0 : i + 1)),
-  nav("history:up", ["k", "arrowup"], "Previous entry", (i, last) => (i === -1 ? last : i - 1)),
-  nav("history:pagedown", ["ctrl+d", "ctrl+arrowdown"], "Move 5 down", (i) => i + 5),
-  nav("history:pageup", ["ctrl+u", "ctrl+arrowup"], "Move 5 up", (i, last) => (i === -1 ? last : i - 5)),
-  nav("history:top", ["g g"], "Move to top", () => 0),
-  nav("history:bottom", ["G"], "Move to bottom", (_, last) => last),
+  nav("history:down", ["j", "arrowdown"], "keymap.nextEntry", (i) => (i === -1 ? 0 : i + 1)),
+  nav("history:up", ["k", "arrowup"], "keymap.previousEntry", (i, last) => (i === -1 ? last : i - 1)),
+  nav("history:pagedown", ["ctrl+d", "ctrl+arrowdown"], "keymap.pageDown", (i) => i + 5),
+  nav("history:pageup", ["ctrl+u", "ctrl+arrowup"], "keymap.pageUp", (i, last) => (i === -1 ? last : i - 5)),
+  nav("history:top", ["g g"], "keymap.top", () => 0),
+  nav("history:bottom", ["G"], "keymap.bottom", (_, last) => last),
 ];

@@ -1,4 +1,4 @@
-import { priorityMapper, statusMapper } from "../../../utils/status";
+import type { TextKey } from "../../i18n";
 import {
   ROW_CHOICES,
   beginRowEdit,
@@ -12,18 +12,13 @@ import type { KeyBinding, KeyQueryContext } from "../types";
 
 const onChoice = ({ ui }: KeyQueryContext) => !!ui.rowEdit && isChoiceField(ui.rowEdit.field);
 
-const LABELS: Record<ChoiceField, Record<string, string>> = {
-  status: statusMapper,
-  priority: priorityMapper,
-};
-
 const pickBindings = (field: ChoiceField): KeyBinding[] =>
   ROW_CHOICES[field].map((option, index) => ({
     id: `rowEdit:${field}:${option}`,
     keys: [String(index + 1)],
     modes: ["edit"],
     scope: "list",
-    description: LABELS[field][option],
+    description: `keymap.${field}.${option}` as TextKey,
     hint: { group: "item" },
     fixed: true,
     when: ({ ui }) => ui.rowEdit?.field === field,
@@ -36,7 +31,7 @@ export const rowEditBindings: KeyBinding[] = [
     keys: ["e"],
     modes: ["normal"],
     scope: "list",
-    description: "Edit in place",
+    description: "keymap.editInPlace",
     hint: { group: "item" },
     when: ({ pane }) => pane.type === "list" && pane.selectedGuid !== null,
     run: ({ app, pane }) => {
@@ -49,7 +44,7 @@ export const rowEditBindings: KeyBinding[] = [
     keys: ["enter"],
     modes: ["edit"],
     scope: "list",
-    description: "Save row",
+    description: "keymap.saveRow",
     hint: { group: "item" },
     fixed: true,
     run: ({ app }) => saveRowEdit(app),
@@ -59,7 +54,7 @@ export const rowEditBindings: KeyBinding[] = [
     keys: ["tab"],
     modes: ["edit"],
     scope: "list",
-    description: "Next field",
+    description: "keymap.nextField",
     hint: { group: "nav" },
     fixed: true,
     run: ({ app }) => app.ui.moveRowField(1),
@@ -69,7 +64,7 @@ export const rowEditBindings: KeyBinding[] = [
     keys: ["shift+tab"],
     modes: ["edit"],
     scope: "list",
-    description: "Previous field",
+    description: "keymap.previousField",
     hint: { group: "nav" },
     fixed: true,
     run: ({ app }) => app.ui.moveRowField(-1),
@@ -79,7 +74,7 @@ export const rowEditBindings: KeyBinding[] = [
     keys: ["l", "arrowright"],
     modes: ["edit"],
     scope: "list",
-    description: "Next value",
+    description: "keymap.nextValue",
     hint: { group: "item" },
     fixed: true,
     when: onChoice,
@@ -90,7 +85,7 @@ export const rowEditBindings: KeyBinding[] = [
     keys: ["h", "arrowleft"],
     modes: ["edit"],
     scope: "list",
-    description: "Previous value",
+    description: "keymap.previousValue",
     hint: { group: "item" },
     fixed: true,
     when: onChoice,

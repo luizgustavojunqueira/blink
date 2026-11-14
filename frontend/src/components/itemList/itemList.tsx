@@ -87,7 +87,7 @@ export function ItemList({ paneId }: IItemList) {
       <div className="@container flex-1 overflow-y-auto pointer-coarse:overflow-x-hidden">
         {isFetching && !isPlaceholderData && <Loading />}
 
-        {isError && <div className="px-4 py-2 text-urgent text-sm">{t("could not load items")}</div>}
+        {isError && <div className="px-4 py-2 text-urgent text-sm">{t("list.loadFailed")}</div>}
 
         <div ref={listRef} className="group/list" data-marking={marking || undefined} {...longPress}>
           {chunks}
@@ -97,7 +97,7 @@ export function ItemList({ paneId }: IItemList) {
         <GroupPrefetcher paneId={paneId} />
 
         {!isFetching && items.length === 0 && (
-          <div className="px-4 py-6 text-fg-muted text-sm">{t("no items")}</div>
+          <div className="px-4 py-6 text-fg-muted text-sm">{t("list.empty")}</div>
         )}
       </div>
     </div>

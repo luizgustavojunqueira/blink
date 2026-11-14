@@ -13,8 +13,8 @@ export default function BreadcrumbItem({ type, guid, isLast }: IBreadcrumbItem) 
 
   const isItem = type === "list" || type === "detail";
   const label = isItem
-    ? (item?.title ?? (type === "list" && !guid ? t("Home") : "..."))
-    : t(type);
+    ? (item?.title ?? (type === "list" && !guid ? t("list.home") : "..."))
+    : t(`pane.${type}`);
 
   return (
     <span title={label} className={`truncate max-w-40 ${isItem ? "" : "capitalize"} ${isLast ? "text-fg font-medium" : ""}`}>

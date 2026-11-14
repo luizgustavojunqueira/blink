@@ -26,11 +26,11 @@ function DetailDueFieldComponent({ paneId, itemGuid, value }: IDetailDueField) {
   const parsed = typed === "" ? "" : parseDue(typed);
   const note =
     parsed === null
-      ? { text: t("unrecognized date: try today, fri, +3, 26/11, 31/12/26 or none"), className: "text-danger" }
-      : { text: parsed === "" ? (editing ? t("no due date") : "") : describeDue(parsed), className: "text-fg-muted" };
+      ? { text: t("due.unrecognized"), className: "text-danger" }
+      : { text: parsed === "" ? (editing ? t("due.none") : "") : describeDue(parsed), className: "text-fg-muted" };
 
   return (
-    <DetailFieldRow paneId={paneId} itemGuid={itemGuid} field="due_date" label={t("due")} dirty={draft !== value}>
+    <DetailFieldRow paneId={paneId} itemGuid={itemGuid} field="due_date" dirty={draft !== value}>
       <div className="flex w-full flex-col gap-1">
         <TextField
           singleLine
@@ -40,7 +40,7 @@ function DetailDueFieldComponent({ paneId, itemGuid, value }: IDetailDueField) {
           onRequestEdit={requestEdit}
           onKeyDown={onKeyDown}
           onBlur={commit}
-          placeholder={t("today, fri, +3, 26/11")}
+          placeholder={t("due.placeholder")}
         />
         {note.text && <span className={`text-xs ${note.className}`}>{note.text}</span>}
       </div>

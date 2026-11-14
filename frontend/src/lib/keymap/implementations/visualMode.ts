@@ -6,7 +6,7 @@ export const visualMode: KeyBinding[] = [
     keys: ["v"],
     modes: ["normal", "visual"],
     scope: "list",
-    description: "Toggle visual mode",
+    description: "keymap.visual",
     when: ({ pane }) => pane.type === "list" && pane.selectedGuid !== null,
     run: ({ app, pane }) => {
       if (pane.type === "list" && pane.selectedGuid !== null) {

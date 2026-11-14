@@ -6,7 +6,7 @@ export const prefixKeyBindings: KeyBinding[] = [
     keys: ["i"],
     modes: ["normal"],
     scope: "list",
-    description: "Enter insert mode",
+    description: "keymap.insert",
     when: () => true,
     run: ({ app }) => app.ui.enterInsert(),
   },
@@ -15,7 +15,7 @@ export const prefixKeyBindings: KeyBinding[] = [
     keys: ["/"],
     modes: ["normal"],
     scope: "list",
-    description: "Clear the prompt and start filtering",
+    description: "keymap.filter",
     when: () => true,
     run: ({ app }) => {
       app.ui.setPrompt("");
@@ -27,7 +27,7 @@ export const prefixKeyBindings: KeyBinding[] = [
     keys: ["#", "!", "@", ":", "^"],
     modes: ["normal"],
     scope: "list",
-    description: "Enter insert mode with mod",
+    description: "keymap.insertPrefix",
     fixed: true,
     when: () => true,
     run: ({ app }, key) => app.ui.enterInsert(key),

@@ -44,13 +44,13 @@ export function leavePane(app: AppContext, pane: ListPane, guids: string[]) {
 
 export async function removeSelection(app: AppContext, pane: ListPane): Promise<string | undefined> {
   const guids = targetGuids(pane);
-  if (guids.length === 0) return t("Select or mark an item");
+  if (guids.length === 0) return t("error.noItem");
 
   leavePane(app, pane, guids);
 
   try {
     await app.items.remove(guids);
   } catch (err) {
-    return err instanceof Error ? err.message : t("Delete failed");
+    return err instanceof Error ? err.message : t("error.deleteFailed");
   }
 }

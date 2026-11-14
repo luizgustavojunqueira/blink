@@ -19,7 +19,7 @@ const activeList = () => {
 export const moveCommand: CommandDefinition<MoveOptions> = {
   id: "move",
   displayName: "move",
-  description: "Move marked items, or the current one, into a group",
+  description: "command.move",
   argCount: 1,
   when: ({ pane }) =>
     pane.type === "list" && (pane.markedGuids.size > 0 || pane.selectedGuid !== null),
@@ -35,7 +35,7 @@ export const moveCommand: CommandDefinition<MoveOptions> = {
       .map((target) =>
         toPromptOption("COMMAND_ARG", {
           name: target.path,
-          description: t("Move into {path}", { path: target.path }),
+          description: t("command.moveOption", { path: target.path }),
           value: target.path,
         }),
       );
@@ -45,8 +45,8 @@ export const moveCommand: CommandDefinition<MoveOptions> = {
     if (!pane) return;
 
     const guids = targetGuids(pane);
-    if (guids.length === 0) return { message: t("Select or mark an item") };
-    if (rawArgs.trim() === "") return { message: t("Type the group to move into") };
+    if (guids.length === 0) return { message: t("error.noItem") };
+    if (rawArgs.trim() === "") return { message: t("error.groupRequired") };
 
     const groups = await queryClient.fetchQuery(groupsQuery());
     const target = resolveGroup(groups, guids, rawArgs);
@@ -55,7 +55,7 @@ export const moveCommand: CommandDefinition<MoveOptions> = {
     try {
       await app.items.bulkSetFields(guids, { parent_guid: target.guid });
     } catch (err) {
-      return { message: err instanceof Error ? err.message : t("Move failed") };
+      return { message: err instanceof Error ? err.message : t("error.moveFailed") };
     }
 
     leavePane(app, pane, guids);

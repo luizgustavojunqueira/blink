@@ -5,7 +5,7 @@ export const escapeBind: KeyBinding = {
   keys: ["escape"],
   modes: ["normal", "insert", "visual", "edit"],
   scope: "global",
-  description: "Escape",
+  description: "keymap.escape",
   fixed: true,
   run: (ctx) => {
     ctx.app.ui.escape();

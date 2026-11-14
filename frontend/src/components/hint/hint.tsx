@@ -9,7 +9,7 @@ import KeySequenceIndicator from "./keySequenceIndicator";
 import { t } from "../../lib/i18n";
 
 const NO_HINTS: AvailableBinding[] = [];
-const GROUP_ORDER = ["nav", "item", "pane", "prompt", "misc"];
+const GROUP_ORDER = ["nav", "item", "pane", "prompt", "misc"] as const;
 
 const selectHints = (s: UiState, _keymap: Keymap): AvailableBinding[] => {
   if (!s.showHint) return NO_HINTS;
@@ -80,7 +80,7 @@ function HintComponent() {
         <KeySequenceIndicator />
         {GROUP_ORDER.filter((g) => hintsGrouped[g]).map((g) => (
           <Fragment key={g}>
-            <span className="my-1 text-fg-dim border-b border-accent/10">{t(g)}</span>
+            <span className="my-1 text-fg-dim border-b border-accent/10">{t(`hint.${g}`)}</span>
 
             {hintsGrouped[g].map((h) => (
               <span key={h.binding.id} className="flex flex-row justify-between gap-5 text-sm">

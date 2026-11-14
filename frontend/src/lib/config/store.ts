@@ -172,27 +172,27 @@ export const useConfigStore = create<ConfigStore>((set, get) => ({
 
   setTheme: (name) => {
     if (!themeNames(get().themes).includes(name))
-      return t('unknown theme "{name}"', { name });
+      return t("config.unknownTheme", { name });
     if (get().theme !== name) set({ theme: name });
     return null;
   },
 
   setAnimations: (value) => {
-    if (!isAnimationSetting(value)) return t("use auto, on or off");
+    if (!isAnimationSetting(value)) return t("config.invalidAnimation");
     if (get().animations !== value) set({ animations: value });
     return null;
   },
 
   setLanguage: (value) => {
-    if (!isLanguageSetting(value)) return t("use {options}", { options: LANGUAGE_SETTINGS.join(", ") });
+    if (!isLanguageSetting(value)) return t("config.invalidLanguage", { options: LANGUAGE_SETTINGS.join(", ") });
     if (get().language !== value) set({ language: value });
     return null;
   },
 
   setKeys: (bindingId, input) => {
     const binding = keyBindings.find((b) => b.id === bindingId);
-    if (!binding) return t("unknown binding");
-    if (binding.fixed) return t("this binding can't be changed");
+    if (!binding) return t("config.unknownBinding");
+    if (binding.fixed) return t("config.fixedBinding");
 
     const parsed = parseKeys(input);
     if ("error" in parsed) return parsed.error;
@@ -205,11 +205,11 @@ export const useConfigStore = create<ConfigStore>((set, get) => ({
     const conflict = findConflict(bindingId, parsed.keys, keymap);
     if (conflict) {
       return conflict.binding === binding
-        ? t('"{key}" would hide the longer sequence that starts with it', { key: conflict.key })
-        : t('"{key}" is already used by "{binding}" ({scope})', {
+        ? t("config.hidesSequence", { key: conflict.key })
+        : t("config.keyInUse", {
             key: conflict.key,
             binding: t(conflict.binding.description),
-            scope: t(conflict.binding.scope),
+            scope: t(`pane.${conflict.binding.scope}`),
           });
     }
 
@@ -240,13 +240,13 @@ export const useConfigStore = create<ConfigStore>((set, get) => ({
 
   renameTheme: (from, input) => {
     const { themes, theme } = get();
-    if (!themes[from]) return t("only custom themes can be renamed");
+    if (!themes[from]) return t("config.renameBuiltin");
 
     const name = normalizeName(input);
     if (name === from) return null;
     if (!isThemeName(name))
-      return t("use a-z, 0-9 and single dashes, up to {count} chars", { count: NAME_MAX });
-    if (themeNames(themes).includes(name)) return t('"{name}" already exists', { name });
+      return t("config.invalidName", { count: NAME_MAX });
+    if (themeNames(themes).includes(name)) return t("config.nameTaken", { name });
 
     const next: Record<string, ThemeColors> = {};
     for (const [key, value] of Object.entries(themes))
@@ -267,12 +267,12 @@ export const useConfigStore = create<ConfigStore>((set, get) => ({
   setThemeColor: (name, token, input) => {
     const { themes } = get();
     const colors = themes[name];
-    if (!colors) return t("only custom themes can be edited");
-    if (!THEME_TOKENS.includes(token)) return t("unknown color");
+    if (!colors) return t("config.editBuiltin");
+    if (!THEME_TOKENS.includes(token)) return t("config.unknownColor");
 
     const raw = input.trim().toLowerCase();
     const value = raw.startsWith("#") ? raw : `#${raw}`;
-    if (!isColor(value)) return t("use a hex color like #282828");
+    if (!isColor(value)) return t("config.invalidColor");
     if (colors[token] === value) return null;
 
     set({ themes: { ...themes, [name]: { ...colors, [token]: value } } });

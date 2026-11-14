@@ -1,7 +1,6 @@
 import { useRef } from "react";
 import { useResizeAnimation } from "../../hooks/useResizeAnimation";
 import type { PromptHelper } from "../../hooks/promptHelper/usePromptHelper";
-import { t } from "../../lib/i18n";
 
 interface IHelper extends PromptHelper {
   above?: boolean;
@@ -33,7 +32,7 @@ export default function Helper({
           onClick={() => onSelect(idx)}
         >
           <span className="pointer-coarse:shrink-0">{opt.name}</span>
-          <span className="text-fg-muted pointer-coarse:min-w-0 pointer-coarse:truncate pointer-coarse:text-xs">{t(opt.description)}</span>
+          <span className="text-fg-muted pointer-coarse:min-w-0 pointer-coarse:truncate pointer-coarse:text-xs">{opt.description}</span>
         </div>
       ))}
     </div>

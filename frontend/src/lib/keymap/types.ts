@@ -1,6 +1,7 @@
 import type { UiState } from "../../stores/ui";
 import type { ItemType } from "../../types/backend";
 import type { Pane, PaneType } from "../pane/types";
+import type { TextKey } from "../i18n";
 import type { AppContext } from "../types";
 
 export type Mode = "insert" | "normal" | "visual" | "edit";
@@ -22,7 +23,7 @@ export type KeyBinding = {
   keys: string[];
   modes: Mode[];
   scope: PaneType | "global";
-  description: string;
+  description: TextKey;
   hint?: { group: "nav" | "item" | "pane" | "prompt"; primary?: boolean };
   fixed?: boolean;
   when?: (ctx: KeyQueryContext) => boolean;

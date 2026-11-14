@@ -24,22 +24,22 @@ export function singleDue(
   values: string[],
   invalid: string[],
 ): { ok: true; value: string | undefined } | { ok: false; error: string } {
-  if (invalid.length > 0) return { ok: false, error: t('Invalid due date "{value}"', { value: invalid[0] }) };
-  if (values.length > 1) return { ok: false, error: t("An item can only have one due date") };
+  if (invalid.length > 0) return { ok: false, error: t("error.invalidDue", { value: invalid[0] }) };
+  if (values.length > 1) return { ok: false, error: t("error.oneDue") };
   return { ok: true, value: values[0] };
 }
 
 export const dueModifier: CommandDefinition = {
   id: DUE_MODIFIER,
   displayName: DUE_MODIFIER,
-  description: "Due date (today, fri, +3, 26/11, 31/12/26)",
+  description: "modifier.due",
   getOptions: (rawArgs) => {
     const typed = rawArgs.trim().toLowerCase();
     const keywords = dueKeywords().filter((k) => k.startsWith(typed));
     const options = keywords.map((keyword) =>
       toPromptOption("DUE", {
         name: keyword,
-        description: parseDue(keyword) === "" ? t("No due date") : describeDue(parseDue(keyword) ?? ""),
+        description: parseDue(keyword) === "" ? t("due.optionNone") : describeDue(parseDue(keyword) ?? ""),
         value: keyword,
       }),
     );
@@ -47,7 +47,7 @@ export const dueModifier: CommandDefinition = {
 
     const date = parseDue(typed);
     return date
-      ? [toPromptOption("DUE", { name: typed, description: date ? describeDue(date) : t("No due date"), value: typed })]
+      ? [toPromptOption("DUE", { name: typed, description: date ? describeDue(date) : t("due.optionNone"), value: typed })]
       : [];
   },
   extract: extractDue,

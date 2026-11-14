@@ -23,7 +23,7 @@ function stubTagOptions(names: string[]) {
   vi.mocked(getModifier).mockReturnValue({
     id: "#",
     displayName: "#",
-    description: "Filter by tag",
+    description: "modifier.filterTag",
     getOptions: (rawArgs: string) =>
       names
         .filter((n) => n.startsWith(rawArgs.toLowerCase()))

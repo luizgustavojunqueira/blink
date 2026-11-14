@@ -10,9 +10,9 @@ export async function execute(
   app: AppContext,
 ): Promise<ExecuteResult | void> {
   const def = getCommand(command.id);
-  if (!def) return { message: t("Unknown command: {name}", { name: command.id }) };
+  if (!def) return { message: t("error.unknownCommand", { name: command.id }) };
   if (!isCommandAvailable(def, useUiStore.getState())) {
-    return { message: t(":{name} isn't available here", { name: def.id }) };
+    return { message: t("error.commandUnavailable", { name: def.id }) };
   }
   if (!def.execute) return;
 

@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from "react";
+import { en, type TextKey } from "./en";
 import { pt } from "./pt";
+
+export type { TextKey } from "./en";
 
 export const LOCALES = ["en", "pt"] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -12,7 +15,7 @@ export const isLanguageSetting = (v: unknown): v is LanguageSetting =>
 
 export type Params = Record<string, string | number>;
 
-const DICTIONARIES: Record<Locale, Record<string, string> | null> = { en: null, pt };
+const DICTIONARIES: Record<Locale, Partial<Record<string, string>>> = { en, pt };
 const HTML_LANG: Record<Locale, string> = { en: "en", pt: "pt-BR" };
 
 let current: Locale = "en";
@@ -21,9 +24,11 @@ const listeners = new Set<() => void>();
 const fill = (template: string, params?: Params) =>
   params ? template.replace(/\{(\w+)\}/g, (match, key: string) => (key in params ? String(params[key]) : match)) : template;
 
-export function t(text: string, params?: Params): string {
-  return fill(DICTIONARIES[current]?.[text] ?? text, params);
+export function t(key: TextKey, params?: Params): string {
+  return fill(DICTIONARIES[current][key] ?? key, params);
 }
+
+export const translateApiError = (code: string, message: string) => DICTIONARIES[current][`api.${code}`] ?? message;
 
 export const getLocale = () => current;
 

@@ -1,3 +1,4 @@
+import type { TextKey } from "../../i18n";
 import { copyText } from "../../clipboard";
 import { isBuiltinTheme } from "../../theme";
 import { parseRowId, themeRowId, type RowRef } from "../../config/rowId";
@@ -42,7 +43,7 @@ function moveRow(
 const nav = (
   id: string,
   keys: string[],
-  description: string,
+  description: TextKey,
   to: (index: number, last: number) => number,
 ): KeyBinding => ({
   id,
@@ -56,29 +57,29 @@ const nav = (
 });
 
 export const configPaneBindings: KeyBinding[] = [
-  nav("config:down", ["j", "arrowdown"], "Next row", (i) =>
+  nav("config:down", ["j", "arrowdown"], "keymap.nextRow", (i) =>
     i === -1 ? 0 : i + 1,
   ),
-  nav("config:up", ["k", "arrowup"], "Previous row", (i, last) =>
+  nav("config:up", ["k", "arrowup"], "keymap.previousRow", (i, last) =>
     i === -1 ? last : i - 1,
   ),
   nav(
     "config:pagedown",
     ["ctrl+d", "ctrl+arrowdown"],
-    "Move 5 down",
+    "keymap.pageDown",
     (i) => i + 5,
   ),
-  nav("config:pageup", ["ctrl+u", "ctrl+arrowup"], "Move 5 up", (i, last) =>
+  nav("config:pageup", ["ctrl+u", "ctrl+arrowup"], "keymap.pageUp", (i, last) =>
     i === -1 ? last : i - 5,
   ),
-  nav("config:top", ["g g"], "Move to top", () => 0),
-  nav("config:bottom", ["G"], "Move to bottom", (_, last) => last),
+  nav("config:top", ["g g"], "keymap.top", () => 0),
+  nav("config:bottom", ["G"], "keymap.bottom", (_, last) => last),
   {
     id: "config:apply",
     keys: ["enter", "space"],
     modes: ["normal"],
     scope: "settings",
-    description: "Use theme",
+    description: "keymap.useTheme",
     hint: { group: "item" },
     fixed: true,
     when: onRow((row) => row.kind === "theme"),
@@ -92,7 +93,7 @@ export const configPaneBindings: KeyBinding[] = [
     keys: ["enter", "space"],
     modes: ["normal"],
     scope: "settings",
-    description: "Switch animations",
+    description: "keymap.animations",
     hint: { group: "item" },
     fixed: true,
     when: onRow((row) => row.kind === "animations"),
@@ -107,7 +108,7 @@ export const configPaneBindings: KeyBinding[] = [
     keys: ["enter", "space"],
     modes: ["normal"],
     scope: "settings",
-    description: "Switch language",
+    description: "keymap.language",
     hint: { group: "item" },
     fixed: true,
     when: onRow((row) => row.kind === "language"),
@@ -122,7 +123,7 @@ export const configPaneBindings: KeyBinding[] = [
     keys: ["i", "enter"],
     modes: ["normal"],
     scope: "settings",
-    description: "Edit",
+    description: "keymap.edit",
     hint: { group: "item" },
     fixed: true,
     when: onRow((row) => row.kind === "key" || row.kind === "color" || row.kind === "agentNew"),
@@ -133,7 +134,7 @@ export const configPaneBindings: KeyBinding[] = [
     keys: ["i"],
     modes: ["normal"],
     scope: "settings",
-    description: "Rename theme",
+    description: "keymap.renameTheme",
     hint: { group: "item" },
     fixed: true,
     when: onRow(isCustomTheme),
@@ -144,7 +145,7 @@ export const configPaneBindings: KeyBinding[] = [
     keys: ["y"],
     modes: ["normal"],
     scope: "settings",
-    description: "Copy theme to edit",
+    description: "keymap.copyTheme",
     hint: { group: "item" },
     fixed: true,
     when: onRow((row) => row.kind === "theme"),
@@ -160,7 +161,7 @@ export const configPaneBindings: KeyBinding[] = [
     keys: ["d d"],
     modes: ["normal"],
     scope: "settings",
-    description: "Delete theme",
+    description: "keymap.deleteTheme",
     hint: { group: "item" },
     fixed: true,
     when: onRow(isCustomTheme),
@@ -176,7 +177,7 @@ export const configPaneBindings: KeyBinding[] = [
     keys: ["d d"],
     modes: ["normal"],
     scope: "settings",
-    description: "Revoke agent",
+    description: "keymap.revokeAgent",
     hint: { group: "item" },
     fixed: true,
     when: onRow((row) => row.kind === "agent"),
@@ -192,7 +193,7 @@ export const configPaneBindings: KeyBinding[] = [
     keys: ["y"],
     modes: ["normal"],
     scope: "settings",
-    description: "Copy agent token",
+    description: "keymap.copyToken",
     hint: { group: "item" },
     fixed: true,
     when: ({ pane }) => {
@@ -212,7 +213,7 @@ export const configPaneBindings: KeyBinding[] = [
     keys: ["r"],
     modes: ["normal"],
     scope: "settings",
-    description: "Reset to default",
+    description: "keymap.reset",
     hint: { group: "item" },
     fixed: true,
     when: onRow((row) => row.kind === "key"),

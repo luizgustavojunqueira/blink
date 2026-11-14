@@ -1,4 +1,5 @@
 import { useCallback, useState, type KeyboardEvent } from "react";
+import { t } from "../../lib/i18n";
 import {
   COMMAND_PREFIX,
   getAllCommands,
@@ -59,7 +60,7 @@ export function usePromptHelper(
             .map((cmd) =>
               toPromptOption("COMMAND", {
                 name: cmd.displayName,
-                description: cmd.description,
+                description: t(cmd.description),
                 value: cmd.id + " ",
               }),
             ),

@@ -12,7 +12,7 @@ const allThemes = () => themeNames(useConfigStore.getState().themes);
 export const themeCommand: CommandDefinition = {
   id: "theme",
   displayName: "theme",
-  description: "Switch color theme",
+  description: "command.theme",
   argCount: 1,
   getOptions: (rawArgs) => {
     const filter = currentArgToken(rawArgs).current.toLowerCase();
@@ -22,7 +22,7 @@ export const themeCommand: CommandDefinition = {
       .map((name) =>
         toPromptOption("COMMAND_ARG", {
           name,
-          description: t("Set theme to {name}", { name }),
+          description: t("command.themeOption", { name }),
           value: name,
         }),
       );
@@ -31,7 +31,7 @@ export const themeCommand: CommandDefinition = {
     const theme = rawArgs.trim().toLowerCase();
     const themes = allThemes();
     if (!themes.includes(theme)) {
-      return { message: t('Invalid theme "{name}". Try: {themes}', { name: theme, themes: themes.join(", ") }) };
+      return { message: t("error.invalidTheme", { name: theme, themes: themes.join(", ") }) };
     }
 
     app.setTheme(theme);

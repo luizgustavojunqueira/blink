@@ -6,7 +6,7 @@ import { t } from "../../i18n";
 export const archiveCommand: CommandDefinition = {
   id: "archive",
   displayName: "archive",
-  description: "Archive done items among the marked, or the whole list",
+  description: "command.archive",
   when: ({ pane }) => pane.type === "list",
   execute: async ({ app }) => {
     const state = useUiStore.getState();
@@ -15,12 +15,12 @@ export const archiveCommand: CommandDefinition = {
 
     const scope = pane.markedGuids.size > 0 ? [...pane.markedGuids] : pane.renderedGuids;
     const done = scope.filter((guid) => app.items.findItem(guid)?.status === Done);
-    if (done.length === 0) return { message: t("No done items to archive") };
+    if (done.length === 0) return { message: t("error.nothingToArchive") };
 
     try {
       await app.items.bulkSetFields(done, { status: Archived });
     } catch (err) {
-      return { message: err instanceof Error ? err.message : t("Archive failed") };
+      return { message: err instanceof Error ? err.message : t("error.archiveFailed") };
     }
 
     return { shouldClearPrompt: true };

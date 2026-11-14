@@ -5,7 +5,7 @@ import type { CommandDefinition } from "../types";
 export const deleteCommand: CommandDefinition = {
   id: "delete",
   displayName: "delete",
-  description: "Delete marked items, or the current one",
+  description: "command.delete",
   when: ({ pane }) =>
     pane.type === "list" && (pane.markedGuids.size > 0 || pane.selectedGuid !== null),
   execute: async ({ app }) => {

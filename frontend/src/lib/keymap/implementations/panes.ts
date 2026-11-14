@@ -7,7 +7,7 @@ export const paneNavigation: KeyBinding[] = [
     keys: ["l", "arrowright"],
     modes: ["normal"],
     scope: "list",
-    description: "Enter group",
+    description: "keymap.enterGroup",
     hint: { group: "nav" },
     when: ({ pane, itemType }) => {
       return (
@@ -28,7 +28,7 @@ export const paneNavigation: KeyBinding[] = [
     keys: ["l", "arrowright", "enter"],
     modes: ["normal"],
     scope: "list",
-    description: "Enter details",
+    description: "keymap.enterDetails",
     hint: { group: "nav" },
     when: ({ pane, itemType }) => {
       return (
@@ -49,7 +49,7 @@ export const paneNavigation: KeyBinding[] = [
     keys: ["enter"],
     modes: ["normal"],
     scope: "list",
-    description: "Enter details",
+    description: "keymap.enterDetails",
     hint: { group: "nav" },
     when: ({ pane, itemType }) => {
       return (
@@ -70,7 +70,7 @@ export const paneNavigation: KeyBinding[] = [
     keys: ["h", "arrowleft"],
     modes: ["normal"],
     scope: "global",
-    description: "Pop pane",
+    description: "keymap.popPane",
     hint: { group: "nav" },
     when: ({ ui }) => {
       return ui.panes.length > 1;
@@ -84,7 +84,7 @@ export const paneNavigation: KeyBinding[] = [
     keys: ["ctrl+l", "ctrl+arrowright"],
     modes: ["normal"],
     scope: "global",
-    description: "Right pane",
+    description: "keymap.rightPane",
     hint: { group: "nav" },
     when: ({ ui }) => {
       const activePaneIdx = ui.panes.findIndex((p) => p.id == ui.activePaneId);
@@ -99,7 +99,7 @@ export const paneNavigation: KeyBinding[] = [
     keys: ["ctrl+h", "ctrl+arrowleft"],
     modes: ["normal"],
     scope: "global",
-    description: "Left pane",
+    description: "keymap.leftPane",
     hint: { group: "nav" },
     when: ({ ui }) => {
       const activePaneIdx = ui.panes.findIndex((p) => p.id == ui.activePaneId);

@@ -89,7 +89,7 @@ function TagsInput({ value }: { value: string }) {
       }}
       onKeyDown={onKeyDown}
       tokenize={tokenizeTags}
-      placeholder={t("tags")}
+      placeholder={t("field.tags")}
     >
       {box &&
         createPortal(
@@ -126,7 +126,7 @@ function DueInput({ value }: { value: string }) {
       textSize={SMALL_TEXT}
       value={value}
       onChange={setDraft}
-      placeholder={t("today, fri, +3, 26/11")}
+      placeholder={t("due.placeholder")}
     />
   );
 }
@@ -182,14 +182,14 @@ export default function RowEditor({ item }: IRowEditor) {
               wrapperClassName="min-w-0"
               value={draft.title}
               onChange={setDraft}
-              placeholder={t("title")}
+              placeholder={t("field.title")}
             />
           </>
         }
       >
         <span className={`block truncate ${isDone ? "text-fg-muted line-through" : "text-fg"}`}>
           {item.type === "GROUP" && <span className="mr-1 text-group">▸</span>}
-          {draft.title || <span className="text-fg-muted">{t("title")}</span>}
+          {draft.title || <span className="text-fg-muted">{t("field.title")}</span>}
         </span>
       </Cell>
 
@@ -201,7 +201,7 @@ export default function RowEditor({ item }: IRowEditor) {
       >
         <div className="flex min-w-0 flex-1 flex-row gap-[1ch] truncate text-sm">
           {tagsAndDescription(parseTagText(draft.tags), item.description)}
-          {draft.tags.trim() === "" && !item.description && <span className="text-fg-muted">{t("tags")}</span>}
+          {draft.tags.trim() === "" && !item.description && <span className="text-fg-muted">{t("field.tags")}</span>}
         </div>
       </Cell>
 
@@ -215,7 +215,7 @@ export default function RowEditor({ item }: IRowEditor) {
           {due ? (
             <span className={item.due_date ? "" : "bg-bg-lighter"}>{formatDue(due)}</span>
           ) : (
-            <span className="hidden text-fg-muted @3xl:inline">{t("due")}</span>
+            <span className="hidden text-fg-muted @3xl:inline">{t("field.due")}</span>
           )}
         </Cell>
       </div>

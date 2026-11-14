@@ -69,7 +69,7 @@ function PromptComponent({ paneId }: IPrompt) {
       result = await execute(command, app);
     } catch (err) {
       result = {
-        message: err instanceof Error ? err.message : t("Something went wrong"),
+        message: err instanceof Error ? err.message : t("prompt.failed"),
       };
     }
 
@@ -100,7 +100,7 @@ function PromptComponent({ paneId }: IPrompt) {
         onKeyDown={handleKeyDown}
         tokenize={tokenizePrompt}
         enterKeyHint="go"
-        placeholder={isTouch() ? t("type to filter") : t("type to filter (: or ? for options)")}
+        placeholder={isTouch() ? t("prompt.placeholderTouch") : t("prompt.placeholder")}
         testId="prompt"
         wrapperClassName="flex-1 min-w-0"
       >

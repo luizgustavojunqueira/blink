@@ -12,7 +12,7 @@ import {
   type ItemPriority,
   type ItemStatus,
 } from "../../../types/backend";
-import { priorityMapper, statusMapper } from "../../../utils/status";
+import type { TextKey } from "../../i18n";
 
 export const detailPageNavigation: KeyBinding[] = [
   {
@@ -20,7 +20,7 @@ export const detailPageNavigation: KeyBinding[] = [
     keys: ["i"],
     modes: ["normal"],
     scope: "detail",
-    description: "Edit",
+    description: "keymap.edit",
     when: ({ pane }) => {
       return (
         pane.type === "detail" &&
@@ -38,7 +38,7 @@ export const detailPageNavigation: KeyBinding[] = [
     modes: ["normal"],
     scope: "detail",
     hint: { group: "nav" },
-    description: "Next field",
+    description: "keymap.nextField",
     when: ({ pane }) => {
       return pane.type === "detail";
     },
@@ -53,7 +53,7 @@ export const detailPageNavigation: KeyBinding[] = [
     modes: ["normal"],
     scope: "detail",
     hint: { group: "nav" },
-    description: "Previous field",
+    description: "keymap.previousField",
     when: ({ pane }) => {
       return pane.type === "detail";
     },
@@ -68,7 +68,7 @@ export const detailPageNavigation: KeyBinding[] = [
     modes: ["normal"],
     scope: "detail",
     hint: { group: "nav" },
-    description: "History",
+    description: "keymap.history",
     when: ({ pane }) => pane.type === "detail",
     run: ({ app }) => app.ui.openHistory(),
   },
@@ -87,7 +87,7 @@ const updateStatusBinds = (status: ItemStatus): KeyBinding => ({
   keys: [statusToKey[status]],
   modes: ["normal"],
   scope: "detail",
-  description: statusMapper[status],
+  description: `keymap.status.${status}` as TextKey,
   hint: {
     group: "item",
   },
@@ -116,7 +116,7 @@ const updatePriorityBinds = (priority: ItemPriority): KeyBinding => ({
   keys: [priorityToKey[priority]],
   modes: ["normal"],
   scope: "detail",
-  description: priorityMapper[priority],
+  description: `keymap.priority.${priority}` as TextKey,
   hint: {
     group: "item",
   },

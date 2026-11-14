@@ -132,7 +132,7 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
         patchItem(guid, { [key]: flight.original } as Partial<GetItemResponse>);
         useUiStore.getState().setFieldState(stateKey, {
           status: "error",
-          message: err instanceof Error ? err.message : t("save failed"),
+          message: err instanceof Error ? err.message : t("common.saveFailed"),
         });
       },
     );

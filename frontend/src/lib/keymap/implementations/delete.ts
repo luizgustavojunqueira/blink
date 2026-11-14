@@ -7,7 +7,7 @@ export const deleteBindings: KeyBinding[] = [
     keys: ["d d"],
     modes: ["normal"],
     scope: "list",
-    description: "Delete marked or selected",
+    description: "keymap.delete",
     hint: { group: "item" },
     when: ({ pane }) =>
       pane.type === "list" && (pane.markedGuids.size > 0 || pane.selectedGuid !== null),
@@ -21,7 +21,7 @@ export const deleteBindings: KeyBinding[] = [
     keys: ["u"],
     modes: ["normal"],
     scope: "list",
-    description: "Undo delete",
+    description: "keymap.undo",
     hint: { group: "item" },
     run: ({ app }) => {
       void app.items.undo();

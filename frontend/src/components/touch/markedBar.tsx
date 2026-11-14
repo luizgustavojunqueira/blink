@@ -14,7 +14,7 @@ export default function MarkedBar({ count }: { count: number }) {
   if (pickingStatus) {
     return (
       <>
-        <BarButton label={t("back")} onTap={() => setPickingStatus(false)}>
+        <BarButton label={t("touch.back")} onTap={() => setPickingStatus(false)}>
           ‹
         </BarButton>
         {STATUSES.map((status) => (
@@ -33,19 +33,19 @@ export default function MarkedBar({ count }: { count: number }) {
 
   return (
     <>
-      <BarButton label={t("cancel")} tone="text-accent" onTap={clearMarks}>
+      <BarButton label={t("touch.cancel")} tone="text-accent" onTap={clearMarks}>
         × {count}
       </BarButton>
-      <BarButton label={t("status")} onTap={() => setPickingStatus(true)}>
-        {t("status")}
+      <BarButton label={t("field.status")} onTap={() => setPickingStatus(true)}>
+        {t("field.status")}
       </BarButton>
-      <BarButton label={t("move")} onTap={() => startPrompt(":move ")}>
-        {t("move")}
+      <BarButton label={t("touch.move")} onTap={() => startPrompt(":move ")}>
+        {t("touch.move")}
       </BarButton>
-      <BarButton label={t("delete")} tone="text-danger" onTap={deleteMarked}>
-        {t("delete")}
+      <BarButton label={t("touch.delete")} tone="text-danger" onTap={deleteMarked}>
+        {t("touch.delete")}
       </BarButton>
-      <BarButton label={t("commands")} onTap={() => startPrompt(":")}>
+      <BarButton label={t("touch.commands")} onTap={() => startPrompt(":")}>
         :
       </BarButton>
     </>

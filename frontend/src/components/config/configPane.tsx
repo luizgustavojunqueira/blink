@@ -30,45 +30,45 @@ function header(row: ConfigRow, theme: string) {
     case "theme":
       return (
         <SectionHeader
-          title={t("theme")}
+          title={t("settings.theme")}
           note={
             isBuiltinTheme(theme)
-              ? t("enter to use · y on a theme makes an editable copy")
-              : t("enter to use · y to copy · i to rename · d d to delete")
+              ? t("settings.themeHelp")
+              : t("settings.themeCustomHelp")
           }
         />
       );
     case "color":
       return (
-        <SectionHeader title={t("colors · {theme}", { theme })} note={t("i or enter to edit")} />
+        <SectionHeader title={t("settings.colors", { theme })} note={t("settings.colorsHelp")} />
       );
     case "key":
       return (
         <SectionHeader
-          title={t("keys")}
-          note={t("i or enter to edit · r resets to default")}
+          title={t("settings.keys")}
+          note={t("settings.keysHelp")}
         />
       );
     case "animations":
       return (
         <SectionHeader
-          title={t("animations")}
-          note={t("enter to switch · auto follows the system's reduced motion setting")}
+          title={t("settings.animations")}
+          note={t("settings.animationsHelp")}
         />
       );
     case "language":
       return (
         <SectionHeader
-          title={t("language")}
-          note={t("enter to switch · auto follows the browser's language")}
+          title={t("settings.language")}
+          note={t("settings.languageHelp")}
         />
       );
     case "agent":
     case "agentNew":
       return (
         <SectionHeader
-          title={t("agents")}
-          note={t("i adds · d d revokes · a token is shown only once")}
+          title={t("settings.agents")}
+          note={t("settings.agentsHelp")}
         />
       );
   }

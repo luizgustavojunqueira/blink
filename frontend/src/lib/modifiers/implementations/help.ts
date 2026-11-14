@@ -1,4 +1,5 @@
 import type { CommandDefinition } from "../../commands/types";
+import { t } from "../../i18n";
 import { toPromptOption } from "../../promptOptions";
 import { descriptionModifier } from "./description";
 import { dueModifier } from "./due";
@@ -22,7 +23,7 @@ export const helpOptions = (allowed?: readonly string[], purpose: ModifierPurpos
   OTHER_MODIFIERS.filter((m) => !allowed || allowed.includes(m.id)).map((m) =>
     toPromptOption("MODIFIER", {
       name: m.id,
-      description: (purpose === "set" && m.fieldLabel) || m.description,
+      description: t((purpose === "set" && m.fieldLabel) || m.description),
       value: m.id,
     }),
   );
@@ -30,6 +31,6 @@ export const helpOptions = (allowed?: readonly string[], purpose: ModifierPurpos
 export const helpModifier: CommandDefinition = {
   id: "?",
   displayName: "?",
-  description: "Show available modifiers",
+  description: "modifier.help",
   getOptions: () => helpOptions(),
 };

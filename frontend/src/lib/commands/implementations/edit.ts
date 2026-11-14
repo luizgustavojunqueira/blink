@@ -28,7 +28,7 @@ const EDIT_MODIFIERS = [
 export const editCommand: CommandDefinition = {
   id: "edit",
   displayName: "edit",
-  description: "Edit marked items, or the current one",
+  description: "command.edit",
   strictArgPosition: false,
   when: ({ pane }) =>
     pane.type === "list" && (pane.markedGuids.size > 0 || pane.selectedGuid !== null),
@@ -45,7 +45,7 @@ export const editCommand: CommandDefinition = {
         : pane.selectedGuid
           ? [pane.selectedGuid]
           : [];
-    if (guids.length === 0) return { message: t("Select or mark an item") };
+    if (guids.length === 0) return { message: t("error.noItem") };
 
     const result = parseEdit(rawArgs, guids.length);
 
@@ -56,7 +56,7 @@ export const editCommand: CommandDefinition = {
     const updated = await app.items.bulkSetFields(guids, result.patch);
 
     if (updated.length === 0) {
-      return { message: t("Nothing changed") };
+      return { message: t("error.nothingChanged") };
     }
 
     return { shouldClearPrompt: true };
@@ -72,22 +72,22 @@ export function parseEdit(raw: string, numItems: number): ParseEditResult {
 
   if (numItems > 1) {
     if (text !== "") {
-      return { ok: false, error: t("Can't edit title of multiple items") };
+      return { ok: false, error: t("error.editManyTitles") };
     }
 
     if (description !== undefined) {
-      return { ok: false, error: t("Can't edit description of multiple items") };
+      return { ok: false, error: t("error.editManyDescriptions") };
     }
   }
 
   if (values[TYPE_MODIFIER].length > 0 || invalid[TYPE_MODIFIER].length > 0) {
-    return { ok: false, error: t("Can't edit type") };
+    return { ok: false, error: t("error.editType") };
   }
 
-  const status = only(values[STATUS_MODIFIER], invalid[STATUS_MODIFIER], t("status"));
+  const status = only(values[STATUS_MODIFIER], invalid[STATUS_MODIFIER], t("field.status"));
   if (!status.ok) return status;
 
-  const priority = only(values[PRIORITY_MODIFIER], invalid[PRIORITY_MODIFIER], t("priority"));
+  const priority = only(values[PRIORITY_MODIFIER], invalid[PRIORITY_MODIFIER], t("field.priority"));
   if (!priority.ok) return priority;
 
   const tags = values[TAG_MODIFIER];
@@ -105,7 +105,7 @@ export function parseEdit(raw: string, numItems: number): ParseEditResult {
   };
 
   if (Object.values(patch).every((value) => value === undefined)) {
-    return { ok: false, error: t("Nothing to edit") };
+    return { ok: false, error: t("error.nothingToEdit") };
   }
 
   return { ok: true, patch };

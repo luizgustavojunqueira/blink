@@ -53,7 +53,7 @@ export { FILTER_MODIFIERS };
 export const filterCommand: CommandDefinition = {
   id: "filter",
   displayName: "filter",
-  description: "Filter items",
+  description: "command.filter",
   strictArgPosition: false,
   when: ({ pane }) => pane.type === "list",
   modifiers: FILTER_MODIFIERS,

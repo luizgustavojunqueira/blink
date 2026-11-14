@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useAuthStore } from "../../lib/auth/store";
 import TextField from "../textField/textField";
-import { t } from "../../lib/i18n";
+import { t, type TextKey } from "../../lib/i18n";
 import { useTouch } from "../../hooks/useTouch";
 
 type Mode = "login" | "signup";
 
 const FIELDS = 3;
 
-const LABELS: Record<Mode, { title: string; submit: string; switchTo: string }> = {
-  login: { title: "log in", submit: "enter to log in", switchTo: "no account? create one" },
-  signup: { title: "create account", submit: "enter to create the account", switchTo: "have an account? log in" },
+const LABELS: Record<Mode, { title: TextKey; submit: TextKey; switchTo: TextKey }> = {
+  login: { title: "auth.logIn", submit: "auth.logInHelp", switchTo: "auth.toSignUp" },
+  signup: { title: "auth.signUp", submit: "auth.signUpHelp", switchTo: "auth.toLogIn" },
 };
 
 export default function AuthScreen() {
@@ -39,7 +39,7 @@ export default function AuthScreen() {
   const submit = async () => {
     if (busy) return;
     if (username.trim() === "" || password === "") {
-      setError(t("username and password are required"));
+      setError(t("auth.required"));
       return;
     }
 
@@ -48,7 +48,7 @@ export default function AuthScreen() {
     try {
       await (mode === "login" ? login : signup)(username, password);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("something went wrong"));
+      setError(err instanceof Error ? err.message : t("auth.failed"));
       setBusy(false);
     }
   };
@@ -84,7 +84,7 @@ export default function AuthScreen() {
         <span className="border-b border-accent/10 font-medium text-fg-dim">{t(labels.title)}</span>
 
         <label className="flex items-center gap-3 pointer-coarse:border-b pointer-coarse:border-border pointer-coarse:py-2" onClick={() => setFocus(0)}>
-          <span className="w-20 shrink-0 text-sm text-fg-muted">{t("username")}</span>
+          <span className="w-20 shrink-0 text-sm text-fg-muted">{t("auth.username")}</span>
           <TextField
             singleLine
             value={username}
@@ -97,7 +97,7 @@ export default function AuthScreen() {
         </label>
 
         <label className="flex items-center gap-3 pointer-coarse:border-b pointer-coarse:border-border pointer-coarse:py-2" onClick={() => setFocus(1)}>
-          <span className="w-20 shrink-0 text-sm text-fg-muted">{t("password")}</span>
+          <span className="w-20 shrink-0 text-sm text-fg-muted">{t("auth.password")}</span>
           <TextField
             singleLine
             mask
@@ -136,7 +136,7 @@ export default function AuthScreen() {
           </button>
         ) : (
           <span className="text-xs text-fg-muted">
-            {busy ? "..." : `${t(labels.submit)} · ${t("tab moves")}`}
+            {busy ? "..." : `${t(labels.submit)} · ${t("auth.tabMoves")}`}
           </span>
         )}
       </div>

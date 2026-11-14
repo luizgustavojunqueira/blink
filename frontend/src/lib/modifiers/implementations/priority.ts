@@ -6,23 +6,22 @@ import {
 } from "../../../types/backend";
 import { PRIORITY_MODIFIER } from "../delimiters";
 import type { CommandDefinition } from "../../commands/types";
-import { toPromptOption, type PromptOption } from "../../promptOptions";
+import { t, type TextKey } from "../../i18n";
+import { toPromptOption } from "../../promptOptions";
 import { VALID_PRIORITY } from "../../validator";
 import { extractDelimited } from "../extract";
 
-const PRIORITY_LIST: PromptOption[] = [
-  { kind: "PRIORITY", name: "Low", description: "Low priority", value: Low },
+const PRIORITY_LIST: { name: string; description: TextKey; value: string }[] = [
+  { name: "Low", description: "priority.LOW", value: Low },
   {
-    kind: "PRIORITY",
     name: "Normal",
-    description: "Normal priority",
+    description: "priority.NORMAL",
     value: Normal,
   },
-  { kind: "PRIORITY", name: "High", description: "High priority", value: High },
+  { name: "High", description: "priority.HIGH", value: High },
   {
-    kind: "PRIORITY",
     name: "Urgent",
-    description: "Needs immediate attention",
+    description: "priority.URGENT",
     value: Urgent,
   },
 ];
@@ -30,16 +29,16 @@ const PRIORITY_LIST: PromptOption[] = [
 export const priorityModifier: CommandDefinition = {
   id: PRIORITY_MODIFIER,
   displayName: PRIORITY_MODIFIER,
-  description: "Filter by priority",
-  fieldLabel: "Priority",
+  description: "modifier.filterPriority",
+  fieldLabel: "modifier.priority",
   getOptions: (rawArgs) => {
     const filter = rawArgs.trim().toUpperCase();
 
-    return PRIORITY_LIST.filter((t) => t.value.toUpperCase().includes(filter)).map((t) =>
+    return PRIORITY_LIST.filter((o) => o.value.toUpperCase().includes(filter)).map((o) =>
       toPromptOption("PRIORITY", {
-        name: t.name,
-        description: t.description,
-        value: t.value,
+        name: o.name,
+        description: t(o.description),
+        value: o.value,
       }),
     );
   },

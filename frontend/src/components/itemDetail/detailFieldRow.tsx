@@ -8,12 +8,11 @@ interface IDetailFieldRow {
   paneId: string;
   itemGuid: string;
   field: DetailField;
-  label?: string;
   dirty?: boolean;
   children: ReactNode;
 }
 
-function DetailFieldRowComponent({ paneId, itemGuid, field, label, dirty, children }: IDetailFieldRow) {
+function DetailFieldRowComponent({ paneId, itemGuid, field, dirty, children }: IDetailFieldRow) {
   const fieldState = useUiStore((s) => s.fieldStates[`${itemGuid}:${field}`]);
   const isSaving = fieldState?.status === "saving";
   const error = fieldState?.status === "error" ? fieldState.message : null;
@@ -27,12 +26,12 @@ function DetailFieldRowComponent({ paneId, itemGuid, field, label, dirty, childr
   return (
     <div className="flex flex-col p-2">
       <span className="font-medium p-1 text-fg-dim">
-        {label ?? t(field)}
+        {t(field === "due_date" ? "field.due" : `field.${field}`)}
         {error ? (
-          <span className="ml-2 text-xs text-danger">● {t("failed: {error}", { error })}</span>
+          <span className="ml-2 text-xs text-danger">● {t("common.failed", { error })}</span>
         ) : (
           (dirty || isSaving) && (
-            <span className="ml-2 text-xs text-accent">● {dirty ? t("unsaved") : t("saving")}</span>
+            <span className="ml-2 text-xs text-accent">● {dirty ? t("common.unsaved") : t("common.saving")}</span>
           )
         )}
       </span>

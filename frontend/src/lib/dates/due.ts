@@ -152,8 +152,8 @@ export function describeDue(iso: string, now: Date = new Date()): string {
   if (days === 1) return `${full} · ${w.tomorrow[0]}`;
   if (days === -1) return `${full} · ${w.yesterday[0]}`;
   return days > 0
-    ? `${full} · ${t("in {count} days", { count: days })}`
-    : `${full} · ${t("{count} days ago", { count: -days })}`;
+    ? `${full} · ${t("due.inDays", { count: days })}`
+    : `${full} · ${t("due.daysAgo", { count: -days })}`;
 }
 
 export type DueRange = { due_from?: string; due_to: string };

@@ -24,7 +24,7 @@ const GROUP_MODIFIERS = [
 export const groupCommand: CommandDefinition = {
   id: "group",
   displayName: "group",
-  description: "Group marked items under new parent",
+  description: "command.group",
   strictArgPosition: false,
   when: ({ pane }) => pane.type === "list" && pane.markedGuids.size > 0,
   modifiers: GROUP_MODIFIERS,
@@ -34,7 +34,7 @@ export const groupCommand: CommandDefinition = {
     const pane = state.panes.find((p) => p.id === state.activePaneId);
     if (!pane || pane.type !== "list") return;
 
-    if (pane.markedGuids.size === 0) return { message: t("Mark at least one item") };
+    if (pane.markedGuids.size === 0) return { message: t("error.noneMarked") };
 
     const result = parseCreate(rawArgs);
 
@@ -50,7 +50,7 @@ export const groupCommand: CommandDefinition = {
 
     const newParent = await app.items.create(request);
     if (!newParent) {
-      return { message: t("Failed to group items") };
+      return { message: t("error.groupFailed") };
     }
 
     await app.items.bulkSetFields([...pane.markedGuids], { parent_guid: newParent.guid });

@@ -1,16 +1,16 @@
 import { Group, Task } from "../../../types/backend";
 import { TYPE_MODIFIER } from "../delimiters";
 import type { CommandDefinition } from "../../commands/types";
-import { toPromptOption, type PromptOption } from "../../promptOptions";
+import { t, type TextKey } from "../../i18n";
+import { toPromptOption } from "../../promptOptions";
 import { VALID_TYPE } from "../../validator";
 import { extractDelimited } from "../extract";
 
-const TYPE_LIST: PromptOption[] = [
-  { kind: "TYPE", name: "Task", description: "A Task", value: Task },
+const TYPE_LIST: { name: string; description: TextKey; value: string }[] = [
+  { name: "Task", description: "type.TASK", value: Task },
   {
-    kind: "TYPE",
     name: "Group",
-    description: "A Group of Tasks",
+    description: "type.GROUP",
     value: Group,
   },
 ];
@@ -18,15 +18,15 @@ const TYPE_LIST: PromptOption[] = [
 export const typeModifier: CommandDefinition = {
   id: TYPE_MODIFIER,
   displayName: TYPE_MODIFIER,
-  description: "Filter by type",
+  description: "modifier.filterType",
   getOptions: (rawArgs) => {
     const filter = rawArgs.trim().toUpperCase();
 
-    return TYPE_LIST.filter((t) => t.value.toUpperCase().includes(filter)).map((t) =>
+    return TYPE_LIST.filter((o) => o.value.toUpperCase().includes(filter)).map((o) =>
       toPromptOption("TYPE", {
-        name: t.name,
-        description: t.description,
-        value: t.value,
+        name: o.name,
+        description: t(o.description),
+        value: o.value,
       }),
     );
   },

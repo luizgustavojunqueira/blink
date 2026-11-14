@@ -5,7 +5,7 @@ export const toggleHintBind: KeyBinding = {
   keys: ["t"],
   modes: ["normal"],
   scope: "global",
-  description: "Toggle hint",
+  description: "keymap.hint",
   run: (ctx) => {
     ctx.app.ui.toggleHint();
   },

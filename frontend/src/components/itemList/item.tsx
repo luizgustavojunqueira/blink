@@ -73,7 +73,7 @@ function RowFailure({ guid }: { guid: string }) {
   const message = useUiStore((s) => failureMessage(s.fieldStates, guid));
   if (message === null) return null;
   return (
-    <span className="absolute inset-y-0 right-0 flex max-w-80 items-center bg-bg px-4 text-xs text-danger"><span className="truncate">● {t("failed: {error}", { error: message })}</span></span>
+    <span className="absolute inset-y-0 right-0 flex max-w-80 items-center bg-bg px-4 text-xs text-danger"><span className="truncate">● {t("common.failed", { error: message })}</span></span>
   );
 }
 

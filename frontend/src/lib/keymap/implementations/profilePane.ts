@@ -1,3 +1,4 @@
+import type { TextKey } from "../../i18n";
 import { PROFILE_ROW_IDS, parseProfileRow, type ProfileRowKind } from "../../profile/rows";
 import { useAuthStore } from "../../auth/store";
 import type { AppContext } from "../../types";
@@ -26,7 +27,7 @@ function moveRow(app: AppContext, pane: Pane, to: (index: number, last: number) 
 const nav = (
   id: string,
   keys: string[],
-  description: string,
+  description: TextKey,
   to: (index: number, last: number) => number,
 ): KeyBinding => ({
   id,
@@ -40,16 +41,16 @@ const nav = (
 });
 
 export const profilePaneBindings: KeyBinding[] = [
-  nav("profile:down", ["j", "arrowdown"], "Next row", (i) => (i === -1 ? 0 : i + 1)),
-  nav("profile:up", ["k", "arrowup"], "Previous row", (i, last) => (i === -1 ? last : i - 1)),
-  nav("profile:top", ["g g"], "Move to top", () => 0),
-  nav("profile:bottom", ["G"], "Move to bottom", (_, last) => last),
+  nav("profile:down", ["j", "arrowdown"], "keymap.nextRow", (i) => (i === -1 ? 0 : i + 1)),
+  nav("profile:up", ["k", "arrowup"], "keymap.previousRow", (i, last) => (i === -1 ? last : i - 1)),
+  nav("profile:top", ["g g"], "keymap.top", () => 0),
+  nav("profile:bottom", ["G"], "keymap.bottom", (_, last) => last),
   {
     id: "profile:edit",
     keys: ["i", "enter"],
     modes: ["normal"],
     scope: "profile",
-    description: "Open",
+    description: "keymap.open",
     hint: { group: "item" },
     fixed: true,
     when: onRow("password", "delete"),
@@ -60,7 +61,7 @@ export const profilePaneBindings: KeyBinding[] = [
     keys: ["enter", "space"],
     modes: ["normal"],
     scope: "profile",
-    description: "Log out",
+    description: "keymap.logOut",
     hint: { group: "item" },
     fixed: true,
     when: onRow("logout"),

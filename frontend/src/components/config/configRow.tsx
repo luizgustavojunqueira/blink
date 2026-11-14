@@ -22,10 +22,9 @@ import { getLocale, t } from "../../lib/i18n";
 import { isTouch } from "../../lib/touch";
 import { tapRow } from "../../lib/touchActions";
 
-const KEYS_HELP =
-  "comma between alternatives, space for a sequence: j, ctrl+d, g g · empty resets";
-const COLOR_HELP = "hex color, e.g. #282828";
-const NAME_HELP = "a-z, 0-9 and dashes";
+const KEYS_HELP = "settings.keysFormat";
+const COLOR_HELP = "settings.colorFormat";
+const NAME_HELP = "settings.nameFormat";
 
 interface IRowShell {
   paneId: string;
@@ -194,7 +193,7 @@ function KeyRowView({ paneId, row }: { paneId: string; row: KeyRow }) {
       error={edit.error}
     >
       <span className="w-14 shrink-0 text-xs text-fg-muted">
-        {t(row.binding.scope)}
+        {t(`pane.${row.binding.scope}`)}
       </span>
       <span
         className="w-48 shrink-0 truncate text-sm text-fg-dim"
@@ -221,7 +220,7 @@ function KeyRowView({ paneId, row }: { paneId: string; row: KeyRow }) {
         </span>
       )}
       <span className="shrink-0 text-xs text-fg-muted">
-        {row.isDefault ? "" : t("custom")}
+        {row.isDefault ? "" : t("settings.custom")}
       </span>
     </RowShell>
   );
@@ -230,11 +229,11 @@ function KeyRowView({ paneId, row }: { paneId: string; row: KeyRow }) {
 function AnimationsRowView({ paneId, row }: { paneId: string; row: AnimationsRow }) {
   return (
     <RowShell paneId={paneId} rowId={row.id}>
-      <span className="w-14 shrink-0 text-xs text-fg-muted">{t("motion")}</span>
+      <span className="w-14 shrink-0 text-xs text-fg-muted">{t("settings.motion")}</span>
       <span
         className={`flex-1 truncate text-lg leading-normal ${row.value === "auto" ? "text-fg" : "text-accent"}`}
       >
-        {t(row.value)}
+        {t(`settings.${row.value}`)}
       </span>
     </RowShell>
   );
@@ -249,11 +248,11 @@ const LANGUAGE_NAMES: Record<LanguageRow["value"], string> = {
 function LanguageRowView({ paneId, row }: { paneId: string; row: LanguageRow }) {
   return (
     <RowShell paneId={paneId} rowId={row.id}>
-      <span className="w-14 shrink-0 text-xs text-fg-muted">{t("interface")}</span>
+      <span className="w-14 shrink-0 text-xs text-fg-muted">{t("settings.interface")}</span>
       <span
         className={`flex-1 truncate text-lg leading-normal ${row.value === "auto" ? "text-fg" : "text-accent"}`}
       >
-        {row.value === "auto" ? t("auto") : LANGUAGE_NAMES[row.value]}
+        {row.value === "auto" ? t("settings.auto") : LANGUAGE_NAMES[row.value]}
       </span>
     </RowShell>
   );
@@ -266,15 +265,15 @@ function AgentNewRowView({ paneId, row }: { paneId: string; row: AgentNewRow }) 
   const commit = useCallback(
     (draft: string) => {
       const name = draft.trim();
-      if (!name) return t("name is required");
-      if (name.length > AGENT_NAME_MAX) return t("at most {count} characters", { count: AGENT_NAME_MAX });
+      if (!name) return t("agent.nameRequired");
+      if (name.length > AGENT_NAME_MAX) return t("agent.nameTooLong", { count: AGENT_NAME_MAX });
 
       setFailure(null);
       getAppContext()
         .config.createAgent(name)
         .then(
           (agent) => selectRow(paneId, agentRowId(agent.guid)),
-          (err: unknown) => setFailure(err instanceof Error ? err.message : t("could not create")),
+          (err: unknown) => setFailure(err instanceof Error ? err.message : t("agent.createFailed")),
         );
 
       return null;
@@ -287,7 +286,7 @@ function AgentNewRowView({ paneId, row }: { paneId: string; row: AgentNewRow }) 
     <RowShell
       paneId={paneId}
       rowId={row.id}
-      help={edit.editing && t("a name for the agent, e.g. claude-code")}
+      help={edit.editing && t("agent.namePlaceholder")}
       error={edit.error ?? failure}
     >
       <span className="w-4 shrink-0 text-accent">+</span>
@@ -306,7 +305,7 @@ function AgentNewRowView({ paneId, row }: { paneId: string; row: AgentNewRow }) 
           className="flex-1 truncate text-lg leading-normal text-fg-muted"
           onClick={edit.requestEdit}
         >
-          {t("new agent")}
+          {t("agent.new")}
         </span>
       )}
     </RowShell>
@@ -319,14 +318,14 @@ function AgentRowView({ paneId, row }: { paneId: string; row: AgentRow }) {
   );
   const lastUsed = row.agent.last_used_at
     ? new Date(row.agent.last_used_at).toLocaleString(getLocale() === "pt" ? "pt-BR" : "en")
-    : t("never used");
+    : t("agent.neverUsed");
 
   return (
     <RowShell
       paneId={paneId}
       rowId={row.id}
       help={
-        token ? `${window.location.origin}/mcp · Bearer ${token}${isTouch() ? "" : ` · ${t("y copies the token")}`}` : false
+        token ? `${window.location.origin}/mcp · Bearer ${token}${isTouch() ? "" : ` · ${t("agent.copyHelp")}`}` : false
       }
     >
       <span className="w-4 shrink-0 text-transparent">●</span>

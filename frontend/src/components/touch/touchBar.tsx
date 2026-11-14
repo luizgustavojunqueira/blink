@@ -97,16 +97,16 @@ export default function TouchBar() {
     >
       {typing ? (
         <>
-          <BarButton label={t("cancel")} onTap={cancelTyping}>
-            {t("cancel")}
+          <BarButton label={t("touch.cancel")} onTap={cancelTyping}>
+            {t("touch.cancel")}
           </BarButton>
           {chips.map((chip) => (
             <BarButton key={chip} label={chip} tone="text-lg text-tag" onTap={() => (chip === TAG_MODIFIER ? insertTag() : insertText(chip))}>
               {chip}
             </BarButton>
           ))}
-          <BarButton label={t("done")} tone="text-accent" onTap={confirmTyping}>
-            {t("done")}
+          <BarButton label={t("touch.done")} tone="text-accent" onTap={confirmTyping}>
+            {t("touch.done")}
           </BarButton>
         </>
       ) : marked > 0 ? (
@@ -114,53 +114,53 @@ export default function TouchBar() {
       ) : (
         <>
           {nested && (
-            <BarButton label={t("back")} onTap={leaveTopPane}>
-              ‹ {t("back")}
+            <BarButton label={t("touch.back")} onTap={leaveTopPane}>
+              ‹ {t("touch.back")}
             </BarButton>
           )}
           {token && (
-            <BarButton label={t("copy token")} tone="text-accent" onTap={() => void copyToken()}>
-              {copiedToken === token ? t("copied") : t("copy token")}
+            <BarButton label={t("touch.copyToken")} tone="text-accent" onTap={() => void copyToken()}>
+              {copiedToken === token ? t("touch.copied") : t("touch.copyToken")}
             </BarButton>
           )}
           {agentGuid && (
-            <BarButton label={t("revoke")} tone="text-danger" onTap={revokeAgent}>
-              {confirming ? t("confirm revoke") : t("revoke")}
+            <BarButton label={t("touch.revoke")} tone="text-danger" onTap={revokeAgent}>
+              {confirming ? t("touch.confirmRevoke") : t("touch.revoke")}
             </BarButton>
           )}
           {type === "list" && (
             <>
               {inGroup && (
-                <BarButton label={t("details")} onTap={openGroupDetail}>
-                  {t("details")}
+                <BarButton label={t("touch.details")} onTap={openGroupDetail}>
+                  {t("touch.details")}
                 </BarButton>
               )}
               {canUndo && (
-                <BarButton label={t("undo")} tone="text-high" onTap={() => void getItemActions().undo()}>
-                  {t("undo")}
+                <BarButton label={t("touch.undo")} tone="text-high" onTap={() => void getItemActions().undo()}>
+                  {t("touch.undo")}
                 </BarButton>
               )}
               {filtered ? (
-                <BarButton label={t("clear")} onTap={() => useUiStore.getState().escape()}>
-                  {t("clear")}
+                <BarButton label={t("touch.clear")} onTap={() => useUiStore.getState().escape()}>
+                  {t("touch.clear")}
                 </BarButton>
               ) : (
-                <BarButton label={t("commands")} onTap={() => startPrompt(":")}>
+                <BarButton label={t("touch.commands")} onTap={() => startPrompt(":")}>
                   :
                 </BarButton>
               )}
-              <BarButton label={t("new item")} tone="text-accent" onTap={() => startPrompt(":create ")}>
-                + {t("new")}
+              <BarButton label={t("touch.newItem")} tone="text-accent" onTap={() => startPrompt(":create ")}>
+                + {t("touch.new")}
               </BarButton>
             </>
           )}
           {type === "detail" && (
             <>
-              <BarButton label={t("history")} onTap={() => useUiStore.getState().openHistory()}>
-                {t("history")}
+              <BarButton label={t("pane.history")} onTap={() => useUiStore.getState().openHistory()}>
+                {t("pane.history")}
               </BarButton>
-              <BarButton label={t("delete")} tone="text-danger" onTap={() => void deleteOpenItem()}>
-                {t("delete")}
+              <BarButton label={t("touch.delete")} tone="text-danger" onTap={() => void deleteOpenItem()}>
+                {t("touch.delete")}
               </BarButton>
             </>
           )}

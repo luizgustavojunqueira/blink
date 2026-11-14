@@ -6,7 +6,7 @@ export const listNavigationBindings: KeyBinding[] = [
     keys: ["g g"],
     modes: ["normal", "visual"],
     scope: "list",
-    description: "Move to top",
+    description: "keymap.top",
     hint: { group: "nav" },
     run: ({ app }) => {
       app.ui.moveUp(undefined, true);
@@ -18,7 +18,7 @@ export const listNavigationBindings: KeyBinding[] = [
     keys: ["G"],
     modes: ["normal", "visual"],
     scope: "list",
-    description: "Move to bottom",
+    description: "keymap.bottom",
     hint: { group: "nav" },
     run: ({ app }) => {
       app.ui.moveDown(undefined, true);
@@ -30,7 +30,7 @@ export const listNavigationBindings: KeyBinding[] = [
     keys: ["j", "arrowdown"],
     modes: ["normal", "visual"],
     scope: "list",
-    description: "Move down",
+    description: "keymap.down",
     hint: { group: "nav" },
     run: ({ app }) => {
       app.ui.moveDown(1);
@@ -42,7 +42,7 @@ export const listNavigationBindings: KeyBinding[] = [
     keys: ["k", "arrowup"],
     modes: ["normal", "visual"],
     scope: "list",
-    description: "Move up",
+    description: "keymap.up",
     hint: { group: "nav" },
     run: ({ app }) => {
       app.ui.moveUp(1);
@@ -54,7 +54,7 @@ export const listNavigationBindings: KeyBinding[] = [
     keys: ["ctrl+d", "ctrl+arrowdown"],
     modes: ["normal", "visual"],
     scope: "list",
-    description: "Move 5 down",
+    description: "keymap.pageDown",
     hint: { group: "nav" },
     run: ({ app }) => {
       app.ui.moveDown(5);
@@ -66,7 +66,7 @@ export const listNavigationBindings: KeyBinding[] = [
     keys: ["ctrl+u", "ctrl+arrowup"],
     modes: ["normal", "visual"],
     scope: "list",
-    description: "Move 5 up",
+    description: "keymap.pageUp",
     hint: { group: "nav" },
     run: ({ app }) => {
       app.ui.moveUp(5);

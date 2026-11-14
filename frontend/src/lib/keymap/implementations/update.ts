@@ -6,7 +6,7 @@ import {
   ToDo,
   type ItemStatus,
 } from "../../../types/backend";
-import { statusMapper } from "../../../utils/status";
+import type { TextKey } from "../../i18n";
 import type { KeyBinding } from "../types";
 
 const statusToKey = {
@@ -22,7 +22,7 @@ const updateStatusBinds = (status: ItemStatus): KeyBinding => ({
   keys: [statusToKey[status]],
   modes: ["normal"],
   scope: "list",
-  description: statusMapper[status],
+  description: `keymap.status.${status}` as TextKey,
   hint: {
     group: "item",
   },
@@ -45,7 +45,7 @@ const bulkUpdateStatusBinds = (status: ItemStatus): KeyBinding => ({
   keys: [`${statusToKey[status]}`],
   modes: ["normal"],
   scope: "list",
-  description: `Bulk ${statusMapper[status]}`,
+  description: `keymap.bulk.${status}` as TextKey,
   hint: {
     group: "item",
   },

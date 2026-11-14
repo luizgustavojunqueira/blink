@@ -12,29 +12,23 @@ const stubLanguages = (languages: string[]) =>
   vi.stubGlobal("navigator", { ...navigator, languages, language: languages[0] });
 
 describe("t()", () => {
-  it("returns the english text as is", () => {
-    expect(t("Filter items")).toBe("Filter items");
+  it("returns the english text of a key", () => {
+    expect(t("command.filter")).toBe("Filter items");
   });
 
   it("fills in the params", () => {
-    expect(t("Unknown command: {name}", { name: "foo" })).toBe("Unknown command: foo");
+    expect(t("error.unknownCommand", { name: "foo" })).toBe("Unknown command: foo");
   });
 
   it("leaves a placeholder without a param untouched", () => {
-    expect(t("Unknown command: {name}")).toBe("Unknown command: {name}");
+    expect(t("error.unknownCommand")).toBe("Unknown command: {name}");
   });
 
   it("translates once the language is portuguese", () => {
     applyLanguage("pt");
 
-    expect(t("Filter items")).toBe(pt["Filter items"]);
-    expect(t("Unknown command: {name}", { name: "foo" })).toBe(pt["Unknown command: {name}"].replace("{name}", "foo"));
-  });
-
-  it("falls back to english for text without a translation", () => {
-    applyLanguage("pt");
-
-    expect(t("not a real message")).toBe("not a real message");
+    expect(t("command.filter")).toBe(pt["command.filter"]);
+    expect(t("error.unknownCommand", { name: "foo" })).toBe(pt["error.unknownCommand"].replace("{name}", "foo"));
   });
 });
 

@@ -6,7 +6,7 @@ export const markBindings: KeyBinding[] = [
     keys: ["space"],
     modes: ["normal"],
     scope: "list",
-    description: "Toggle marked",
+    description: "keymap.mark",
     hint: { group: "item" },
 
     when: ({ pane }) => {

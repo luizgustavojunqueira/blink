@@ -1,39 +1,35 @@
 import { Archived, Canceled, Done, InProgress, ToDo } from "../../../types/backend";
 import { STATUS_MODIFIER } from "../delimiters";
 import type { CommandDefinition } from "../../commands/types";
-import { toPromptOption, type PromptOption } from "../../promptOptions";
+import { t, type TextKey } from "../../i18n";
+import { toPromptOption } from "../../promptOptions";
 import { VALID_STATUS } from "../../validator";
 import { extractDelimited } from "../extract";
 
-const STATUS_LIST: PromptOption[] = [
+const STATUS_LIST: { name: string; description: TextKey; value: string }[] = [
   {
-    kind: "STATUS",
     name: "To Do",
-    description: "Item is waiting to be started",
+    description: "status.TODO",
     value: ToDo,
   },
   {
-    kind: "STATUS",
     name: "In Progress",
-    description: "Item is currently being worked on",
+    description: "status.IN_PROGRESS",
     value: InProgress,
   },
   {
-    kind: "STATUS",
     name: "Done",
-    description: "Item has been completed",
+    description: "status.DONE",
     value: Done,
   },
   {
-    kind: "STATUS",
     name: "Canceled",
-    description: "Item was canceled",
+    description: "status.CANCELED",
     value: Canceled,
   },
   {
-    kind: "STATUS",
     name: "Archived",
-    description: "Item is archived",
+    description: "status.ARCHIVED",
     value: Archived,
   },
 ];
@@ -41,16 +37,16 @@ const STATUS_LIST: PromptOption[] = [
 export const statusModifier: CommandDefinition = {
   id: STATUS_MODIFIER,
   displayName: STATUS_MODIFIER,
-  description: "Filter by status",
-  fieldLabel: "Status",
+  description: "modifier.filterStatus",
+  fieldLabel: "modifier.status",
   getOptions: (rawArgs) => {
     const filter = rawArgs.trim().toUpperCase();
 
-    return STATUS_LIST.filter((t) => t.value.toUpperCase().includes(filter)).map((t) =>
+    return STATUS_LIST.filter((o) => o.value.toUpperCase().includes(filter)).map((o) =>
       toPromptOption("STATUS", {
-        name: t.name,
-        description: t.description,
-        value: t.value,
+        name: o.name,
+        description: t(o.description),
+        value: o.value,
       }),
     );
   },

@@ -1,4 +1,5 @@
 import type { KeyQueryContext } from "../keymap/types";
+import type { TextKey } from "../i18n";
 import type { PromptOption } from "../promptOptions";
 import type { AppContext } from "../types";
 
@@ -15,8 +16,8 @@ export type CommandContext = {
 export type CommandDefinition<TOptions = any> = {
   id: string;
   displayName: string;
-  description: string;
-  fieldLabel?: string;
+  description: TextKey;
+  fieldLabel?: TextKey;
   when?: (ctx: KeyQueryContext) => boolean;
   modifiers?: readonly string[];
 

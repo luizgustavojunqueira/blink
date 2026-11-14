@@ -1,4 +1,4 @@
-import { t } from "../lib/i18n";
+import { translateApiError } from "../lib/i18n";
 
 const BASE_URL = "/api";
 
@@ -23,18 +23,11 @@ function parseJson(body: string): Record<string, unknown> | null {
   }
 }
 
-function translated(code: string | null, message: string) {
-  if (!code) return message;
-  const key = `api.${code}`;
-  const text = t(key);
-  return text === key ? message : text;
-}
-
 function toApiError(body: string, status: number) {
   const parsed = parseJson(body);
   if (typeof parsed?.message === "string") {
     const code = typeof parsed.code === "string" ? parsed.code : null;
-    return new ApiError(translated(code, parsed.message), code, status);
+    return new ApiError(code ? translateApiError(code, parsed.message) : parsed.message, code, status);
   }
   return new ApiError(body.trim() || `HTTP ${status}`, null, status);
 }

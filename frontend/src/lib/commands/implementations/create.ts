@@ -29,7 +29,7 @@ const CREATE_MODIFIERS = [
 export const createCommand: CommandDefinition = {
   id: "create",
   displayName: "create",
-  description: "Create a new item",
+  description: "command.create",
   strictArgPosition: false,
   when: ({ pane }) => pane.type === "list",
   modifiers: CREATE_MODIFIERS,
@@ -59,16 +59,16 @@ export function parseCreate(raw: string): ParseCreateResult {
   const { text, values, invalid } = parseModifiers(raw);
 
   if (text === "") {
-    return { ok: false, error: t("Title is required") };
+    return { ok: false, error: t("error.titleRequired") };
   }
 
-  const status = only(values[STATUS_MODIFIER], invalid[STATUS_MODIFIER], t("status"));
+  const status = only(values[STATUS_MODIFIER], invalid[STATUS_MODIFIER], t("field.status"));
   if (!status.ok) return status;
 
-  const priority = only(values[PRIORITY_MODIFIER], invalid[PRIORITY_MODIFIER], t("priority"));
+  const priority = only(values[PRIORITY_MODIFIER], invalid[PRIORITY_MODIFIER], t("field.priority"));
   if (!priority.ok) return priority;
 
-  const type = only(values[TYPE_MODIFIER], invalid[TYPE_MODIFIER], t("type"));
+  const type = only(values[TYPE_MODIFIER], invalid[TYPE_MODIFIER], t("field.type"));
   if (!type.ok) return type;
 
   const due = singleDue(values[DUE_MODIFIER], invalid[DUE_MODIFIER]);

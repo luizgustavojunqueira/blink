@@ -42,7 +42,7 @@ export type ParsedKeys = { keys: string[] } | { error: string };
 
 function parseToken(raw: string): { key: string } | { error: string } {
   const match = /^((?:[a-z]+\+)*)(.+)$/i.exec(raw);
-  if (!match) return { error: t('"{key}" is not a key', { key: raw }) };
+  if (!match) return { error: t("config.notAKey", { key: raw }) };
 
   const mods = match[1]
     .split("+")
@@ -53,20 +53,20 @@ function parseToken(raw: string): { key: string } | { error: string } {
   for (const m of mods) {
     if (!(MODIFIERS as readonly string[]).includes(m)) {
       return {
-        error: t('"{key}" is not a modifier, use ctrl, alt, meta or shift', { key: m }),
+        error: t("config.notAModifier", { key: m }),
       };
     }
   }
   if (new Set(mods).size !== mods.length)
-    return { error: t('"{key}" repeats a modifier', { key: raw }) };
+    return { error: t("config.repeatedModifier", { key: raw }) };
 
   if (key.length > 1) {
     const lower = key.toLowerCase();
     key = ALIASES[lower] ?? lower;
-    if (!NAMED_KEYS.has(key)) return { error: t('"{key}" is not a key', { key: match[2] }) };
+    if (!NAMED_KEYS.has(key)) return { error: t("config.notAKey", { key: match[2] }) };
   } else if (mods.includes("shift")) {
     return {
-      error: t('write the character itself instead of "{key}" (e.g. G, not shift+g)', { key: raw }),
+      error: t("config.writeCharacter", { key: raw }),
     };
   }
 
@@ -81,7 +81,7 @@ export function parseKeys(input: string): ParsedKeys {
     const tokens = alternative.trim().split(/\s+/).filter(Boolean);
     if (tokens.length === 0) continue;
     if (tokens.length > MAX_SEQUENCE) {
-      return { error: t("a sequence can have at most {count} keys", { count: MAX_SEQUENCE }) };
+      return { error: t("config.sequenceTooLong", { count: MAX_SEQUENCE }) };
     }
 
     const seq: string[] = [];
@@ -96,7 +96,7 @@ export function parseKeys(input: string): ParsedKeys {
   }
 
   if (keys.length > MAX_ALTERNATIVES) {
-    return { error: t("at most {count} alternatives", { count: MAX_ALTERNATIVES }) };
+    return { error: t("config.tooManyAlternatives", { count: MAX_ALTERNATIVES }) };
   }
 
   return { keys };

@@ -22,7 +22,10 @@ interface IPrompt {
 function PromptComponent({ paneId }: IPrompt) {
   const app = getAppContext();
   const message = useUiStore((s) => (s.notice?.paneId === paneId ? s.notice.text : ""));
-  const setMessage = useCallback((text: string) => useUiStore.getState().notify(paneId, text), [paneId]);
+  const setMessage = useCallback(
+    (text: string) => useUiStore.getState().notify(paneId, text),
+    [paneId],
+  );
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const prompt = usePaneValue(paneId, selectPrompt);

@@ -188,10 +188,11 @@ const withPaneSync =
   (set, get, api) =>
     config(
       (partial) => {
-        const patch = dropStaleRowEdit(
-          typeof partial === "function" ? partial(get()) : partial,
-          get().rowEdit,
-        );
+        const current = get();
+        const next = typeof partial === "function" ? partial(current) : partial;
+        if (next === current) return;
+
+        const patch = dropStaleRowEdit(next, current.rowEdit);
 
         const prevActiveId = get().activePaneId;
         const focusLeft = !!patch.activePaneId && patch.activePaneId !== prevActiveId;
@@ -244,7 +245,7 @@ export const useUiStore = create<UiStore>(
     setFieldState: (key, state) =>
       set((s) => {
         if (!state) {
-          if (!(key in s.fieldStates)) return {};
+          if (!(key in s.fieldStates)) return s;
           const { [key]: _, ...rest } = s.fieldStates;
           return { fieldStates: rest };
         }
@@ -260,7 +261,7 @@ export const useUiStore = create<UiStore>(
     setRendered: (paneId, newGuids, newTypes) =>
       set((s) => {
         const pane = findPane(s.panes, paneId);
-        if (!pane || pane.type !== "list") return {};
+        if (!pane || pane.type !== "list") return s;
 
         if (
           pane.renderedGuids.length === newGuids.length &&
@@ -268,7 +269,7 @@ export const useUiStore = create<UiStore>(
             (guid, i) => guid === newGuids[i] && pane.renderedTypes[guid] === newTypes[guid],
           )
         ) {
-          return {};
+          return s;
         }
 
         const rendered = new Set(newGuids);
@@ -299,7 +300,7 @@ export const useUiStore = create<UiStore>(
     moveDown: (steps = 1, all = false) =>
       set((s) => {
         const pane = findPane(s.panes, s.activePaneId);
-        if (!pane || pane.type !== "list" || pane.renderedGuids.length === 0) return {};
+        if (!pane || pane.type !== "list" || pane.renderedGuids.length === 0) return s;
 
         if (all) {
           return {
@@ -323,7 +324,7 @@ export const useUiStore = create<UiStore>(
           newIndex = Math.max(0, Math.min(steps - 1, pane.renderedGuids.length - 1));
         }
 
-        if (pane.selectedGuid === pane.renderedGuids[newIndex]) return {};
+        if (pane.selectedGuid === pane.renderedGuids[newIndex]) return s;
 
         return {
           panes: mapActivePane(s.panes, s.activePaneId, {
@@ -336,7 +337,7 @@ export const useUiStore = create<UiStore>(
     moveUp: (steps = 1, all = false) =>
       set((s) => {
         const pane = findPane(s.panes, s.activePaneId);
-        if (!pane || pane.type !== "list" || pane.renderedGuids.length === 0) return {};
+        if (!pane || pane.type !== "list" || pane.renderedGuids.length === 0) return s;
         if (all) {
           return {
             panes: mapActivePane(s.panes, s.activePaneId, {
@@ -359,7 +360,7 @@ export const useUiStore = create<UiStore>(
           newIndex = Math.max(0, pane.renderedGuids.length - steps);
         }
 
-        if (pane.selectedGuid === pane.renderedGuids[newIndex]) return {};
+        if (pane.selectedGuid === pane.renderedGuids[newIndex]) return s;
 
         return {
           panes: mapActivePane(s.panes, s.activePaneId, {
@@ -372,7 +373,7 @@ export const useUiStore = create<UiStore>(
     setPrompt: (prompt) =>
       set((s) => {
         const pane = findPane(s.panes, s.activePaneId);
-        if (!pane || pane.type !== "list" || pane.prompt === prompt) return {};
+        if (!pane || pane.type !== "list" || pane.prompt === prompt) return s;
         return {
           panes: mapActivePane(s.panes, s.activePaneId, { ...pane, prompt }),
         };
@@ -381,7 +382,7 @@ export const useUiStore = create<UiStore>(
     setFilter: (filter) =>
       set((s) => {
         const pane = findPane(s.panes, s.activePaneId);
-        if (!pane || pane.type !== "list") return {};
+        if (!pane || pane.type !== "list") return s;
         return {
           panes: mapActivePane(s.panes, s.activePaneId, { ...pane, filter }),
         };
@@ -390,7 +391,7 @@ export const useUiStore = create<UiStore>(
     select: (paneId, selectedGuid) =>
       set((s) => {
         const pane = findPane(s.panes, paneId);
-        if (!pane || pane.type !== "list" || pane.selectedGuid === selectedGuid) return {};
+        if (!pane || pane.type !== "list" || pane.selectedGuid === selectedGuid) return s;
 
         const isVisualInActivePane = s.mode === "visual" && s.activePaneId === paneId;
 
@@ -404,11 +405,14 @@ export const useUiStore = create<UiStore>(
     toggleMarked: (paneId, itemGuid) =>
       set((s) => {
         const pane = findPane(s.panes, paneId);
-        if (!pane || pane.type !== "list") return {};
+        if (!pane || pane.type !== "list") return s;
 
-        const newSet = new Set(pane.markedGuids);
-        if (newSet.has(itemGuid)) newSet.delete(itemGuid);
-        else newSet.add(itemGuid);
+        const inVisual = s.mode === "visual" && s.activePaneId === paneId;
+        const newSet = new Set(inVisual ? commitVisualSelection(pane).markedGuids : pane.markedGuids);
+        if (!inVisual || !newSet.has(itemGuid)) {
+          if (newSet.has(itemGuid)) newSet.delete(itemGuid);
+          else newSet.add(itemGuid);
+        }
 
         return {
           activePaneId: paneId,
@@ -424,7 +428,7 @@ export const useUiStore = create<UiStore>(
     selectPane: (paneId, mode: Mode = "normal") =>
       set((s) => {
         const pane = findPane(s.panes, paneId);
-        if (!pane) return {};
+        if (!pane) return s;
 
         return {
           activePaneId: paneId,
@@ -435,7 +439,7 @@ export const useUiStore = create<UiStore>(
     selectField: (paneId: string, selectedField: DetailField) =>
       set((s) => {
         const pane = findPane(s.panes, paneId);
-        if (!pane || pane.type !== "detail" || pane.selectedField === selectedField) return {};
+        if (!pane || pane.type !== "detail" || pane.selectedField === selectedField) return s;
         return {
           activePaneId: paneId,
           panes: mapActivePane(s.panes, paneId, { ...pane, selectedField }),
@@ -447,10 +451,10 @@ export const useUiStore = create<UiStore>(
     toggleVisual: (anchorGuid) =>
       set((s) => {
         const pane = findPane(s.panes, s.activePaneId);
-        if (!pane || pane.type !== "list") return {};
+        if (!pane || pane.type !== "list") return s;
 
         const anchor = anchorGuid ?? pane.selectedGuid;
-        if (!anchor) return {};
+        if (!anchor) return s;
 
         const isEntering = s.mode === "normal";
         return {
@@ -465,7 +469,7 @@ export const useUiStore = create<UiStore>(
     enterInsert: (seed) =>
       set((s) => {
         const pane = findPane(s.panes, s.activePaneId);
-        if (!pane) return {};
+        if (!pane) return s;
         if (pane.type !== "list") return { mode: "insert" };
         const prompt = seed === undefined ? pane.prompt : pane.prompt + seed;
         return {
@@ -492,7 +496,7 @@ export const useUiStore = create<UiStore>(
         }
 
         const pane = findPane(s.panes, s.activePaneId);
-        if (!pane) return {};
+        if (!pane) return s;
 
         if (pane.type === "list") {
           if (pane.prompt !== "" || hasUserFilter(pane)) {
@@ -521,10 +525,10 @@ export const useUiStore = create<UiStore>(
               }),
             };
           }
-          return {};
+          return s;
         }
 
-        if (s.panes.length <= 1) return {};
+        if (s.panes.length <= 1) return s;
         const panes = s.panes.slice(0, -1);
         return { panes, activePaneId: panes[panes.length - 1].id };
       }),
@@ -538,7 +542,7 @@ export const useUiStore = create<UiStore>(
 
     popPane: () =>
       set((s) => {
-        if (s.panes.length <= 1) return {};
+        if (s.panes.length <= 1) return s;
         const panes = s.panes.slice(0, -1);
         return { panes, activePaneId: panes[panes.length - 1].id };
       }),
@@ -546,7 +550,7 @@ export const useUiStore = create<UiStore>(
     openChildPane: (itemGuid, paneType) =>
       set((s) => {
         const idx = s.panes.findIndex((p) => p.id === s.activePaneId);
-        if (idx === -1) return {};
+        if (idx === -1) return s;
 
         const child = s.panes[idx + 1];
 
@@ -571,7 +575,7 @@ export const useUiStore = create<UiStore>(
           };
         }
 
-        return {};
+        return s;
       }),
 
     moveRight: () =>
@@ -586,7 +590,7 @@ export const useUiStore = create<UiStore>(
           hi,
         );
         const next = s.panes[Math.min(i + 1, hi)];
-        if (!next || next.id === s.activePaneId) return {};
+        if (!next || next.id === s.activePaneId) return s;
         return { activePaneId: next.id };
       }),
 
@@ -602,7 +606,7 @@ export const useUiStore = create<UiStore>(
           hi,
         );
         const prev = s.panes[Math.max(i - 1, lo)];
-        if (!prev || prev.id === s.activePaneId) return {};
+        if (!prev || prev.id === s.activePaneId) return s;
         return { activePaneId: prev.id };
       }),
 
@@ -636,7 +640,7 @@ export const useUiStore = create<UiStore>(
             : active?.type === "detail"
               ? active.itemGuid
               : null;
-        if (!guid) return {};
+        if (!guid) return s;
 
         const child = s.panes[idx + 1];
         if (child?.type === "history" && child.itemGuid === guid) return { activePaneId: child.id };
@@ -649,8 +653,8 @@ export const useUiStore = create<UiStore>(
       set((s) => {
         const pane = findPane(s.panes, paneId);
         if (!pane || (pane.type !== "settings" && pane.type !== "profile" && pane.type !== "history"))
-          return {};
-        if (pane.selectedRow === rowId && s.activePaneId === paneId) return {};
+          return s;
+        if (pane.selectedRow === rowId && s.activePaneId === paneId) return s;
         return {
           activePaneId: paneId,
           panes: mapActivePane(s.panes, paneId, { ...pane, selectedRow: rowId }),
@@ -660,7 +664,7 @@ export const useUiStore = create<UiStore>(
     moveField: (dir: 1 | -1) =>
       set((s) => {
         const pane = findPane(s.panes, s.activePaneId);
-        if (!pane || pane.type !== "detail") return {};
+        if (!pane || pane.type !== "detail") return s;
         const idx = pane.selectedField ? DETAIL_FIELDS.indexOf(pane.selectedField) : -1;
         const next = Math.min(Math.max(idx + dir, 0), DETAIL_FIELDS.length - 1);
         return {
@@ -674,7 +678,7 @@ export const useUiStore = create<UiStore>(
     startRowEdit: (paneId, guid, draft, field = "title") =>
       set((s) => {
         const pane = findPane(s.panes, paneId);
-        if (!pane || pane.type !== "list" || !pane.renderedGuids.includes(guid)) return {};
+        if (!pane || pane.type !== "list" || !pane.renderedGuids.includes(guid)) return s;
         return {
           activePaneId: paneId,
           mode: "edit",
@@ -689,7 +693,7 @@ export const useUiStore = create<UiStore>(
 
     moveRowField: (dir) =>
       set((s) => {
-        if (!s.rowEdit) return {};
+        if (!s.rowEdit) return s;
         const idx = ROW_FIELDS.indexOf(s.rowEdit.field) + dir;
         const field = ROW_FIELDS[(idx + ROW_FIELDS.length) % ROW_FIELDS.length];
         return { rowEdit: { ...s.rowEdit, field } };
@@ -697,9 +701,9 @@ export const useUiStore = create<UiStore>(
 
     setRowDraft: (value) =>
       set((s) => {
-        if (!s.rowEdit) return {};
+        if (!s.rowEdit) return s;
         const { field, draft, invalid } = s.rowEdit;
-        if (draft[field] === value) return {};
+        if (draft[field] === value) return s;
         return {
           rowEdit: {
             ...s.rowEdit,

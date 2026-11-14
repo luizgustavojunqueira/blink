@@ -1,4 +1,3 @@
-import { newId } from "../../lib/id";
 import { memo } from "react";
 import { useUiStore } from "../../stores/ui";
 import {
@@ -10,8 +9,7 @@ import {
   failureMessage,
   useRowState,
 } from "../../hooks/useRowState";
-import { createDetailPane } from "../../lib/pane/factories";
-import type { GetItemResponse } from "../../types/backend";
+import { Group, type GetItemResponse } from "../../types/backend";
 import { priorityColor, priorityMapper, statusColor, statusMapper } from "../../utils/status";
 import { formatDue } from "../../lib/dates/due";
 import { t } from "../../lib/i18n";
@@ -89,14 +87,20 @@ function ItemComponent({ item, paneId }: IItem) {
     <li
       data-item-guid={item.guid}
       onClick={(e) => {
-        if (isTouch()) tapItem(paneId, item, e.target);
-        else useUiStore.getState().select(paneId, item.guid);
+        if (isTouch()) {
+          tapItem(paneId, item, e.target);
+          return;
+        }
+        const ui = useUiStore.getState();
+        ui.select(paneId, item.guid);
+        const visual = ui.mode === "visual" && ui.activePaneId === paneId;
+        if (ui.activePaneId !== paneId || (ui.mode !== "normal" && !visual)) ui.selectPane(paneId, "normal");
       }}
       onDoubleClick={() => {
         if (isTouch()) return;
         const ui = useUiStore.getState();
         ui.select(paneId, item.guid);
-        ui.pushPane(createDetailPane(newId(), item.guid));
+        ui.openChildPane(item.guid, item.type === Group ? "list" : "detail");
       }}
       className={[
         "group flex w-full flex-row items-center gap-3 py-1.5 pr-4",
@@ -115,7 +119,7 @@ function ItemComponent({ item, paneId }: IItem) {
         type="button"
         tabIndex={-1}
         aria-pressed={isMarked}
-        aria-label={`Toggle marked: ${item.title}`}
+        aria-label={t("list.toggleMarked", { title: item.title })}
         onClick={(e) => {
           e.stopPropagation();
           useUiStore.getState().toggleMarked(paneId, item.guid);

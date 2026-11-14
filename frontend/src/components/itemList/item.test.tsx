@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { useUiStore } from "../../stores/ui";
+import { createDetailPane, createRootPane } from "../../lib/pane/factories";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Item from "./item";
 import type { GetItemResponse } from "../../types/backend";
@@ -161,5 +163,32 @@ describe("Item due date", () => {
 
   it("mutes the due date of finished items", () => {
     expect(dueLabel({ due_date: "2026-11-10", status: "DONE" })).toHaveClass("text-fg-muted");
+  });
+
+  it("activates its pane when the already selected row is clicked", () => {
+    const root = createRootPane();
+    root.renderedGuids = ["1"];
+    root.selectedGuid = "1";
+    const detail = createDetailPane("d1", "1");
+    useUiStore.setState({ mode: "insert", panes: [root, detail], activePaneId: "d1" });
+    render(<Item item={makeItem()} paneId="root" />);
+
+    fireEvent.click(screen.getByText("Test item"));
+
+    expect(useUiStore.getState().activePaneId).toBe("root");
+    expect(useUiStore.getState().mode).toBe("normal");
+  });
+
+  it("opens a group as a list on double-click, like l", () => {
+    const root = createRootPane();
+    root.renderedGuids = ["g"];
+    root.renderedTypes = { g: "GROUP" };
+    useUiStore.setState({ mode: "normal", panes: [root], activePaneId: root.id });
+    render(<Item item={makeItem({ guid: "g", type: "GROUP" })} paneId="root" />);
+
+    fireEvent.doubleClick(screen.getByText("Test item"));
+
+    const panes = useUiStore.getState().panes;
+    expect(panes.at(-1)?.type).toBe("list");
   });
 });

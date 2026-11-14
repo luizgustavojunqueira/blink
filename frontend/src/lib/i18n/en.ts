@@ -31,6 +31,7 @@ export const en = {
   "history.empty": "no changes yet",
   "history.removedUser": "removed user",
   "history.agent": "{name} (agent)",
+  "list.toggleMarked": "Toggle marked: {title}",
 
   "field.title": "title",
   "field.description": "description",

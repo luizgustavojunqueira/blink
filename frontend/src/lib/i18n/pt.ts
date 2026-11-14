@@ -33,6 +33,7 @@ export const pt: Record<TextKey | `api.${string}`, string> = {
   "history.empty": "nenhuma alteração ainda",
   "history.removedUser": "usuário removido",
   "history.agent": "{name} (agente)",
+  "list.toggleMarked": "Marcar ou desmarcar: {title}",
 
   "field.title": "título",
   "field.description": "descrição",

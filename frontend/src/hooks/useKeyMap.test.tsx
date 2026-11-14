@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { eventToKey, useKeyMap } from "./useKeyMap";
+import { eventToKey, KEY_SEQUENCE_TIMEOUT_MS, useKeyMap } from "./useKeyMap";
 import { useUiStore } from "../stores/ui";
 import type { AppContext } from "../lib/types";
 import { Done } from "../types/backend";
@@ -197,5 +197,25 @@ describe("useKeyMap", () => {
     press("G");
 
     expect(firstPane().selectedGuid).toBe("c");
+  });
+
+  it("forgets a pending sequence after the timeout, so a stray key does not combine later", () => {
+    vi.useFakeTimers();
+    try {
+      seedRoot(["a", "b", "c"], "c");
+      renderHook(() => useKeyMap(makeApp()));
+
+      press("g");
+      expect(useUiStore.getState().currentKeySeq).toBe("g");
+
+      vi.advanceTimersByTime(KEY_SEQUENCE_TIMEOUT_MS + 1);
+      expect(useUiStore.getState().currentKeySeq).toBe("");
+
+      press("g");
+      expect(firstPane().selectedGuid).toBe("c");
+      expect(useUiStore.getState().currentKeySeq).toBe("g");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

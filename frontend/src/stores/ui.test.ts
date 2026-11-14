@@ -787,6 +787,30 @@ describe("ui store: selectPane", () => {
 });
 
 describe("ui store: toggleMarked", () => {
+  it("keeps the visual range when a checkbox is clicked during visual mode", () => {
+    seedRoot(["a", "b", "c", "d"], "a");
+    state().toggleVisual("a");
+    state().moveDown(2);
+
+    state().toggleMarked("root", "d");
+
+    expect(state().mode).toBe("normal");
+    expect([...firstPane().markedGuids].sort()).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("does not wake subscribers when nothing changes", () => {
+    seedRoot(["a"], "a");
+    let calls = 0;
+    const stop = useUiStore.subscribe(() => calls++);
+
+    state().select("root", "a");
+    state().moveLeft();
+    state().popPane();
+    stop();
+
+    expect(calls).toBe(0);
+  });
+
   it("marks the given item", () => {
     seedRoot(["a", "b"], "a");
 

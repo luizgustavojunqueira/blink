@@ -6,11 +6,15 @@ import { isPrefix, resolve } from "../lib/keymap/registry";
 import { isTextEntry, isTouch } from "../lib/touch";
 import { queryContext } from "../lib/keymap/context";
 
+export const KEY_SEQUENCE_TIMEOUT_MS = 600;
+
 export function useKeyMap(app: AppContext) {
   const appRef = useRef(app);
   appRef.current = app;
 
   useEffect(() => {
+    let expire: ReturnType<typeof setTimeout> | undefined;
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing) return;
 
@@ -27,6 +31,7 @@ export function useKeyMap(app: AppContext) {
 
       const pending = state.currentKeySeq;
       if (pending !== "") {
+        clearTimeout(expire);
         state.setCurrentKeySeq("");
       }
 
@@ -41,13 +46,17 @@ export function useKeyMap(app: AppContext) {
             pane,
             itemType: ctxQuery.itemType,
           };
-          if (binding.run(ctxRun, key) == false) return;
+          if (binding.run(ctxRun, key) === false) return;
           e.preventDefault();
           return;
         }
 
         if (isPrefix(seq, ctxQuery)) {
           state.setCurrentKeySeq(seq);
+          clearTimeout(expire);
+          expire = setTimeout(() => {
+            if (useUiStore.getState().currentKeySeq === seq) useUiStore.getState().setCurrentKeySeq("");
+          }, KEY_SEQUENCE_TIMEOUT_MS);
           e.preventDefault();
           return;
         }
@@ -55,7 +64,10 @@ export function useKeyMap(app: AppContext) {
     };
 
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      clearTimeout(expire);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, []);
 }
 

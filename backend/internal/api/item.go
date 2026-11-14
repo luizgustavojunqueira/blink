@@ -1,70 +1,46 @@
 package api
 
 import (
-	"encoding/json"
-	"github.com/luizgustavojunqueira/blink/internal/apperr"
 	"net/http"
 	"strings"
 
+	"github.com/luizgustavojunqueira/blink/internal/apperr"
 	"github.com/luizgustavojunqueira/blink/internal/models"
 )
 
 func (a *API) GetTags(w http.ResponseWriter, r *http.Request) {
-	tagsResponse, err := a.itemService.GetTags(r.Context())
+	tags, err := a.itemService.GetTags(r.Context())
 	if err != nil {
-		apperr.Write(w, http.StatusInternalServerError, err)
+		apperr.Respond(w, err)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	if err = json.NewEncoder(w).Encode(tagsResponse); err != nil {
-		apperr.Write(w, http.StatusInternalServerError, apperr.ErrInternal)
-		return
-	}
+	writeJSON(w, http.StatusOK, tags)
 }
 
 func (a *API) BulkUpdateItem(w http.ResponseWriter, r *http.Request) {
-	var bulkUpdItemReq models.BulkUpdateItemRequest
-	err := json.NewDecoder(r.Body).Decode(&bulkUpdItemReq)
+	var req models.BulkUpdateItemRequest
+	if !decode(w, r, &req) {
+		return
+	}
+
+	items, err := a.itemService.BulkUpdateItem(r.Context(), req)
 	if err != nil {
-
-		apperr.Write(w, http.StatusBadRequest, apperr.ErrBadRequest)
+		apperr.Respond(w, err)
 		return
 	}
 
-	if err = bulkUpdItemReq.Validate(); err != nil {
-
-		apperr.Write(w, http.StatusBadRequest, err)
-		return
-	}
-
-	bulkUpdResponse, err := a.itemService.BulkUpdateItem(r.Context(), bulkUpdItemReq)
-	if err != nil {
-		apperr.Write(w, http.StatusInternalServerError, err)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	if err = json.NewEncoder(w).Encode(bulkUpdResponse); err != nil {
-		apperr.Write(w, http.StatusInternalServerError, apperr.ErrInternal)
-		return
-	}
+	writeJSON(w, http.StatusOK, items)
 }
 
 func (a *API) DeleteItems(w http.ResponseWriter, r *http.Request) {
 	var req models.ItemGuidsRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		apperr.Write(w, http.StatusBadRequest, apperr.ErrBadRequest)
-		return
-	}
-
-	if err := req.Validate(); err != nil {
-		apperr.Write(w, http.StatusBadRequest, err)
+	if !decode(w, r, &req) {
 		return
 	}
 
 	if err := a.itemService.DeleteItems(r.Context(), req); err != nil {
-		apperr.Write(w, http.StatusInternalServerError, err)
+		apperr.Respond(w, err)
 		return
 	}
 
@@ -73,114 +49,78 @@ func (a *API) DeleteItems(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) RestoreItems(w http.ResponseWriter, r *http.Request) {
 	var req models.ItemGuidsRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		apperr.Write(w, http.StatusBadRequest, apperr.ErrBadRequest)
-		return
-	}
-
-	if err := req.Validate(); err != nil {
-		apperr.Write(w, http.StatusBadRequest, err)
+	if !decode(w, r, &req) {
 		return
 	}
 
 	restored, err := a.itemService.RestoreItems(r.Context(), req)
 	if err != nil {
-		apperr.Write(w, http.StatusInternalServerError, err)
+		apperr.Respond(w, err)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	if err = json.NewEncoder(w).Encode(restored); err != nil {
-		apperr.Write(w, http.StatusInternalServerError, apperr.ErrInternal)
-		return
-	}
+	writeJSON(w, http.StatusOK, restored)
 }
 
 func (a *API) UpdateItem(w http.ResponseWriter, r *http.Request) {
-	var updateItemReq models.UpdateItemRequest
-	err := json.NewDecoder(r.Body).Decode(&updateItemReq)
+	var req models.UpdateItemRequest
+	if !decode(w, r, &req) {
+		return
+	}
+
+	item, err := a.itemService.UpdateItem(r.Context(), req)
 	if err != nil {
-		apperr.Write(w, http.StatusBadRequest, apperr.ErrBadRequest)
+		apperr.Respond(w, err)
 		return
 	}
 
-	if err = updateItemReq.Validate(); err != nil {
-		apperr.Write(w, http.StatusBadRequest, err)
-		return
-	}
-
-	updateResponse, err := a.itemService.UpdateItem(r.Context(), updateItemReq)
-	if err != nil {
-		apperr.Write(w, http.StatusInternalServerError, err)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	if err = json.NewEncoder(w).Encode(updateResponse); err != nil {
-		apperr.Write(w, http.StatusInternalServerError, apperr.ErrInternal)
-		return
-	}
+	writeJSON(w, http.StatusOK, item)
 }
 
 func (a *API) CreateItem(w http.ResponseWriter, r *http.Request) {
-	var createItemReq models.CreateItemRequest
-	err := json.NewDecoder(r.Body).Decode(&createItemReq)
+	var req models.CreateItemRequest
+	if !decode(w, r, &req) {
+		return
+	}
+
+	item, err := a.itemService.CreateItem(r.Context(), req)
 	if err != nil {
-		apperr.Write(w, http.StatusBadRequest, apperr.ErrBadRequest)
+		apperr.Respond(w, err)
 		return
 	}
 
-	if err = createItemReq.Validate(); err != nil {
-		apperr.Write(w, http.StatusBadRequest, err)
-		return
-	}
-
-	itemResponse, err := a.itemService.CreateItem(r.Context(), createItemReq)
-	if err != nil {
-		apperr.Write(w, http.StatusInternalServerError, err)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	if err = json.NewEncoder(w).Encode(itemResponse); err != nil {
-		apperr.Write(w, http.StatusInternalServerError, apperr.ErrInternal)
-		return
-	}
+	writeJSON(w, http.StatusCreated, item)
 }
 
 func (a *API) GetItems(w http.ResponseWriter, r *http.Request) {
-	req := models.GetItemRequest{}
-	queryParams := r.URL.Query()
+	query := r.URL.Query()
 
-	req.Title = parseQueryValue[string](r.URL.Query().Get("title"))
-	req.Description = parseQueryValue[string](r.URL.Query().Get("description"))
-
-	req.Status = toUpperCase(parseQueryList[models.ItemStatus](queryParams["status"]))
-	req.Priority = toUpperCase(parseQueryList[models.ItemPriority](queryParams["priority"]))
-	req.Type = toUpperCase(parseQueryList[models.ItemType](queryParams["type"]))
-	req.Tags = parseQueryList[string](queryParams["tags"])
-	req.Order = parseQueryList[string](queryParams["order"])
-	req.ParentID = parseQueryValue[string](r.URL.Query().Get("parent_id"))
-	req.Recursive = r.URL.Query().Get("recursive") == "true"
-	req.DueFrom = parseQueryValue[string](r.URL.Query().Get("due_from"))
-	req.DueTo = parseQueryValue[string](r.URL.Query().Get("due_to"))
+	req := models.GetItemRequest{
+		Title:       parseQueryValue[string](query.Get("title")),
+		Description: parseQueryValue[string](query.Get("description")),
+		Status:      toUpperCase(parseQueryList[models.ItemStatus](query["status"])),
+		Priority:    toUpperCase(parseQueryList[models.ItemPriority](query["priority"])),
+		Type:        toUpperCase(parseQueryList[models.ItemType](query["type"])),
+		Tags:        parseQueryList[string](query["tags"]),
+		Order:       parseQueryList[string](query["order"]),
+		ParentID:    parseQueryValue[string](query.Get("parent_id")),
+		Recursive:   query.Get("recursive") == "true",
+		DueFrom:     parseQueryValue[string](query.Get("due_from")),
+		DueTo:       parseQueryValue[string](query.Get("due_to")),
+	}
 
 	if err := req.Validate(); err != nil {
 		apperr.Write(w, http.StatusBadRequest, err)
 		return
 	}
 
-	itemsResponse, err := a.itemService.GetItems(r.Context(), req)
+	items, err := a.itemService.GetItems(r.Context(), req)
 	if err != nil {
-		apperr.Write(w, http.StatusInternalServerError, err)
+		apperr.Respond(w, err)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	if err = json.NewEncoder(w).Encode(itemsResponse); err != nil {
-		apperr.Write(w, http.StatusInternalServerError, apperr.ErrInternal)
-		return
-	}
+	writeJSON(w, http.StatusOK, items)
 }
 
 func toUpperCase[T ~string](s []T) []T {
@@ -214,13 +154,9 @@ func parseQueryValue[T ~string](val string) *T {
 func (a *API) GetItemHistory(w http.ResponseWriter, r *http.Request) {
 	history, err := a.itemService.GetItemHistory(r.Context(), r.PathValue("guid"))
 	if err != nil {
-		apperr.Write(w, http.StatusInternalServerError, err)
+		apperr.Respond(w, err)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	if err = json.NewEncoder(w).Encode(history); err != nil {
-		apperr.Write(w, http.StatusInternalServerError, apperr.ErrInternal)
-		return
-	}
+	writeJSON(w, http.StatusOK, history)
 }

@@ -165,7 +165,7 @@ func TestCreateItem(t *testing.T) {
 			name:         "Success",
 			requestBody:  models.CreateItemRequest{Title: "Build blink", Type: models.Task, Status: models.ToDo, Priority: models.Normal},
 			dbError:      nil,
-			expectedCode: http.StatusOK, // 200
+			expectedCode: http.StatusCreated,
 		},
 		{
 			name:         "Validation error (missing title)",

@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/luizgustavojunqueira/blink/internal/api"
 	"github.com/luizgustavojunqueira/blink/internal/apperr"
+	"github.com/luizgustavojunqueira/blink/internal/service"
 )
 
 func decodeError(t *testing.T, rr *httptest.ResponseRecorder) apperr.Response {
@@ -35,7 +37,9 @@ func TestErrors_CarryAStableCode(t *testing.T) {
 	}{
 		{"validation", `{"title":"","type":"TASK","status":"TODO","priority":"NORMAL"}`, nil, "title_required", "title is required", http.StatusBadRequest},
 		{"bad json", `{`, nil, "bad_request", "Failed to decode request body", http.StatusBadRequest},
-		{"unknown service error", `{"title":"x","type":"TASK","status":"TODO","priority":"NORMAL"}`, errors.New("database is locked"), "internal", "database is locked", http.StatusInternalServerError},
+		{"unknown service error", `{"title":"x","type":"TASK","status":"TODO","priority":"NORMAL"}`, errors.New("database is locked"), "internal", "internal error", http.StatusInternalServerError},
+		{"missing row", `{"title":"x","type":"TASK","status":"TODO","priority":"NORMAL"}`, sql.ErrNoRows, "not_found", "not found", http.StatusNotFound},
+		{"domain error", `{"title":"x","type":"TASK","status":"TODO","priority":"NORMAL"}`, service.ErrParentNotGroup, "parent_not_group", "parent is not of type Group", http.StatusBadRequest},
 	}
 
 	for _, tt := range tests {

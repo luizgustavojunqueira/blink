@@ -59,9 +59,9 @@ describe("api()", () => {
 
   it("keeps the backend message for a code it does not know", async () => {
     applyLanguage("pt");
-    respond(JSON.stringify({ code: "internal", message: "database is locked" }), { status: 500 });
+    respond(JSON.stringify({ code: "made_up", message: "something new" }), { status: 400 });
 
-    await expect(api("/items")).rejects.toMatchObject({ code: "internal", message: "database is locked" });
+    await expect(api("/items")).rejects.toMatchObject({ code: "made_up", message: "something new" });
     applyLanguage("en");
   });
 

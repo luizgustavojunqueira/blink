@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/luizgustavojunqueira/blink/internal/api"
+	"github.com/luizgustavojunqueira/blink/internal/apperr"
 	"github.com/luizgustavojunqueira/blink/ui"
 )
 
@@ -65,6 +66,10 @@ func (a *App) Start(port string) error {
 	mux.Handle("GET /api/agents", protected(a.api.GetAgents))
 	mux.Handle("POST /api/agents", protected(a.api.CreateAgent))
 	mux.Handle("DELETE /api/agents/{guid}", protected(a.api.DeleteAgent))
+
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
+		apperr.Respond(w, apperr.ErrNotFound)
+	})
 
 	if a.mcp != nil {
 		mux.Handle("/mcp", a.mcp)

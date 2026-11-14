@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"github.com/luizgustavojunqueira/blink/internal/apperr"
+	"net/http"
 	"strings"
 	"time"
 
@@ -22,6 +23,11 @@ var (
 	ErrAgentNameTaken = apperr.New("agent_name_taken", "an agent with this name already exists")
 	ErrAgentNotFound  = apperr.New("agent_not_found", "agent not found")
 )
+
+func init() {
+	apperr.Register(http.StatusConflict, ErrAgentNameTaken, ErrUsernameTaken)
+	apperr.Register(http.StatusNotFound, ErrAgentNotFound)
+}
 
 func hashToken(token string) string {
 	sum := sha256.Sum256([]byte(token))

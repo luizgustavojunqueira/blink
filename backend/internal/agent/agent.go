@@ -161,7 +161,7 @@ func newServer(svc ItemService) *mcp.Server {
 
 		item, err := svc.CreateItem(ctx, req)
 		if err != nil {
-			return nil, itemOutput{}, err
+			return nil, itemOutput{}, public(err)
 		}
 		return nil, itemOutput{Item: *item}, nil
 	})
@@ -192,7 +192,7 @@ func newServer(svc ItemService) *mcp.Server {
 
 		item, err := svc.UpdateItem(ctx, req)
 		if err != nil {
-			return nil, itemOutput{}, err
+			return nil, itemOutput{}, public(err)
 		}
 		return nil, itemOutput{Item: *item}, nil
 	})
@@ -207,8 +207,13 @@ func list(ctx context.Context, svc ItemService, req models.GetItemRequest) (*mcp
 
 	items, err := svc.GetItems(ctx, req)
 	if err != nil {
-		return nil, itemsOutput{}, err
+		return nil, itemsOutput{}, public(err)
 	}
 
 	return nil, itemsOutput{Items: items}, nil
+}
+
+func public(err error) error {
+	_, coded := apperr.Public(err)
+	return coded
 }

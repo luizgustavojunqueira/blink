@@ -20,7 +20,7 @@ func TestCreateAgent(t *testing.T) {
 		simulate   error
 		wantStatus int
 	}{
-		{"creates the agent", `{"name":"claude"}`, nil, http.StatusOK},
+		{"creates the agent", `{"name":"claude"}`, nil, http.StatusCreated},
 		{"rejects a blank name", `{"name":"  "}`, nil, http.StatusBadRequest},
 		{"rejects a broken body", `{`, nil, http.StatusBadRequest},
 		{"reports a taken name", `{"name":"claude"}`, service.ErrAgentNameTaken, http.StatusConflict},
@@ -39,7 +39,7 @@ func TestCreateAgent(t *testing.T) {
 				t.Fatalf("expected %d, got %d: %s", tc.wantStatus, rec.Code, rec.Body.String())
 			}
 
-			if tc.wantStatus == http.StatusOK {
+			if tc.wantStatus == http.StatusCreated {
 				var resp models.CreateAgentResponse
 				if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
 					t.Fatalf("failed to decode: %v", err)

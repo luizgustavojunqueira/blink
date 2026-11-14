@@ -18,7 +18,6 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteAgent(ctx context.Context, arg DeleteAgentParams) (int64, error)
 	DeleteExpiredSessions(ctx context.Context, expiresAt time.Time) error
-	DeleteItem(ctx context.Context, arg DeleteItemParams) error
 	DeleteSession(ctx context.Context, tokenHash string) error
 	DeleteUser(ctx context.Context, id int64) error
 	DeleteUserAgents(ctx context.Context, userID sql.NullInt64) error

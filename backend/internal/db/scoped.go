@@ -146,7 +146,13 @@ func (s *SQLStore) CreateAgent(ctx context.Context, arg CreateAgentParams) (Agen
 		return Agent{}, err
 	}
 	arg.UserID = user
-	return s.Queries.CreateAgent(ctx, arg)
+	agent, err := s.Queries.CreateAgent(ctx, arg)
+	return agent, duplicate(err)
+}
+
+func (s *SQLStore) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
+	user, err := s.Queries.CreateUser(ctx, arg)
+	return user, duplicate(err)
 }
 
 func (s *SQLStore) ListAgents(ctx context.Context) ([]Agent, error) {

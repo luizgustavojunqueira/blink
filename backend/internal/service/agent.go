@@ -71,7 +71,7 @@ func (s *Service) CreateAgent(ctx context.Context, req models.CreateAgentRequest
 		TokenHash: hashToken(token),
 	})
 	if err != nil {
-		if msg := err.Error(); strings.Contains(msg, "UNIQUE constraint failed") && strings.Contains(msg, "agents.name") {
+		if errors.Is(err, db.ErrDuplicate) {
 			return nil, ErrAgentNameTaken
 		}
 		return nil, err

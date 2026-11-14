@@ -32,9 +32,6 @@ SET
 WHERE guid = sqlc.arg('guid') AND user_id = sqlc.arg('user_id') AND deleted_at IS NULL
 RETURNING *;
 
--- name: DeleteItem :exec
-DELETE FROM items WHERE guid = sqlc.arg('guid') AND user_id = sqlc.arg('user_id');
-
 -- name: ListItemTags :many
 SELECT tags FROM items
 WHERE user_id = sqlc.arg('user_id') AND deleted_at IS NULL AND tags IS NOT NULL AND tags != '';

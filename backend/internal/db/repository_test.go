@@ -742,7 +742,7 @@ func TestAgents(t *testing.T) {
 		t.Error("expected a new agent to have never been used")
 	}
 
-	if _, err := store.CreateAgent(ctx, db.CreateAgentParams{Guid: "g2", Name: "claude", TokenHash: "hash-2"}); err == nil {
+	if _, err := store.CreateAgent(ctx, db.CreateAgentParams{Guid: "g2", Name: "claude", TokenHash: "hash-2"}); !errors.Is(err, db.ErrDuplicate) {
 		t.Error("expected a duplicate name to be refused")
 	}
 

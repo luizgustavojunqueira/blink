@@ -180,20 +180,6 @@ func (q *Queries) DeleteExpiredSessions(ctx context.Context, expiresAt time.Time
 	return err
 }
 
-const deleteItem = `-- name: DeleteItem :exec
-DELETE FROM items WHERE guid = ?1 AND user_id = ?2
-`
-
-type DeleteItemParams struct {
-	Guid   string
-	UserID sql.NullInt64
-}
-
-func (q *Queries) DeleteItem(ctx context.Context, arg DeleteItemParams) error {
-	_, err := q.db.ExecContext(ctx, deleteItem, arg.Guid, arg.UserID)
-	return err
-}
-
 const deleteSession = `-- name: DeleteSession :exec
 DELETE FROM sessions WHERE token_hash = ?
 `

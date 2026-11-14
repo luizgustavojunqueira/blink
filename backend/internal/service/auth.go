@@ -18,10 +18,9 @@ import (
 )
 
 const (
-	SessionTTL     = 30 * 24 * time.Hour
-	sessionPrefix  = "bls_"
-	purgeThrottle  = time.Hour
-	usernameUnique = "UNIQUE constraint failed: users.username"
+	SessionTTL    = 30 * 24 * time.Hour
+	sessionPrefix = "bls_"
+	purgeThrottle = time.Hour
 )
 
 var (
@@ -120,7 +119,7 @@ func (s *AuthService) Signup(ctx context.Context, creds models.Credentials) (*mo
 		PasswordHash: hash,
 	})
 	if err != nil {
-		if strings.Contains(err.Error(), usernameUnique) {
+		if errors.Is(err, db.ErrDuplicate) {
 			return nil, nil, ErrUsernameTaken
 		}
 		return nil, nil, err

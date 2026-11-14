@@ -124,7 +124,7 @@ func (m *MockRepository) CreateAgent(ctx context.Context, arg db.CreateAgentPara
 	}
 	for _, agent := range m.agentsByHash {
 		if agent.Name == arg.Name {
-			return db.Agent{}, errors.New("constraint failed: UNIQUE constraint failed: agents.name")
+			return db.Agent{}, db.ErrDuplicate
 		}
 	}
 	agent := db.Agent{ID: int64(len(m.agentsByHash) + 1), Guid: arg.Guid, Name: arg.Name, TokenHash: arg.TokenHash}

@@ -794,3 +794,46 @@ func TestRepository_DeleteUserData(t *testing.T) {
 		t.Errorf("expected the other user's item to survive, got %d (%v)", len(kept), err)
 	}
 }
+
+func TestGetItemsDynamic_FiltersAreLiteral(t *testing.T) {
+	store := newTestStore(t)
+	ctx := userCtx()
+
+	for guid, item := range map[string][2]string{
+		"pct":   {"50% done", "work"},
+		"plain": {"500 done", "wo_k"},
+		"under": {"snake_case", "Work"},
+		"other": {"snakeXcase", "home,work"},
+	} {
+		if _, err := store.CreateItem(ctx, db.CreateItemParams{Guid: guid, Title: item[0], Type: "TASK", Status: "TODO", Priority: "NORMAL", Tags: sql.NullString{String: item[1], Valid: true}}); err != nil {
+			t.Fatalf("failed to create %s: %v", guid, err)
+		}
+	}
+
+	guids := func(filter db.GetIemsFilter) []string {
+		t.Helper()
+		items, err := store.GetItemsDynamic(ctx, filter)
+		if err != nil {
+			t.Fatalf("query failed: %v", err)
+		}
+		var out []string
+		for _, i := range items {
+			out = append(out, i.Guid)
+		}
+		slices.Sort(out)
+		return out
+	}
+
+	if got := guids(db.GetIemsFilter{Title: new("50%")}); !slices.Equal(got, []string{"pct"}) {
+		t.Errorf("title 50%%: got %v", got)
+	}
+	if got := guids(db.GetIemsFilter{Title: new("snake_case")}); !slices.Equal(got, []string{"under"}) {
+		t.Errorf("title snake_case: got %v", got)
+	}
+	if got := guids(db.GetIemsFilter{Tags: []string{"work"}}); !slices.Equal(got, []string{"other", "pct"}) {
+		t.Errorf("tag work: got %v", got)
+	}
+	if got := guids(db.GetIemsFilter{Tags: []string{"wo_k"}}); !slices.Equal(got, []string{"plain"}) {
+		t.Errorf("tag wo_k: got %v", got)
+	}
+}

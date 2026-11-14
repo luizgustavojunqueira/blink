@@ -116,10 +116,10 @@ func (s *SQLStore) GetItemsDynamic(ctx context.Context, filter GetIemsFilter) ([
 	}
 
 	if filter.Title != nil {
-		query = query.Where(squirrel.Like{"i.title": "%" + *filter.Title + "%"})
+		query = query.Where(squirrel.Expr(`i.title LIKE ? ESCAPE '\'`, containsPattern(*filter.Title)))
 	}
 	if filter.Description != nil {
-		query = query.Where(squirrel.Like{"i.description": "%" + *filter.Description + "%"})
+		query = query.Where(squirrel.Expr(`i.description LIKE ? ESCAPE '\'`, containsPattern(*filter.Description)))
 	}
 	if filter.DueFrom != nil {
 		query = query.Where(squirrel.GtOrEq{"i.due_date": *filter.DueFrom})
@@ -138,12 +138,7 @@ func (s *SQLStore) GetItemsDynamic(ctx context.Context, filter GetIemsFilter) ([
 	}
 
 	for _, tag := range filter.Tags {
-		query = query.Where(squirrel.Or{
-			squirrel.Like{"i.tags": tag},
-			squirrel.Like{"i.tags": tag + ",%"},
-			squirrel.Like{"i.tags": "%," + tag},
-			squirrel.Like{"i.tags": "%," + tag + ",%"},
-		})
+		query = query.Where(squirrel.Expr("instr(',' || i.tags || ',', ?) > 0", ","+tag+","))
 	}
 
 	if len(filter.Order) == 0 {
@@ -283,6 +278,12 @@ func (s *SQLStore) IsInTree(ctx context.Context, rootGuids []string, guid string
 	err = s.db.QueryRowContext(ctx, fmt.Sprintf(inTreeQuery, placeholders), args...).Scan(&found)
 
 	return found, err
+}
+
+var likeEscaper = strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`)
+
+func containsPattern(text string) string {
+	return "%" + likeEscaper.Replace(text) + "%"
 }
 
 func guidPlaceholders(guids []string) (string, []any) {

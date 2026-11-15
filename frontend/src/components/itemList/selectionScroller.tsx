@@ -2,6 +2,7 @@ import { useEffect, type RefObject } from "react";
 import { usePaneValue, type PaneSelector } from "../../hooks/usePane";
 import { guidIndex } from "../../hooks/useRowState";
 import { useUiStore } from "../../stores/ui";
+import { CHUNK_ROWS } from "./chunks";
 
 const selectSelectedGuid: PaneSelector<string | null> = (pane) =>
   pane?.type === "list" ? pane.selectedGuid : null;
@@ -22,9 +23,8 @@ const nextRow = (row: HTMLElement) =>
 const rowOf = (list: HTMLElement, paneId: string, guid: string) => {
   const pane = useUiStore.getState().panes.find((p) => p.id === paneId);
   const index = pane?.type === "list" ? guidIndex(pane.renderedGuids, guid) : -1;
-  const chunk = list.firstElementChild?.children.length ?? 0;
-  if (index !== -1 && chunk > 0) {
-    const row = list.children[Math.floor(index / chunk)]?.children[index % chunk] as HTMLElement | undefined;
+  if (index !== -1) {
+    const row = list.children[Math.floor(index / CHUNK_ROWS)]?.children[index % CHUNK_ROWS] as HTMLElement | undefined;
     if (row?.dataset.itemGuid === guid) return row;
   }
   return list.querySelector<HTMLElement>(`[data-item-guid="${guid}"]`);

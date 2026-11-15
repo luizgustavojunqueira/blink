@@ -1,6 +1,7 @@
 import { useEffect, useState, type RefObject } from "react";
 import { usePaneValue, type PaneSelector } from "../../hooks/usePane";
 import { guidIndex } from "../../hooks/useRowState";
+import { CHUNK_ROWS } from "./chunks";
 
 const EMPTY_GUIDS: string[] = [];
 const EMPTY_MARKED = new Set<string>();
@@ -24,8 +25,10 @@ const firstIndexWhere = (rows: HTMLCollection, test: (row: Element) => boolean) 
 
 const firstRowIndex = (list: Element, guids: string[], test: (row: Element) => boolean) => {
   const chunks = list.children;
-  const chunk = chunks[firstIndexWhere(chunks, test)];
+  const at = firstIndexWhere(chunks, test);
+  const chunk = chunks[at];
   if (!chunk) return guids.length;
+  if (chunk.children.length === 0) return Math.min(at * CHUNK_ROWS, guids.length);
   const row = chunk.children[firstIndexWhere(chunk.children, test)];
   const guid = row?.getAttribute("data-item-guid");
   return guid ? guidIndex(guids, guid) : guids.length;

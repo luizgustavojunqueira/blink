@@ -1,6 +1,17 @@
 import type { GetItemResponse } from "../../types/backend";
 
 export const CHUNK_ROWS = 100;
+export const EAGER_CHUNKS = 4;
+export const CHUNKS_PER_IDLE = 4;
+
+export function nextChunks(total: number, around: number, mounted: ReadonlySet<number>, count: number) {
+  const picked: number[] = [];
+  for (let d = 0; picked.length < count && (around - d >= 0 || around + d < total); d++) {
+    if (around + d < total && !mounted.has(around + d)) picked.push(around + d);
+    if (d > 0 && around - d >= 0 && !mounted.has(around - d) && picked.length < count) picked.push(around - d);
+  }
+  return picked;
+}
 
 export const chunksOf = (items: GetItemResponse[], previous: GetItemResponse[][] | undefined) => {
   const chunks: GetItemResponse[][] = [];

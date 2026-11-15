@@ -74,6 +74,30 @@ describe("ItemList", () => {
     }
   });
 
+  it("mounts a big list around the selection first and the rest when idle", async () => {
+    vi.useFakeTimers();
+    try {
+      const items = Array.from({ length: 1000 }, (_, i) => ({
+        guid: `g${i}`, title: `task ${i}`, type: "TASK", status: "TODO", priority: "NORMAL", tags: [],
+      }));
+      mockedUseItems.mockReturnValue({ data: items, isFetching: false, isPending: false, isError: false } as any);
+      const root = createRootPane();
+      useUiStore.setState({ mode: "normal", panes: [root], activePaneId: root.id });
+      const { container } = renderComponent();
+
+      expect(container.querySelectorAll("li[data-item-guid]")).toHaveLength(200);
+
+      for (let i = 0; i < 5; i++) {
+        await act(async () => {
+          vi.runOnlyPendingTimers();
+        });
+      }
+      expect(container.querySelectorAll("li[data-item-guid]")).toHaveLength(1000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("renders loading state", () => {
     mockedUseItems.mockReturnValue({
       data: [],

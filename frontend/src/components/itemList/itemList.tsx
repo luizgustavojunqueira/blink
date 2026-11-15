@@ -5,11 +5,12 @@ import Item from "./item";
 import SelectionScroller from "./selectionScroller";
 import MarkedOffscreen from "./markedOffscreen";
 import GroupPrefetcher from "./groupPrefetcher";
-import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { memo, startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { guidIndex } from "../../hooks/useRowState";
 import { useQueryClient } from "@tanstack/react-query";
 import { itemsQuery } from "../../hooks/useItems";
 import { PREFETCH_DELAY_MS } from "./groupPrefetcher";
-import { CHUNK_ROWS, chunksOf } from "./chunks";
+import { CHUNKS_PER_IDLE, CHUNK_ROWS, EAGER_CHUNKS, chunksOf, nextChunks } from "./chunks";
 import { paneIsActive, usePaneValue, type PaneSelector } from "../../hooks/usePane";
 import { useUiStore } from "../../stores/ui";
 import type { GetItemRequest, GetItemResponse, ItemType } from "../../types/backend";
@@ -27,6 +28,24 @@ const selectFilter: PaneSelector<GetItemRequest> = (pane) =>
 
 const selectMarking: PaneSelector<boolean> = (pane) =>
   pane?.type === "list" && pane.markedGuids.size > 0;
+
+const Placeholder = memo(function Placeholder({ rows }: { rows: number }) {
+  return <ul aria-hidden style={{ height: `calc(${rows} * var(--row-h))` }} />;
+});
+
+const selectSelectedChunk: PaneSelector<number> = (pane) => {
+  if (pane?.type !== "list" || !pane.selectedGuid) return 0;
+  return Math.max(0, Math.floor(guidIndex(pane.renderedGuids, pane.selectedGuid) / CHUNK_ROWS));
+};
+
+const idle = (run: () => void) => {
+  if (typeof requestIdleCallback === "function") {
+    const id = requestIdleCallback(run, { timeout: 100 });
+    return () => cancelIdleCallback(id);
+  }
+  const id = setTimeout(run, 0);
+  return () => clearTimeout(id);
+};
 
 const Chunk = memo(function Chunk({ rows, paneId }: { rows: GetItemResponse[]; paneId: string }) {
   return (
@@ -92,6 +111,25 @@ export function ItemList({ paneId }: IItemList) {
     previousChunks.current = chunkRows;
   }, [chunkRows]);
 
+  const selectedChunk = usePaneValue(paneId, selectSelectedChunk);
+  const [mounted, setMounted] = useState(() => ({ parent: filter.parent_id, chunks: new Set<number>() }));
+  const mountedChunks = mounted.parent === filter.parent_id ? mounted.chunks : null;
+  const progressive = chunkRows.length > EAGER_CHUNKS;
+  const isMounted = (n: number) =>
+    !progressive || Math.abs(n - selectedChunk) <= 1 || (mountedChunks?.has(n) ?? false);
+
+  useEffect(() => {
+    if (!progressive) return;
+    const have = mountedChunks ?? new Set<number>();
+    const batch = nextChunks(chunkRows.length, selectedChunk, have, CHUNKS_PER_IDLE);
+    if (batch.length === 0) return;
+    return idle(() =>
+      startTransition(() =>
+        setMounted({ parent: filter.parent_id, chunks: new Set([...have, ...batch]) }),
+      ),
+    );
+  }, [progressive, mountedChunks, chunkRows.length, selectedChunk, filter.parent_id]);
+
   return (
     <div
       className={`w-full h-full flex flex-col border pointer-coarse:border-0 transition-colors duration-75 ${isActive ? "border-b-accent" : "border-bg"}`}
@@ -108,9 +146,13 @@ export function ItemList({ paneId }: IItemList) {
         {isError && <div className="px-4 py-2 text-urgent text-sm">{t("list.loadFailed")}</div>}
 
         <div ref={listRef} className="group/list" data-marking={marking || undefined} {...longPress}>
-          {chunkRows.map((rows, n) => (
-            <Chunk key={n * CHUNK_ROWS} rows={rows} paneId={paneId} />
-          ))}
+          {chunkRows.map((rows, n) =>
+            isMounted(n) ? (
+              <Chunk key={n * CHUNK_ROWS} rows={rows} paneId={paneId} />
+            ) : (
+              <Placeholder key={n * CHUNK_ROWS} rows={rows.length} />
+            ),
+          )}
         </div>
 
         <SelectionScroller paneId={paneId} listRef={listRef} />

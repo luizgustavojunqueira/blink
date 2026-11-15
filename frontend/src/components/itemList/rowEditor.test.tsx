@@ -130,10 +130,7 @@ describe("editing a row in place", () => {
 
     await act(async () => void press("Enter"));
 
-    expect(sent()).toEqual([
-      ["a", { title: "pay the rent" }],
-      ["a", { tags: ["home", "bills"] }],
-    ]);
+    expect(sent()).toEqual([["a", { title: "pay the rent", tags: ["home", "bills"] }]]);
     expect(state().mode).toBe("normal");
     expect(editor()).toBeNull();
     expect(cached("a")).toMatchObject({ title: "pay the rent", tags: ["home", "bills"] });
@@ -178,10 +175,7 @@ describe("editing a row in place", () => {
 
     await act(async () => void press("Enter"));
 
-    expect(sent()).toEqual([
-      ["a", { status: "IN_PROGRESS" }],
-      ["a", { priority: "URGENT" }],
-    ]);
+    expect(sent()).toEqual([["a", { status: "IN_PROGRESS", priority: "URGENT" }]]);
   });
 
   it("reads due dates in plain words and clears them when empty", async () => {

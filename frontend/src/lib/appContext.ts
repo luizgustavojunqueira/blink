@@ -34,7 +34,7 @@ function sameValue(current: unknown, next: unknown): boolean {
   return current === next;
 }
 
-type Flight = { original: unknown; done: Promise<unknown> };
+type Flight = { originals: Record<string, unknown>; done: Promise<unknown> };
 
 export function createItemActions(client: QueryClient): AppContext["items"] {
   const flights = new Map<string, Flight>();
@@ -103,40 +103,57 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
     return updated.map((u) => u.guid);
   };
 
-  const setField = (guid: string, key: keyof UpdateItemRequest, value: string | string[]) => {
+  const setFields = (guid: string, patch: Partial<Record<keyof UpdateItemRequest, string | string[]>>) => {
     const current = findItem(guid);
-    if (current && sameValue(current[key], value)) return;
-    const stateKey = `${guid}:${key}`;
-    const previous = flights.get(stateKey);
-    const isCurrent = () => flights.get(stateKey) === flight;
-    const flight: Flight = {
-      original: previous ? previous.original : current?.[key as keyof GetItemResponse],
-      done: previous
-        ? previous.done.catch(() => {}).then(() => update({ guid, [key]: value }, isCurrent))
-        : update({ guid, [key]: value }, isCurrent),
-    };
-    flights.set(stateKey, flight);
+    const keys = (Object.keys(patch) as (keyof UpdateItemRequest)[]).filter(
+      (key) => key !== "guid" && !(current && sameValue(current[key as keyof GetItemResponse], patch[key])),
+    );
+    if (keys.length === 0) return;
 
-    patchItem(guid, { [key]: value } as Partial<GetItemResponse>);
-    useUiStore.getState().setFieldState(stateKey, { status: "saving" });
+    const changes = Object.fromEntries(keys.map((key) => [key, patch[key]])) as Partial<UpdateItemRequest>;
+    const stateKeys = keys.map((key) => `${guid}:${key}`);
+    const previous = [...new Set(stateKeys.map((k) => flights.get(k)).filter((f) => f !== undefined))];
+    const isCurrent = () => stateKeys.every((k) => flights.get(k) === flight);
+    const send = () => update({ guid, ...changes }, isCurrent);
+    const flight: Flight = {
+      originals: Object.fromEntries(
+        keys.map((key, i) => [
+          key,
+          flights.has(stateKeys[i])
+            ? flights.get(stateKeys[i])!.originals[key]
+            : current?.[key as keyof GetItemResponse],
+        ]),
+      ),
+      done: previous.length > 0 ? Promise.allSettled(previous.map((f) => f.done)).then(send) : send(),
+    };
+    for (const k of stateKeys) flights.set(k, flight);
+
+    patchItem(guid, changes as Partial<GetItemResponse>);
+    const ui = useUiStore.getState();
+    for (const k of stateKeys) ui.setFieldState(k, { status: "saving" });
+
+    const settle = (onKey: (key: keyof UpdateItemRequest, stateKey: string) => void) =>
+      keys.forEach((key, i) => {
+        if (flights.get(stateKeys[i]) !== flight) return;
+        flights.delete(stateKeys[i]);
+        onKey(key, stateKeys[i]);
+      });
 
     return flight.done.then(
-      () => {
-        if (flights.get(stateKey) !== flight) return;
-        flights.delete(stateKey);
-        useUiStore.getState().setFieldState(stateKey, null);
-      },
-      (err: unknown) => {
-        if (flights.get(stateKey) !== flight) return;
-        flights.delete(stateKey);
-        patchItem(guid, { [key]: flight.original } as Partial<GetItemResponse>);
-        useUiStore.getState().setFieldState(stateKey, {
-          status: "error",
-          message: err instanceof Error ? err.message : t("common.saveFailed"),
-        });
-      },
+      () => settle((_, stateKey) => useUiStore.getState().setFieldState(stateKey, null)),
+      (err: unknown) =>
+        settle((key, stateKey) => {
+          patchItem(guid, { [key]: flight.originals[key] } as Partial<GetItemResponse>);
+          useUiStore.getState().setFieldState(stateKey, {
+            status: "error",
+            message: err instanceof Error ? err.message : t("common.saveFailed"),
+          });
+        }),
     );
   };
+
+  const setField = (guid: string, key: keyof UpdateItemRequest, value: string | string[]) =>
+    setFields(guid, { [key]: value });
 
   const bulkSetFields = async (guids: string[], patch: ItemPatch) => {
     const entries = Object.entries(patch).filter(([, value]) => value !== undefined);
@@ -213,7 +230,7 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
     }
   };
 
-  return { findItem, setField, create, update: (req) => update(req), bulkSetFields, remove, undo };
+  return { findItem, setField, setFields, create, update: (req) => update(req), bulkSetFields, remove, undo };
 }
 
 function createConfigActions(client: QueryClient): AppContext["config"] {

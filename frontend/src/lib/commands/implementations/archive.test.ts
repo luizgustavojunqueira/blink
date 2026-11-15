@@ -25,6 +25,7 @@ function fakeApp(bulkSetFields = vi.fn().mockResolvedValue(["a", "c"])): AppCont
     items: {
       findItem: (guid: string) => items.find((i) => i.guid === guid),
       setField: vi.fn(),
+      setFields: vi.fn(),
       bulkSetFields,
       create: vi.fn(),
       update: vi.fn(),

@@ -464,6 +464,40 @@ describe("appContext: setField optimistic", () => {
     await waitFor(() => expect(fieldState("item-1:status")).toBeUndefined());
   });
 
+  it("sends several fields in one request and reverts all of them when it fails", async () => {
+    const request = deferred<GetItemResponse>();
+    vi.mocked(updateItem).mockReturnValue(request.promise);
+
+    const { result, client } = renderAppContext();
+    client.setQueryData(["items", {}], [item("item-1", { status: ToDo, priority: Normal })]);
+
+    result.current.items.setFields("item-1", { status: Done, priority: High });
+    expect(updateItem).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(updateItem).mock.calls[0][0]).toEqual({ guid: "item-1", status: Done, priority: High });
+
+    request.reject(new Error("boom"));
+    await waitFor(() => expect(fieldState("item-1:priority")?.status).toBe("error"));
+    expect(fieldState("item-1:status")?.status).toBe("error");
+    expect(client.getQueryData<GetItemResponse[]>(["items", {}])?.[0]).toMatchObject({ status: ToDo, priority: Normal });
+  });
+
+  it("waits for an edit of any of its fields before sending a multi-field save", async () => {
+    const first = deferred<GetItemResponse>();
+    vi.mocked(updateItem).mockReturnValueOnce(first.promise).mockResolvedValue(item("item-1", { status: Done, priority: High }));
+
+    const { result, client } = renderAppContext();
+    client.setQueryData(["items", {}], [item("item-1", { status: ToDo, priority: Normal })]);
+
+    result.current.items.setField("item-1", "status", InProgress);
+    result.current.items.setFields("item-1", { status: Done, priority: High });
+    expect(updateItem).toHaveBeenCalledTimes(1);
+
+    first.resolve(item("item-1", { status: InProgress }));
+    await waitFor(() => expect(updateItem).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fieldState("item-1:status")).toBeUndefined());
+    expect(client.getQueryData<GetItemResponse[]>(["items", {}])?.[0]).toMatchObject({ status: Done, priority: High });
+  });
+
   it("does not hold back requests for other fields or items", () => {
     vi.mocked(updateItem).mockReturnValue(deferred<GetItemResponse>().promise);
 

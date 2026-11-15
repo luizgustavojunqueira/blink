@@ -58,7 +58,7 @@ export function saveRowEdit(app: AppContext, { dropInvalid = false } = {}) {
   }
 
   setMode("normal");
-  for (const [field, value] of changes) app.items.setField(guid, field, value);
+  if (changes.length > 0) app.items.setFields(guid, Object.fromEntries(changes));
 }
 
 export function stepRowChoice(dir: 1 | -1) {

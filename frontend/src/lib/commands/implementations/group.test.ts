@@ -19,6 +19,7 @@ function fakeApp(
     items: {
       findItem: vi.fn(),
       setField: vi.fn(),
+      setFields: vi.fn(),
       bulkSetFields,
       create,
       update: vi.fn(),

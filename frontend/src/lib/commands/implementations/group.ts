@@ -13,6 +13,7 @@ import type { CommandDefinition } from "../types";
 import { parseCreate } from "./create";
 import { t } from "../../i18n";
 import { deleteItems } from "../../../api/items";
+import { invalidateLists } from "../../invalidate";
 
 const GROUP_MODIFIERS = [
   STATUS_MODIFIER,
@@ -55,10 +56,9 @@ export const groupCommand: CommandDefinition = {
       await app.items.bulkSetFields([...pane.markedGuids], { parent_guid: newParent.guid });
     } catch (err) {
       await deleteItems({ guids: [newParent.guid] }).catch(() => {});
-      await queryClient.invalidateQueries({ queryKey: ["items"] });
+      invalidateLists(queryClient, { parents: [pane.parentGuid] });
       return { message: t("error.groupMoveFailed", { error: err instanceof Error ? err.message : "" }) };
     }
-    await queryClient.invalidateQueries({ queryKey: ["items"] });
 
     useUiStore.setState((s) => ({
       panes: s.panes.map((p) =>

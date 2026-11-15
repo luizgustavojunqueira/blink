@@ -87,16 +87,46 @@ describe("appContext", () => {
     expect(vi.mocked(createItem).mock.calls[0][0]).toEqual(item);
   });
 
-  it("invalidates the items prefix after a create, so every cached filter refetches", async () => {
+  it("refetches only the lists of the new item's parent after a create", async () => {
+    vi.mocked(createItem).mockResolvedValue({} as never);
+
+    const { result, client, invalidate } = renderAppContext();
+    client.setQueryData(["items", {}], []);
+    client.setQueryData(["items", { parent_id: "g1" }], []);
+    client.setQueryData(["items", { parent_id: "g2" }], []);
+    client.setQueryData(["items", { recursive: true }], []);
+    await result.current.items.create({ title: "x", parent_guid: "g1", tags: [] } as never);
+
+    const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey);
+    expect(keys).toContainEqual(["items", { parent_id: "g1" }]);
+    expect(keys).toContainEqual(["items", { recursive: true }]);
+    expect(keys).not.toContainEqual(["items", {}]);
+    expect(keys).not.toContainEqual(["items", { parent_id: "g2" }]);
+    expect(keys).not.toContainEqual(["tags"]);
+  });
+
+  it("refetches tags after a create only when the item has some", async () => {
     vi.mocked(createItem).mockResolvedValue({} as never);
 
     const { result, invalidate } = renderAppContext();
-    await result.current.items.create({} as never);
+    await result.current.items.create({ title: "x", tags: ["home"] } as never);
 
-    await waitFor(() => {
-      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["items"] });
-      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["tags"] });
-    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["tags"] });
+  });
+
+  it("refetches the source and target lists after a move", async () => {
+    vi.mocked(bulkUpdateItem).mockResolvedValue([item("a", { parent_guid: "g2" })]);
+
+    const { result, client, invalidate } = renderAppContext();
+    client.setQueryData(["items", { parent_id: "g1" }], [item("a", { parent_guid: "g1" })]);
+    client.setQueryData(["items", { parent_id: "g2" }], []);
+    client.setQueryData(["items", { parent_id: "g3" }], []);
+    await result.current.items.bulkSetFields(["a"], { parent_guid: "g2" });
+
+    const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey);
+    expect(keys).toContainEqual(["items", { parent_id: "g1" }]);
+    expect(keys).toContainEqual(["items", { parent_id: "g2" }]);
+    expect(keys).not.toContainEqual(["items", { parent_id: "g3" }]);
   });
 
   it("rejects when the API fails, so commands can surface the message", async () => {
@@ -524,7 +554,7 @@ describe("appContext: setField optimistic", () => {
 
     await expect(result.current.items.remove(["item-1"])).rejects.toThrow("boom");
 
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["items"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["items", {}], exact: true });
     expect(await result.current.items.undo()).toBe(0);
     expect(restoreItems).not.toHaveBeenCalled();
   });

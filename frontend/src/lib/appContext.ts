@@ -17,6 +17,10 @@ import {
 import { t } from "./i18n";
 import { useUndoStore } from "./undo";
 import { findCachedItem, findCachedItems } from "./itemIndex";
+import { invalidateHistory, invalidateLists } from "./invalidate";
+
+const hasTags = (items: GetItemResponse[]) => items.some((i) => i.tags.length > 0);
+const hasGroups = (items: GetItemResponse[]) => items.some((i) => i.type === Group);
 
 function sameValue(current: unknown, next: unknown): boolean {
   if (next === "" && (current === undefined || current === null || current === "")) return true;
@@ -49,8 +53,8 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
   const create = async (req: CreateItemRequest) => {
     const created = await createItem(req);
 
-    client.invalidateQueries({ queryKey: ["items"] });
-    client.invalidateQueries({ queryKey: ["tags"] });
+    invalidateLists(client, { parents: [req.parent_guid] });
+    if (req.tags?.length) client.invalidateQueries({ queryKey: ["tags"] });
     if (req.type === Group) client.invalidateQueries({ queryKey: ["groups"] });
 
     return created;
@@ -81,6 +85,7 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
   };
 
   const bulkUpdate = async (guids: string[], patch: ItemPatch) => {
+    const moving = patch.parent_guid !== undefined ? findItems(guids) : [];
     const updated = await bulkUpdateItem({ guids, ...patch });
     const byGuid = new Map(updated.map((u) => [u.guid, u]));
 
@@ -88,9 +93,12 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
       old?.map((oldItem) => byGuid.get(oldItem.guid) ?? oldItem),
     );
 
-    client.invalidateQueries({ queryKey: ["history"] });
-    client.invalidateQueries({ queryKey: ["tags"] });
-    if (patch.parent_guid !== undefined) client.invalidateQueries({ queryKey: ["groups"] });
+    invalidateHistory(client, guids);
+    if (patch.tags !== undefined) client.invalidateQueries({ queryKey: ["tags"] });
+    if (patch.parent_guid !== undefined) {
+      invalidateLists(client, { parents: [patch.parent_guid, ...moving.map((i) => i.parent_guid)] });
+      if (hasGroups(moving)) client.invalidateQueries({ queryKey: ["groups"] });
+    }
 
     return guids;
   };
@@ -151,6 +159,7 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
     if (guids.length === 0) return;
 
     const gone = new Set(guids);
+    const removing = findItems(guids);
     client.setQueriesData<GetItemResponse[]>({ queryKey: ["items"] }, (old) =>
       old?.filter((i) => !gone.has(i.guid)),
     );
@@ -172,15 +181,15 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
       const at = removed.lastIndexOf(guids);
       if (at !== -1) removed.splice(at, 1);
       syncUndo();
-      client.invalidateQueries({ queryKey: ["items"] });
+      invalidateLists(client, { guids, parents: removing.map((i) => i.parent_guid) });
       throw err;
     } finally {
       pendingDeletes.delete(guids);
     }
 
-    client.invalidateQueries({ queryKey: ["history"] });
-    client.invalidateQueries({ queryKey: ["tags"] });
-    client.invalidateQueries({ queryKey: ["groups"] });
+    invalidateHistory(client, guids);
+    if (hasTags(removing)) client.invalidateQueries({ queryKey: ["tags"] });
+    if (hasGroups(removing)) client.invalidateQueries({ queryKey: ["groups"] });
   };
 
   const undo = async () => {
@@ -192,10 +201,10 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
 
     try {
       const restored = await restoreItems({ guids });
-      client.invalidateQueries({ queryKey: ["items"] });
-      client.invalidateQueries({ queryKey: ["history"] });
-      client.invalidateQueries({ queryKey: ["tags"] });
-      client.invalidateQueries({ queryKey: ["groups"] });
+      invalidateLists(client, { parents: restored.map((i) => i.parent_guid) });
+      invalidateHistory(client, guids);
+      if (hasTags(restored)) client.invalidateQueries({ queryKey: ["tags"] });
+      if (hasGroups(restored)) client.invalidateQueries({ queryKey: ["groups"] });
       return restored.length;
     } catch (err) {
       removed.push(guids);

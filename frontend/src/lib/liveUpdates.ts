@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { clientId } from "../api/client";
-import type { GetItemRequest, GetItemResponse } from "../types/backend";
+import { invalidateHistory, invalidateLists } from "./invalidate";
 
 export interface ItemsEvent {
   origin: string;
@@ -11,22 +11,10 @@ export interface ItemsEvent {
 export function applyEvent(client: QueryClient, event: ItemsEvent) {
   if (event.origin === clientId) return;
 
-  const guids = new Set(event.guids);
-  const parents = new Set(event.parents ?? []);
-
-  for (const query of client.getQueryCache().findAll({ queryKey: ["items"] })) {
-    const filter = (query.queryKey[1] ?? {}) as GetItemRequest;
-    const list = query.state.data as GetItemResponse[] | undefined;
-    const affected =
-      filter.recursive ||
-      parents.has(filter.parent_id ?? "") ||
-      (list?.some((item) => guids.has(item.guid)) ?? false);
-    if (affected) void client.invalidateQueries({ queryKey: query.queryKey, exact: true });
-  }
-
+  invalidateLists(client, { guids: event.guids, parents: event.parents ?? [] });
   void client.invalidateQueries({ queryKey: ["groups"] });
   void client.invalidateQueries({ queryKey: ["tags"] });
-  for (const guid of guids) void client.invalidateQueries({ queryKey: ["history", guid] });
+  invalidateHistory(client, event.guids);
 }
 
 function refreshAll(client: QueryClient) {

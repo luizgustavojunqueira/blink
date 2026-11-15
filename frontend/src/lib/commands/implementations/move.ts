@@ -59,7 +59,6 @@ export const moveCommand: CommandDefinition<MoveOptions> = {
     }
 
     leavePane(app, pane, guids);
-    await queryClient.invalidateQueries({ queryKey: ["items"] });
 
     return { shouldClearPrompt: true };
   },

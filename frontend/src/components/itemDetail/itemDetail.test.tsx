@@ -364,4 +364,16 @@ describe("ItemDetail due date", () => {
 
     expect(screen.getByText(/unrecognized date/)).toBeInTheDocument();
   });
+
+  it("keeps editing instead of saving a date it can't read", () => {
+    seed("due_date", "insert");
+    render(<ItemDetail paneId={DETAIL_ID} />);
+
+    const input = screen.getByPlaceholderText("today, fri, +3, 26/11");
+    fireEvent.change(input, { target: { value: "soon" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(mockItems.setField).not.toHaveBeenCalled();
+    expect(useUiStore.getState().mode).toBe("insert");
+  });
 });

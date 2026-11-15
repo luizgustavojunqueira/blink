@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { deleteItems } from "../../../api/items";
+
+vi.mock("../../../api/items", () => ({ deleteItems: vi.fn().mockResolvedValue(undefined) }));
 import { useUiStore } from "../../../stores/ui";
 import { createListPane, createRootPane } from "../../pane/factories";
 import type { AppContext } from "../../types";
@@ -90,5 +93,18 @@ describe("groupCommand", () => {
     expect(updatedPane?.selectedGuid).toBe("group-123");
 
     expect(result).toEqual({ shouldClearPrompt: true });
+  });
+
+  it("removes the new group and says so when moving the items fails", async () => {
+    const root = createRootPane();
+    root.markedGuids = new Set(["a", "b"]);
+    useUiStore.setState({ panes: [root], activePaneId: root.id });
+    const bulkSetFields = vi.fn().mockRejectedValue(new Error("server down"));
+
+    const result = await groupCommand.execute!({ rawArgs: "Trip", app: fakeApp(undefined, bulkSetFields) });
+
+    expect(deleteItems).toHaveBeenCalledWith({ guids: ["new-group-id"] });
+    expect(result?.message).toContain("server down");
+    expect((useUiStore.getState().panes[0] as ListPane).markedGuids.size).toBe(2);
   });
 });

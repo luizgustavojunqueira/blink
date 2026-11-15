@@ -125,7 +125,7 @@ export const en = {
   "error.editType": "Can't edit type",
   "error.nothingToEdit": "Nothing to edit",
   "error.noneMarked": "Mark at least one item",
-  "error.groupFailed": "Failed to group items",
+  "error.groupMoveFailed": "Could not move the items into the new group: {error}",
   "error.groupRequired": "Type the group to move into",
   "error.moveFailed": "Move failed",
   "error.invalidTheme": 'Invalid theme "{name}". Try: {themes}',

@@ -11,7 +11,7 @@ interface IDetailDueField {
   value: string;
 }
 
-const parseDraft = (draft: string) => (draft.trim() === "" ? "" : (parseDue(draft) ?? draft.trim()));
+const parseDraft = (draft: string) => (draft.trim() === "" ? "" : parseDue(draft));
 
 function DetailDueFieldComponent({ paneId, itemGuid, value }: IDetailDueField) {
   const { draft, setDraft, editing, commit, requestEdit, onKeyDown } = useDetailField({

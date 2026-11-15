@@ -29,11 +29,12 @@ function sameValue(current: unknown, next: unknown): boolean {
   return current === next;
 }
 
-type Flight = { controller: AbortController; original: unknown };
+type Flight = { original: unknown; done: Promise<unknown> };
 
 export function createItemActions(client: QueryClient): AppContext["items"] {
   const flights = new Map<string, Flight>();
   const removed: string[][] = [];
+  const pendingDeletes = new Map<string[], Promise<boolean>>();
 
   const findItem = (guid: string) => {
     for (const [, list] of client.getQueriesData<GetItemResponse[]>({
@@ -70,15 +71,20 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
     return created;
   };
 
-  const update = async (req: UpdateItemRequest, signal?: AbortSignal) => {
-    const updated = await updateItem(req, signal);
+  const update = async (req: UpdateItemRequest, isCurrent: () => boolean = () => true) => {
+    const updated = await updateItem(req);
+    if (!isCurrent()) return updated;
 
     const fields = Object.keys(req).filter((k) => k !== "guid") as (keyof GetItemResponse)[];
-    const changed = Object.fromEntries(fields.map((k) => [k, updated[k]]));
+    const differs = (i: GetItemResponse) => fields.some((k) => !sameValue(i[k], updated[k] ?? ""));
 
-    client.setQueriesData<GetItemResponse[]>({ queryKey: ["items"] }, (old) =>
-      old?.map((i) => (i.guid === updated.guid ? { ...i, ...changed } : i)),
-    );
+    client.setQueriesData<GetItemResponse[]>({ queryKey: ["items"] }, (old) => {
+      const at = old?.findIndex((i) => i.guid === updated.guid) ?? -1;
+      if (!old || at === -1 || !differs(old[at])) return old;
+      const next = old.slice();
+      next[at] = { ...old[at], ...Object.fromEntries(fields.map((k) => [k, updated[k]])) };
+      return next;
+    });
 
     client.invalidateQueries({ queryKey: ["history", updated.guid] });
     if (req.tags !== undefined) client.invalidateQueries({ queryKey: ["tags"] });
@@ -109,18 +115,19 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
     if (current && sameValue(current[key], value)) return;
     const stateKey = `${guid}:${key}`;
     const previous = flights.get(stateKey);
-    previous?.controller.abort();
-
+    const isCurrent = () => flights.get(stateKey) === flight;
     const flight: Flight = {
-      controller: new AbortController(),
       original: previous ? previous.original : current?.[key as keyof GetItemResponse],
+      done: previous
+        ? previous.done.catch(() => {}).then(() => update({ guid, [key]: value }, isCurrent))
+        : update({ guid, [key]: value }, isCurrent),
     };
     flights.set(stateKey, flight);
 
     patchItem(guid, { [key]: value } as Partial<GetItemResponse>);
     useUiStore.getState().setFieldState(stateKey, { status: "saving" });
 
-    return update({ guid, [key]: value }, flight.controller.signal).then(
+    return flight.done.then(
       () => {
         if (flights.get(stateKey) !== flight) return;
         flights.delete(stateKey);
@@ -165,13 +172,25 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
     removed.push(guids);
     syncUndo();
 
+    const request = deleteItems({ guids });
+    pendingDeletes.set(
+      guids,
+      request.then(
+        () => true,
+        () => false,
+      ),
+    );
+
     try {
-      await deleteItems({ guids });
+      await request;
     } catch (err) {
-      removed.splice(removed.lastIndexOf(guids), 1);
+      const at = removed.lastIndexOf(guids);
+      if (at !== -1) removed.splice(at, 1);
       syncUndo();
       client.invalidateQueries({ queryKey: ["items"] });
       throw err;
+    } finally {
+      pendingDeletes.delete(guids);
     }
 
     client.invalidateQueries({ queryKey: ["history"] });
@@ -183,6 +202,8 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
     const guids = removed.pop();
     if (!guids) return 0;
     syncUndo();
+
+    if (!(await (pendingDeletes.get(guids) ?? true))) return 0;
 
     try {
       const restored = await restoreItems({ guids });
@@ -198,7 +219,7 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
     }
   };
 
-  return { findItem, setField, create, update, bulkSetFields, remove, undo };
+  return { findItem, setField, create, update: (req) => update(req), bulkSetFields, remove, undo };
 }
 
 function createConfigActions(client: QueryClient): AppContext["config"] {

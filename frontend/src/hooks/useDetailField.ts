@@ -10,7 +10,7 @@ interface UseDetailFieldOptions {
   itemGuid: string;
   field: DetailField;
   value: string;
-  parse?: (draft: string) => string | string[];
+  parse?: (draft: string) => string | string[] | null;
   rejectEmpty?: boolean;
   allowNewline?: boolean;
 }
@@ -52,15 +52,19 @@ export function useDetailField({
     if (editing) sentDraft.current = null;
   }, [editing]);
 
-  const commit = useCallback(() => {
+  const commit = useCallback((): boolean => {
     if (rejectEmpty && draft.trim() === "") {
       setDraft(value);
-      return;
+      return true;
     }
-    if (draft === value || sentDraft.current === draft) return;
+    if (draft === value || sentDraft.current === draft) return true;
+
+    const parsed = parse ? parse(draft) : draft;
+    if (parsed === null) return false;
 
     sentDraft.current = draft;
-    getItemActions().setField(itemGuid, field, parse ? parse(draft) : draft);
+    getItemActions().setField(itemGuid, field, parsed);
+    return true;
   }, [draft, value, field, itemGuid, parse, rejectEmpty]);
 
   const requestEdit = useCallback(() => {
@@ -88,8 +92,7 @@ export function useDetailField({
       }
 
       e.preventDefault();
-      commit();
-      setMode("normal");
+      if (commit()) setMode("normal");
     },
     [allowNewline, commit, draft, value, setMode],
   );

@@ -127,7 +127,7 @@ export const pt: Record<TextKey | `api.${string}`, string> = {
   "error.editType": "Não dá para editar o tipo",
   "error.nothingToEdit": "Nada para editar",
   "error.noneMarked": "Marque pelo menos um item",
-  "error.groupFailed": "Falha ao agrupar os itens",
+  "error.groupMoveFailed": "Não foi possível mover os itens para o novo grupo: {error}",
   "error.groupRequired": "Digite o grupo de destino",
   "error.moveFailed": "Falha ao mover",
   "error.invalidTheme": 'Tema inválido "{name}". Tente: {themes}',

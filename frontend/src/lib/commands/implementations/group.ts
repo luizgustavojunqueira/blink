@@ -12,6 +12,7 @@ import { queryClient } from "../../queryClient";
 import type { CommandDefinition } from "../types";
 import { parseCreate } from "./create";
 import { t } from "../../i18n";
+import { deleteItems } from "../../../api/items";
 
 const GROUP_MODIFIERS = [
   STATUS_MODIFIER,
@@ -49,11 +50,14 @@ export const groupCommand: CommandDefinition = {
     };
 
     const newParent = await app.items.create(request);
-    if (!newParent) {
-      return { message: t("error.groupFailed") };
-    }
 
-    await app.items.bulkSetFields([...pane.markedGuids], { parent_guid: newParent.guid });
+    try {
+      await app.items.bulkSetFields([...pane.markedGuids], { parent_guid: newParent.guid });
+    } catch (err) {
+      await deleteItems({ guids: [newParent.guid] }).catch(() => {});
+      await queryClient.invalidateQueries({ queryKey: ["items"] });
+      return { message: t("error.groupMoveFailed", { error: err instanceof Error ? err.message : "" }) };
+    }
     await queryClient.invalidateQueries({ queryKey: ["items"] });
 
     useUiStore.setState((s) => ({

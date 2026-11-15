@@ -345,17 +345,6 @@ describe("appContext: update", () => {
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["tags"] });
   });
-
-  it("hands the abort signal to the API", async () => {
-    vi.mocked(updateItem).mockResolvedValue(item("item-1", { status: Done }));
-
-    const { result } = renderAppContext();
-    const controller = new AbortController();
-
-    await result.current.items.update({ guid: "item-1", status: Done }, controller.signal);
-
-    expect(vi.mocked(updateItem).mock.calls[0][1]).toBe(controller.signal);
-  });
 });
 
 describe("appContext: setField optimistic", () => {
@@ -414,21 +403,29 @@ describe("appContext: setField optimistic", () => {
     expect(cachedStatus(client)).toBe(ToDo);
   });
 
-  it("aborts the previous request for the same field", () => {
-    vi.mocked(updateItem).mockReturnValue(deferred<GetItemResponse>().promise);
+  it("sends the next edit of a field only after the previous one answers, so they land in order", async () => {
+    const first = deferred<GetItemResponse>();
+    const second = deferred<GetItemResponse>();
+    vi.mocked(updateItem).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
 
     const { result, client } = renderAppContext();
     client.setQueryData(["items", {}], [item("item-1", { status: ToDo })]);
 
     result.current.items.setField("item-1", "status", InProgress);
     result.current.items.setField("item-1", "status", Done);
+    expect(updateItem).toHaveBeenCalledTimes(1);
+    expect(cachedStatus(client)).toBe(Done);
 
-    const [first, second] = vi.mocked(updateItem).mock.calls.map((call) => call[1]);
-    expect(first?.aborted).toBe(true);
-    expect(second?.aborted).toBe(false);
+    first.resolve(item("item-1", { status: InProgress }));
+    await waitFor(() => expect(updateItem).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(updateItem).mock.calls[1][0]).toEqual({ guid: "item-1", status: Done });
+    expect(cachedStatus(client)).toBe(Done);
+
+    second.resolve(item("item-1", { status: Done }));
+    await waitFor(() => expect(fieldState("item-1:status")).toBeUndefined());
   });
 
-  it("does not abort requests for other fields or items", () => {
+  it("does not hold back requests for other fields or items", () => {
     vi.mocked(updateItem).mockReturnValue(deferred<GetItemResponse>().promise);
 
     const { result, client } = renderAppContext();
@@ -441,12 +438,10 @@ describe("appContext: setField optimistic", () => {
     result.current.items.setField("item-1", "priority", High);
     result.current.items.setField("item-2", "status", Done);
 
-    for (const [, signal] of vi.mocked(updateItem).mock.calls) {
-      expect(signal?.aborted).toBe(false);
-    }
+    expect(updateItem).toHaveBeenCalledTimes(3);
   });
 
-  it("ignores the result of an aborted request", async () => {
+  it("ignores the result of an older request", async () => {
     const first = deferred<GetItemResponse>();
     const second = deferred<GetItemResponse>();
     vi.mocked(updateItem).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
@@ -532,6 +527,45 @@ describe("appContext: setField optimistic", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["items"] });
     expect(await result.current.items.undo()).toBe(0);
     expect(restoreItems).not.toHaveBeenCalled();
+  });
+
+  it("waits for a delete still in flight before restoring it", async () => {
+    const pending = deferred<void>();
+    vi.mocked(deleteItems).mockReturnValue(pending.promise);
+    vi.mocked(restoreItems).mockResolvedValue([item("item-1")]);
+
+    const { result, client } = renderAppContext();
+    client.setQueryData(["items", {}], [item("item-1")]);
+
+    const removing = result.current.items.remove(["item-1"]);
+    const undoing = result.current.items.undo();
+    await Promise.resolve();
+    expect(restoreItems).not.toHaveBeenCalled();
+
+    pending.resolve();
+    await removing;
+    expect(await undoing).toBe(1);
+    expect(restoreItems).toHaveBeenCalledWith({ guids: ["item-1"] });
+  });
+
+  it("restores nothing and keeps other entries when an undone delete fails", async () => {
+    const pending = deferred<void>();
+    vi.mocked(deleteItems).mockResolvedValueOnce(undefined).mockReturnValueOnce(pending.promise);
+    vi.mocked(restoreItems).mockResolvedValue([item("item-1")]);
+
+    const { result, client } = renderAppContext();
+    client.setQueryData(["items", {}], [item("item-1"), item("item-2")]);
+
+    await result.current.items.remove(["item-1"]);
+    const removing = result.current.items.remove(["item-2"]);
+    const undoing = result.current.items.undo();
+
+    pending.reject(new Error("boom"));
+    await expect(removing).rejects.toThrow("boom");
+    expect(await undoing).toBe(0);
+
+    expect(await result.current.items.undo()).toBe(1);
+    expect(restoreItems).toHaveBeenCalledWith({ guids: ["item-1"] });
   });
 
   it("undoes the last delete first", async () => {

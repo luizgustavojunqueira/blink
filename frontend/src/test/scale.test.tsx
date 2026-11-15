@@ -6,6 +6,8 @@ import { createItemActions } from "../lib/appContext";
 import { createRootPane } from "../lib/pane/factories";
 import { useRowState } from "../hooks/useRowState";
 import { useUiStore } from "../stores/ui";
+import { archiveCommand } from "../lib/commands/implementations/archive";
+import type { AppContext } from "../lib/types";
 import { Done, Normal, Task, ToDo, type GetItemResponse } from "../types/backend";
 
 vi.mock("../api/items", () => ({
@@ -62,6 +64,24 @@ describe("scale: bulk edit", () => {
 
     expect(vi.mocked(bulkUpdateItem).mock.calls[0][0].guids).toHaveLength(50_000);
     expect(client.getQueryData<GetItemResponse[]>(["items", {}])?.every((i) => i.status === Done)).toBe(true);
+    expect(ms).toBeLessThan(500);
+  });
+});
+
+describe("scale: archive", () => {
+  it("finds the done rows of a 50k list without scanning the cache per row", async () => {
+    const guids = guidsOf(50_000);
+    const client = new QueryClient();
+    client.setQueryData(["items", {}], guids.map((g, i) => ({ ...item(g), status: i % 2 ? Done : ToDo })));
+    showList(guids);
+    const items = createItemActions(client);
+    const bulkSetFields = vi.fn().mockResolvedValue([]);
+
+    const ms = await timed(() =>
+      archiveCommand.execute!({ rawArgs: "", app: { items: { ...items, bulkSetFields } } as unknown as AppContext }),
+    );
+
+    expect(bulkSetFields.mock.calls[0][0]).toHaveLength(25_000);
     expect(ms).toBeLessThan(500);
   });
 });

@@ -4,6 +4,7 @@ import type { GetItemRequest, GetItemResponse } from "../types/backend";
 import { getAgents } from "../api/agents";
 import { getItemHistory, getItems, getTags } from "../api/items";
 import { generateMockItems } from "../utils/mockItems";
+import { findCachedItem } from "../lib/itemIndex";
 
 const USE_MOCK_ITEMS = import.meta.env.VITE_USE_MOCK_ITEMS === "true";
 
@@ -70,12 +71,7 @@ export function useItem(guid: string) {
     [queryClient],
   );
 
-  const getSnapshot = useCallback(() => {
-    for (const [, list] of queryClient.getQueriesData<GetItemResponse[]>({ queryKey: ["items"] })) {
-      const hit = list?.find((i) => i.guid === guid);
-      if (hit) return hit;
-    }
-  }, [queryClient, guid]);
+  const getSnapshot = useCallback(() => findCachedItem(queryClient, guid), [queryClient, guid]);
 
   return useSyncExternalStore(subscribe, getSnapshot);
 }

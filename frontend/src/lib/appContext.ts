@@ -16,6 +16,7 @@ import {
 } from "../types/backend";
 import { t } from "./i18n";
 import { useUndoStore } from "./undo";
+import { findCachedItem, findCachedItems } from "./itemIndex";
 
 function sameValue(current: unknown, next: unknown): boolean {
   if (next === "" && (current === undefined || current === null || current === "")) return true;
@@ -36,25 +37,9 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
   const removed: string[][] = [];
   const pendingDeletes = new Map<string[], Promise<boolean>>();
 
-  const findItem = (guid: string) => {
-    for (const [, list] of client.getQueriesData<GetItemResponse[]>({
-      queryKey: ["items"],
-    })) {
-      const hit = list?.find((i) => i.guid === guid);
-      if (hit) return hit;
-    }
-  };
+  const findItem = (guid: string) => findCachedItem(client, guid);
 
-  const findItems = (guids: string[]) => {
-    const allItems: GetItemResponse[] = [];
-    for (const [, list] of client.getQueriesData<GetItemResponse[]>({
-      queryKey: ["items"],
-    })) {
-      if (list) allItems.push(...list);
-    }
-    const wanted = new Set(guids);
-    return allItems.filter((i) => wanted.has(i.guid));
-  };
+  const findItems = (guids: string[]) => findCachedItems(client, guids);
 
   const patchItem = (guid: string, patch: Partial<GetItemResponse>) =>
     client.setQueriesData<GetItemResponse[]>({ queryKey: ["items"] }, (old) =>

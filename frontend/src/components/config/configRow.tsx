@@ -122,7 +122,7 @@ function ThemeRowView({ paneId, row }: { paneId: string; row: ThemeRow }) {
         </span>
       )}
       {!row.builtin && (
-        <span className="shrink-0 text-xs text-fg-muted">custom</span>
+        <span className="shrink-0 text-xs text-fg-muted">{t("settings.custom")}</span>
       )}
     </RowShell>
   );

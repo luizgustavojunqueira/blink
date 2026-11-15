@@ -36,7 +36,7 @@ const sameHints = (a: AvailableBinding[], b: AvailableBinding[]) =>
   );
 
 const replaceArrows = (t: string) => {
-  if (t !== undefined && t != null)
+  if (t !== undefined && t !== null)
     return t
       .replace(/arrowleft/gi, "\u2190")
       .replace(/arrowup/gi, "\u2191")
@@ -95,7 +95,7 @@ function HintComponent() {
                             return (
                               <span
                                 key={`${token}-${index}-${tokenIndex}`}
-                                className={`${token == prefixTokens[tokenIndex] ? "text-accent" : ""}`}
+                                className={`${token === prefixTokens[tokenIndex] ? "text-accent" : ""}`}
                               >
                                 {token}
                               </span>

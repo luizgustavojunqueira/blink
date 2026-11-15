@@ -87,7 +87,7 @@ export const paneNavigation: KeyBinding[] = [
     description: "keymap.rightPane",
     hint: { group: "nav" },
     when: ({ ui }) => {
-      const activePaneIdx = ui.panes.findIndex((p) => p.id == ui.activePaneId);
+      const activePaneIdx = ui.panes.findIndex((p) => p.id === ui.activePaneId);
       return activePaneIdx >= 0 && activePaneIdx < ui.panes.length - 1;
     },
     run: ({ app }) => {
@@ -102,7 +102,7 @@ export const paneNavigation: KeyBinding[] = [
     description: "keymap.leftPane",
     hint: { group: "nav" },
     when: ({ ui }) => {
-      const activePaneIdx = ui.panes.findIndex((p) => p.id == ui.activePaneId);
+      const activePaneIdx = ui.panes.findIndex((p) => p.id === ui.activePaneId);
       return ui.panes.length > 1 && activePaneIdx > Math.max(0, ui.panes.length - 2);
     },
     run: ({ app }) => {

@@ -61,14 +61,14 @@ function Main() {
   return (
     <div
       className={`grid grid-rows-1 h-screen bg-bg text-fg font-mono overflow-hidden`}
-      style={{ gridTemplateColumns: colCount == 1 ? "1fr" : "1fr 2fr" }}
+      style={{ gridTemplateColumns: colCount === 1 ? "1fr" : "1fr 2fr" }}
     >
       {panes.map((pane) => {
         const { Component } = paneRegistry[pane.type];
         return (
           <div
             key={pane.id}
-            className={`${pane.id === activePaneId ? "..." : "..."} min-w-0 overflow-hidden animate-pane-in`}
+            className="min-w-0 overflow-hidden animate-pane-in"
           >
             <Component paneId={pane.id} />
           </div>

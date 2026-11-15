@@ -38,7 +38,6 @@ export const keyBindings: KeyBinding[] = [
   ...rowEditBindings,
 ];
 
-export type KeyMapId = keyof typeof keyBindings;
 
 export type Keymap = Record<string, string[]>;
 

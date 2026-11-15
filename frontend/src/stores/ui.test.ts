@@ -3,6 +3,7 @@ import { HINT_STORAGE_KEY, loadShowHint, useUiStore } from "./ui";
 import {
   createConfigPane,
   createDetailPane,
+  createHistoryPane,
   createListPane,
   createRootPane,
 } from "../lib/pane/factories";
@@ -1197,5 +1198,16 @@ describe("ui store: setState", () => {
     }));
 
     expect((state().panes[1] as DetailPane).itemGuid).toBe("b");
+  });
+});
+
+describe("ui store: history pane sync", () => {
+  it("follows the selection of the list on its left", () => {
+    const root = seedRoot(["a", "b"], "a");
+    useUiStore.setState({ panes: [root, { ...createHistoryPane("h1", "a"), selectedRow: "5" }] });
+
+    state().moveDown();
+
+    expect(state().panes[1]).toMatchObject({ type: "history", itemGuid: "b", selectedRow: null });
   });
 });

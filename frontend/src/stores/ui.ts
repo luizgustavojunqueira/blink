@@ -108,13 +108,13 @@ const commitVisualSelection =(pane: ListPane, fallbackAnchor?: string | null) =>
 };
 
 const syncChild = (parent: Pane, child: Pane): Pane => {
-  if (
-    parent.type !== "list" ||
-    child.type === "settings" ||
-    child.type === "profile" ||
-    child.type === "history"
-  )
-    return child;
+  if (parent.type !== "list" || child.type === "settings" || child.type === "profile") return child;
+
+  if (child.type === "history") {
+    const target = parent.selectedGuid;
+    if (!target || child.itemGuid === target) return child;
+    return { ...child, itemGuid: target, selectedRow: null };
+  }
 
   const target = parent.selectedGuid;
   const targetType = target ? parent.renderedTypes[target] : undefined;

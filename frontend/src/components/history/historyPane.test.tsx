@@ -12,10 +12,12 @@ import { applyKeymap } from "../../lib/keymap/registry";
 import type { ItemHistoryEntry } from "../../types/backend";
 
 const getItemHistory = vi.fn();
+const getItems = vi.fn();
 
 vi.mock("../../api/items", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../api/items")>()),
   getItemHistory: (...args: unknown[]) => getItemHistory(...args),
+  getItems: (...args: unknown[]) => getItems(...args),
 }));
 
 const selectedRow = () => (useUiStore.getState().panes[1] as HistoryPaneState).selectedRow;
@@ -47,6 +49,7 @@ function setup() {
 beforeEach(() => {
   queryClient.clear();
   getItemHistory.mockReset().mockResolvedValue(entries);
+  getItems.mockReset();
 });
 
 afterEach(() => {
@@ -54,6 +57,24 @@ afterEach(() => {
 });
 
 describe("HistoryPane", () => {
+  it("names the groups of a move instead of showing their guids", async () => {
+    getItemHistory.mockResolvedValue([
+      { id: 50, at: "2026-10-26T12:30:00Z", actor: "alice", agent: null, field: "parent", old_value: null, new_value: "g1" },
+    ]);
+    getItems.mockResolvedValue([{ guid: "g1", title: "Trip", type: "GROUP" }]);
+    setup();
+
+    expect(await screen.findByText("none → Trip")).toBeInTheDocument();
+    expect(screen.getByText("parent")).toBeInTheDocument();
+  });
+
+  it("does not load groups when nothing was moved", async () => {
+    setup();
+
+    await screen.findByText("TODO → DONE");
+    expect(getItems).not.toHaveBeenCalled();
+  });
+
   it("lists who changed what", async () => {
     setup();
 

@@ -1,10 +1,30 @@
-import { memo, useCallback, useEffect, useRef } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { paneIsActive, usePaneValue, type PaneSelector } from "../../hooks/usePane";
-import { useItemHistory } from "../../hooks/useItems";
+import { groupsQuery, useItemHistory } from "../../hooks/useItems";
 import { useUiStore } from "../../stores/ui";
 import type { ItemHistoryEntry } from "../../types/backend";
 import Breadcrumb from "../breadcrumb/breadcrumb";
 import { t, type TextKey } from "../../lib/i18n";
+
+const FIELD_LABELS: Record<string, TextKey> = {
+  title: "field.title",
+  description: "field.description",
+  status: "field.status",
+  priority: "field.priority",
+  tags: "field.tags",
+  parent: "field.parent",
+  due: "field.due",
+  created: "field.created",
+  deleted: "field.deleted",
+  restored: "field.restored",
+};
+
+const fieldLabel = (field: string) => (FIELD_LABELS[field] ? t(FIELD_LABELS[field]) : field);
+
+type Names = ReadonlyMap<string, string>;
+
+const NO_NAMES: Names = new Map();
 
 interface IHistoryPane {
   paneId: string;
@@ -20,8 +40,12 @@ const formatTime = (at: string) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-const change = (e: ItemHistoryEntry) => {
+const change = (e: ItemHistoryEntry, names: Names) => {
   switch (e.field) {
+    case "parent": {
+      const name = (guid?: string | null) => (guid ? (names.get(guid) ?? guid) : t("common.none"));
+      return `${name(e.old_value)} → ${name(e.new_value)}`;
+    }
     case "created":
       return e.new_value ?? "";
     case "deleted":
@@ -35,9 +59,10 @@ const change = (e: ItemHistoryEntry) => {
 interface IHistoryRow {
   paneId: string;
   entry: ItemHistoryEntry;
+  names: Names;
 }
 
-const HistoryRow = memo(function HistoryRow({ paneId, entry }: IHistoryRow) {
+const HistoryRow = memo(function HistoryRow({ paneId, entry, names }: IHistoryRow) {
   const ref = useRef<HTMLLIElement>(null);
   const selectRowAction = useUiStore((s) => s.selectRow);
   const rowId = String(entry.id);
@@ -61,8 +86,8 @@ const HistoryRow = memo(function HistoryRow({ paneId, entry }: IHistoryRow) {
     >
       <span className="w-32 shrink-0 text-xs text-fg-muted">{formatTime(entry.at)}</span>
       <span className="w-24 shrink-0 truncate text-xs text-fg-dim">{who(entry)}</span>
-      <span className="w-24 shrink-0 text-accent">{t(`field.${entry.field}` as TextKey)}</span>
-      <span className="flex-1 truncate text-fg pointer-coarse:basis-full pointer-coarse:whitespace-normal">{change(entry)}</span>
+      <span className="w-24 shrink-0 text-accent">{fieldLabel(entry.field)}</span>
+      <span className="flex-1 truncate text-fg pointer-coarse:basis-full pointer-coarse:whitespace-normal">{change(entry, names)}</span>
     </li>
   );
 });
@@ -76,6 +101,12 @@ export default function HistoryPane({ paneId }: IHistoryPane) {
   const isActive = usePaneValue(paneId, paneIsActive);
   const itemGuid = usePaneValue(paneId, selectItemGuid);
   const { data, isLoading, isError } = useItemHistory(itemGuid);
+  const movedEver = data?.some((e) => e.field === "parent") ?? false;
+  const { data: groups } = useQuery({ ...groupsQuery(), enabled: movedEver });
+  const names = useMemo<Names>(
+    () => (groups ? new Map(groups.map((g) => [g.guid, g.title])) : NO_NAMES),
+    [groups],
+  );
 
   return (
     <div
@@ -90,7 +121,7 @@ export default function HistoryPane({ paneId }: IHistoryPane) {
       {data && data.length > 0 && (
         <ul className="flex-1 overflow-y-auto">
           {data.map((entry) => (
-            <HistoryRow key={entry.id} paneId={paneId} entry={entry} />
+            <HistoryRow key={entry.id} paneId={paneId} entry={entry} names={names} />
           ))}
         </ul>
       )}

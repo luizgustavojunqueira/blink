@@ -116,6 +116,17 @@ describe("useCachedSelector", () => {
     expect(result.current).not.toBe(first);
     expect(result.current).toEqual(["root", "d1"]);
   });
+
+  it("follows a new selector even when the store has not changed", () => {
+    const selectTypes = (s: UiState) => s.panes.map((p) => p.type as string);
+    const { result, rerender } = renderHook(({ select }) => useCachedSelector(select, sameIds, []), {
+      initialProps: { select: selectIds },
+    });
+
+    rerender({ select: selectTypes });
+
+    expect(result.current).toEqual(["list"]);
+  });
 });
 
 describe("useVisiblePanes", () => {

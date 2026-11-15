@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useUiStore, type UiState } from "../stores/ui";
 import type { Pane, PaneType } from "../lib/pane/types";
 
@@ -9,17 +9,27 @@ export function useCachedSelector<T>(
   equals: (a: T, b: T) => boolean,
   initial: T,
 ): T {
-  const prev = useRef<T>(initial);
+  const committed = useRef<T>(initial);
+  const cache = useRef<{ state: UiState | null; select: unknown; value: T }>({ state: null, select: null, value: initial });
 
-  return useUiStore(
+  const value = useUiStore(
     useCallback(
       (s: UiState) => {
+        if (cache.current.state === s && cache.current.select === select) return cache.current.value;
         const next = select(s);
-        return equals(prev.current, next) ? prev.current : (prev.current = next);
+        const kept = equals(committed.current, next) ? committed.current : next;
+        cache.current = { state: s, select, value: kept };
+        return kept;
       },
       [select, equals],
     ),
   );
+
+  useEffect(() => {
+    committed.current = value;
+  }, [value]);
+
+  return value;
 }
 
 export function usePaneValue<T>(paneId: string, select: PaneSelector<T>): T {

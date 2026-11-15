@@ -15,6 +15,8 @@ export const en = {
   "prompt.placeholder": "type to filter (: or ? for options)",
   "prompt.placeholderTouch": "type to filter",
 
+  "app.crashed": "something broke while drawing the screen",
+  "app.reloadHint": "press r or enter to reload",
   "common.loading": "loading",
   "common.loadingDots": "loading...",
   "common.none": "none",

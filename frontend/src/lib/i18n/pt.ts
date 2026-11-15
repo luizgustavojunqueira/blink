@@ -17,6 +17,8 @@ export const pt: Record<TextKey | `api.${string}`, string> = {
   "prompt.placeholder": "digite para filtrar (: ou ? para opções)",
   "prompt.placeholderTouch": "digite para filtrar",
 
+  "app.crashed": "algo quebrou ao desenhar a tela",
+  "app.reloadHint": "aperte r ou enter para recarregar",
   "common.loading": "carregando",
   "common.loadingDots": "carregando...",
   "common.none": "nenhum",

@@ -82,7 +82,7 @@ export function ItemList({ paneId }: IItemList) {
   const enabled =
     isActive || settled === filter || client.getQueryData(itemsQuery(filter).queryKey) !== undefined;
 
-  const { data = EMPTY_ITEMS, isFetching, isPending, isPlaceholderData, isError } = useItems(filter, enabled);
+  const { data = EMPTY_ITEMS, isFetching, isPending, isError } = useItems(filter, enabled);
   const items = useDeferredValue(data);
 
   const renderedKey = useMemo(() => items.map((item) => `${item.guid}:${item.type}`).join(","), [items]);
@@ -141,7 +141,7 @@ export function ItemList({ paneId }: IItemList) {
       </div>
 
       <div className="@container flex-1 overflow-y-auto pointer-coarse:overflow-x-hidden">
-        {isFetching && !isPlaceholderData && <Loading />}
+        {isFetching && isPending && <Loading />}
 
         {isError && <div className="px-4 py-2 text-urgent text-sm">{t("list.loadFailed")}</div>}
 

@@ -98,9 +98,24 @@ describe("ItemList", () => {
     }
   });
 
+  it("does not push the rows down with a loading line while refreshing a list it already shows", () => {
+    mockedUseItems.mockReturnValue({
+      data: [{ guid: "a", title: "kept", type: "TASK", status: "TODO", priority: "NORMAL", tags: [] }],
+      isFetching: true,
+      isPending: false,
+      isError: false,
+    } as any);
+
+    renderComponent();
+
+    expect(screen.queryByText("loading...")).not.toBeInTheDocument();
+    expect(screen.getByText("kept")).toBeInTheDocument();
+  });
+
   it("renders loading state", () => {
     mockedUseItems.mockReturnValue({
       data: [],
+      isPending: true,
       isFetching: true,
       isError: false,
       error: null,

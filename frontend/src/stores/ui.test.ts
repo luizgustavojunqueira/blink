@@ -446,8 +446,8 @@ describe("ui store: select", () => {
   });
 
   it("does nothing when the selection is unchanged, leaving mode and pane untouched", () => {
-    seedRoot(["a", "b"], "a");
-    useUiStore.setState({ mode: "insert", activePaneId: "other" });
+    const root = seedRoot(["a", "b"], "a");
+    useUiStore.setState({ mode: "insert", panes: [root, createDetailPane("other", "a")], activePaneId: "other" });
     const previous = firstPane();
 
     state().select("root", "a");
@@ -736,7 +736,7 @@ describe("ui store: selectField", () => {
     };
     useUiStore.setState({
       mode: "normal",
-      panes: [detail],
+      panes: [createRootPane(), detail],
       activePaneId: "root",
     });
 
@@ -1184,5 +1184,18 @@ describe("ui store: notify", () => {
 
     state().notify("root", "");
     expect(state().notice).toBeNull();
+  });
+});
+
+describe("ui store: setState", () => {
+  it("keeps the child pane in step when panes are set directly", () => {
+    const root = seedRoot(["a", "b"], "a");
+    useUiStore.setState({ panes: [root, createDetailPane("d1", "a")] });
+
+    useUiStore.setState((s) => ({
+      panes: s.panes.map((p) => (p.id === "root" ? { ...p, selectedGuid: "b" } : p)),
+    }));
+
+    expect((state().panes[1] as DetailPane).itemGuid).toBe("b");
   });
 });

@@ -185,9 +185,8 @@ function saveShowHint(show: boolean) {
 
 const withPaneSync =
   (config: StateCreator<UiStore>): StateCreator<UiStore> =>
-  (set, get, api) =>
-    config(
-      (partial) => {
+  (set, get, api) => {
+    const synced: typeof set = (partial) => {
         const current = get();
         const next = typeof partial === "function" ? partial(current) : partial;
         if (next === current) return;
@@ -215,10 +214,12 @@ const withPaneSync =
           panes,
           activePaneId: stillThere || panes.length === 0 ? activePaneId : panes[panes.length - 1].id,
         });
-      },
-      get,
-      api,
-    );
+      };
+
+    const state = config(synced, get, api);
+    api.setState = synced;
+    return state;
+  };
 
 const rootPane = createRootPane();
 

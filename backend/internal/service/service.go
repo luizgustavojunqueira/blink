@@ -14,7 +14,7 @@ import (
 
 type Repository interface {
 	CreateItem(ctx context.Context, arg db.CreateItemParams) (db.Item, error)
-	UpdateItem(ctx context.Context, arg db.UpdateItemParams) (db.Item, error)
+	UpdateItem(ctx context.Context, arg db.UpdateItemParams) (db.ItemWithParent, error)
 	GetItemsDynamic(ctx context.Context, filter db.GetItemsFilter) ([]db.ItemWithParent, error)
 	GetTags(ctx context.Context) ([]string, error)
 	GetItemByGuid(ctx context.Context, guid string) (db.Item, error)

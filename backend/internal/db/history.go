@@ -93,14 +93,6 @@ func diffStates(before, after itemState) []historyEntry {
 	return entries
 }
 
-func mapValues(m map[int64]itemState) []itemState {
-	values := make([]itemState, 0, len(m))
-	for _, s := range m {
-		values = append(values, s)
-	}
-	return values
-}
-
 func diffAll(before map[int64]itemState, after []itemState) []historyEntry {
 	var entries []historyEntry
 	for _, a := range after {

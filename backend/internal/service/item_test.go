@@ -31,18 +31,21 @@ type MockRepository struct {
 	capturedBulkUpdateParams *db.BulkUpdateItemsParams
 }
 
-func (m *MockRepository) UpdateItem(ctx context.Context, arg db.UpdateItemParams) (db.Item, error) {
+func (m *MockRepository) UpdateItem(ctx context.Context, arg db.UpdateItemParams) (db.ItemWithParent, error) {
 	m.capturedUpdateParams = &arg
 	if m.simulateErr != nil {
-		return db.Item{}, m.simulateErr
+		return db.ItemWithParent{}, m.simulateErr
 	}
-	return db.Item{
-		Guid:     arg.Guid,
-		Title:    arg.Title.String,
-		Status:   arg.Status.String,
-		Priority: arg.Priority.String,
-		Tags:     arg.Tags,
-		ParentID: m.updateItemParentID,
+	return db.ItemWithParent{
+		Item: db.Item{
+			Guid:     arg.Guid,
+			Title:    arg.Title.String,
+			Status:   arg.Status.String,
+			Priority: arg.Priority.String,
+			Tags:     arg.Tags,
+			ParentID: m.updateItemParentID,
+		},
+		ParentGuid: m.bulkUpdateParentGuid,
 	}, nil
 }
 
@@ -497,7 +500,7 @@ func TestService_Errors(t *testing.T) {
 }
 
 func TestService_UpdateItem_Parent(t *testing.T) {
-	t.Run("Item without a parent skips the parent lookup entirely", func(t *testing.T) {
+	t.Run("Item without a parent has no parent guid", func(t *testing.T) {
 		mockRepo := &MockRepository{}
 		svc := service.NewService(mockRepo)
 
@@ -506,21 +509,15 @@ func TestService_UpdateItem_Parent(t *testing.T) {
 			t.Fatalf("expected no error, got %v", err)
 		}
 
-		if mockRepo.getItemCalled {
-			t.Error("expected GetItem to not be called for an item without a parent")
-		}
-
 		if resp.ParentGUID != nil {
 			t.Errorf("expected nil parent id, got %v", *resp.ParentGUID)
 		}
 	})
 
-	t.Run("Item with a parent resolves its guid", func(t *testing.T) {
+	t.Run("Item with a parent returns the guid the update found, without another lookup", func(t *testing.T) {
 		mockRepo := &MockRepository{
-			updateItemParentID: sql.NullInt64{Int64: 42, Valid: true},
-			itemsByID: map[int64]db.Item{
-				42: {ID: 42, Guid: "parent-guid"},
-			},
+			updateItemParentID:   sql.NullInt64{Int64: 42, Valid: true},
+			bulkUpdateParentGuid: sql.NullString{String: "parent-guid", Valid: true},
 		}
 		svc := service.NewService(mockRepo)
 
@@ -529,24 +526,12 @@ func TestService_UpdateItem_Parent(t *testing.T) {
 			t.Fatalf("expected no error, got %v", err)
 		}
 
-		if mockRepo.capturedGetItemID == nil || *mockRepo.capturedGetItemID != 42 {
-			t.Errorf("expected GetItem to be called with id 42, got %v", mockRepo.capturedGetItemID)
+		if mockRepo.getItemCalled {
+			t.Error("expected no GetItem call")
 		}
 
 		if resp.ParentGUID == nil || *resp.ParentGUID != "parent-guid" {
 			t.Errorf("expected parent id %q, got %v", "parent-guid", resp.ParentGUID)
-		}
-	})
-
-	t.Run("Error - parent lookup fails", func(t *testing.T) {
-		mockRepo := &MockRepository{
-			updateItemParentID: sql.NullInt64{Int64: 42, Valid: true},
-			getItemErr:         errors.New("parent lookup failed"),
-		}
-		svc := service.NewService(mockRepo)
-
-		if _, err := svc.UpdateItem(context.Background(), models.UpdateItemRequest{GUID: "item-1"}); err == nil {
-			t.Error("expected UpdateItem to return an error when the parent lookup fails")
 		}
 	})
 }

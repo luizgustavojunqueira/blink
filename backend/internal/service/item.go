@@ -36,15 +36,11 @@ func (s *Service) UpdateItem(ctx context.Context, req models.UpdateItemRequest) 
 	}
 
 	var parentGuid *string
-	if item.ParentID.Valid {
-		parent, err := s.repo.GetItem(ctx, item.ParentID.Int64)
-		if err != nil {
-			return nil, err
-		}
-		parentGuid = &parent.Guid
+	if item.ParentGuid.Valid {
+		parentGuid = &item.ParentGuid.String
 	}
 
-	resp := toResponse(item, parentGuid)
+	resp := toResponse(item.Item, parentGuid)
 	s.publishItems(ctx, []models.GetItemResponse{resp})
 	return &resp, nil
 }

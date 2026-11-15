@@ -110,22 +110,34 @@ func TestUpdateItem(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to get parent: %v", err)
 	}
-	if _, err := store.UpdateItem(ctx, db.UpdateItemParams{
+	moved, err := store.UpdateItem(ctx, db.UpdateItemParams{
 		Guid:        "b",
 		Title:       sql.NullString{String: "renamed", Valid: true},
 		Description: sql.NullString{String: "details", Valid: true},
 		Priority:    sql.NullString{String: "HIGH", Valid: true},
 		Tags:        sql.NullString{String: "x,y", Valid: true},
 		ParentID:    sql.NullInt64{Int64: parent.ID, Valid: true},
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatalf("failed to update all fields: %v", err)
+	}
+	if moved.ParentGuid.String != "a" {
+		t.Errorf("expected the update to return the new parent guid, got %+v", moved.ParentGuid)
+	}
+
+	renamed, err := store.UpdateItem(ctx, db.UpdateItemParams{Guid: "b", Title: sql.NullString{String: "renamed again", Valid: true}})
+	if err != nil {
+		t.Fatalf("failed to rename: %v", err)
+	}
+	if renamed.ParentGuid.String != "a" {
+		t.Errorf("expected the parent guid to come back on a plain edit, got %+v", renamed.ParentGuid)
 	}
 
 	got, err := store.GetItemByGuid(ctx, "b")
 	if err != nil {
 		t.Fatalf("failed to read back: %v", err)
 	}
-	if got.Title != "renamed" || got.Description.String != "details" || got.Priority != "HIGH" ||
+	if got.Title != "renamed again" || got.Description.String != "details" || got.Priority != "HIGH" ||
 		got.Tags.String != "x,y" || got.ParentID.Int64 != parent.ID || got.Status != "DONE" {
 		t.Errorf("unexpected stored item: %+v", got)
 	}
@@ -137,7 +149,7 @@ func TestUpdateItem(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed empty update: %v", err)
 	}
-	if kept.Title != "renamed" || kept.Description.String != "details" || kept.Tags.String != "x,y" ||
+	if kept.Title != "renamed again" || kept.Description.String != "details" || kept.Tags.String != "x,y" ||
 		kept.ParentID.Int64 != parent.ID || !kept.CompletedAt.Valid {
 		t.Errorf("expected null args to keep current values, got %+v", kept)
 	}

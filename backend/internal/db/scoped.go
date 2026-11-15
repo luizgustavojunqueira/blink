@@ -65,39 +65,55 @@ func (s *SQLStore) CreateItem(ctx context.Context, arg CreateItemParams) (Item, 
 	return item, tx.Commit()
 }
 
-func (s *SQLStore) UpdateItem(ctx context.Context, arg UpdateItemParams) (Item, error) {
+func (s *SQLStore) UpdateItem(ctx context.Context, arg UpdateItemParams) (ItemWithParent, error) {
 	userID, err := userctx.ID(ctx)
 	if err != nil {
-		return Item{}, err
+		return ItemWithParent{}, err
 	}
 	arg.UserID = sql.NullInt64{Int64: userID, Valid: true}
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return Item{}, err
+		return ItemWithParent{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
 
 	before, err := loadStates(ctx, tx, userID, []string{arg.Guid})
 	if err != nil {
-		return Item{}, err
+		return ItemWithParent{}, err
 	}
 
 	item, err := s.WithTx(tx).UpdateItem(ctx, arg)
 	if err != nil {
-		return Item{}, err
+		return ItemWithParent{}, err
 	}
 
-	after, err := loadStates(ctx, tx, userID, []string{arg.Guid})
-	if err != nil {
-		return Item{}, err
+	previous, ok := before[item.ID]
+	after := itemState{
+		ID:          item.ID,
+		Title:       item.Title,
+		Description: item.Description,
+		Status:      item.Status,
+		Priority:    item.Priority,
+		Tags:        item.Tags,
+		ParentGuid:  previous.ParentGuid,
+		DueDate:     item.DueDate,
+	}
+	if arg.ParentID.Valid || !ok {
+		states, err := loadStates(ctx, tx, userID, []string{arg.Guid})
+		if err != nil {
+			return ItemWithParent{}, err
+		}
+		after = states[item.ID]
 	}
 
-	if err := insertHistory(ctx, tx, userID, diffAll(before, mapValues(after))); err != nil {
-		return Item{}, err
+	if ok {
+		if err := insertHistory(ctx, tx, userID, diffStates(previous, after)); err != nil {
+			return ItemWithParent{}, err
+		}
 	}
 
-	return item, tx.Commit()
+	return ItemWithParent{Item: item, ParentGuid: after.ParentGuid}, tx.Commit()
 }
 
 func (s *SQLStore) ListItemHistory(ctx context.Context, guid string, before *int64) ([]ListItemHistoryRow, error) {

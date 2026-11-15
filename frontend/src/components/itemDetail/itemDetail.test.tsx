@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import ItemDetail from "./itemDetail";
 import { useUiStore } from "../../stores/ui";
@@ -375,5 +375,32 @@ describe("ItemDetail due date", () => {
 
     expect(mockItems.setField).not.toHaveBeenCalled();
     expect(useUiStore.getState().mode).toBe("insert");
+  });
+});
+
+describe("ItemDetail item switch", () => {
+  it("never flashes unsaved when the pane moves to another item", () => {
+    const first = makeItem({ guid: "first", title: "first title" });
+    const second = makeItem({ guid: "second", title: "second title" });
+    seed("title", "normal", first);
+    mockItems.findItem.mockImplementation((guid: string) => (guid === "second" ? second : first));
+    const { container } = render(<ItemDetail paneId={DETAIL_ID} />);
+
+    const seen: string[] = [];
+    const observer = new MutationObserver((records) =>
+      records.forEach((r) => r.addedNodes.forEach((n) => seen.push(n.textContent ?? ""))),
+    );
+    observer.observe(container, { childList: true, subtree: true, characterData: true });
+
+    act(() => {
+      useUiStore.setState((s) => ({
+        panes: s.panes.map((p) => (p.id === DETAIL_ID ? { ...p, itemGuid: "second" } : p)),
+      }));
+    });
+    seen.push(...observer.takeRecords().flatMap((r) => [...r.addedNodes].map((n) => n.textContent ?? "")));
+    observer.disconnect();
+
+    expect(screen.getByDisplayValue("second title")).toBeInTheDocument();
+    expect(seen.some((text) => text.includes("unsaved"))).toBe(false);
   });
 });

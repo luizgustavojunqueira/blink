@@ -37,12 +37,14 @@ export function useDetailField({
   );
 
   const editing = usePaneValue(paneId, selectEditing);
-  const [draft, setDraft] = useState(value);
+  const [edit, setEdit] = useState<{ item: string; text: string } | null>(null);
+  const draft = editing && edit?.item === itemGuid ? edit.text : value;
+  const setDraft = useCallback((text: string) => setEdit({ item: itemGuid, text }), [itemGuid]);
   const sentDraft = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!editing) setDraft(value);
-  }, [value, editing]);
+    if (!editing) setEdit(null);
+  }, [editing]);
 
   useEffect(() => {
     sentDraft.current = null;

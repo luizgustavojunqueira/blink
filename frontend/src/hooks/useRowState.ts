@@ -1,3 +1,4 @@
+import { guidIndex } from "../lib/guidIndex";
 import { useCallback, useSyncExternalStore } from "react";
 import { useUiStore, type FieldState, type UiState } from "../stores/ui";
 import type { ListPane } from "../lib/pane/types";
@@ -16,19 +17,11 @@ type Range = [number, number] | null;
 
 const listeners = new Map<string, Rows>();
 const failedCache = new WeakMap<Record<string, FieldState>, Set<string>>();
-const indexCache = new WeakMap<string[], Map<string, number>>();
 let unsubscribeStore: (() => void) | null = null;
 let notified = 0;
 let bulkFrame = 0;
 
-export function guidIndex(guids: string[], guid: string): number {
-  let index = indexCache.get(guids);
-  if (!index) {
-    index = new Map(guids.map((g, i) => [g, i]));
-    indexCache.set(guids, index);
-  }
-  return index.get(guid) ?? -1;
-}
+
 
 function failedGuids(fieldStates: Record<string, FieldState>): Set<string> {
   let failed = failedCache.get(fieldStates);

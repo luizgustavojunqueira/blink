@@ -67,13 +67,13 @@ export function useDetailField({
     sentDraft.current = draft;
     getItemActions().setField(itemGuid, field, parsed);
     return true;
-  }, [draft, value, field, itemGuid, parse, rejectEmpty]);
+  }, [draft, value, field, itemGuid, parse, rejectEmpty, setDraft]);
 
   const requestEdit = useCallback(() => {
     setDraft(value);
     selectPane(paneId, "insert");
     selectField(paneId, field);
-  }, [paneId, field, value, selectPane, selectField]);
+  }, [paneId, field, value, selectPane, selectField, setDraft]);
 
   const onKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -96,7 +96,7 @@ export function useDetailField({
       e.preventDefault();
       if (commit()) setMode("normal");
     },
-    [allowNewline, commit, draft, value, setMode],
+    [allowNewline, commit, draft, value, setMode, setDraft],
   );
 
   return { draft, setDraft, editing, commit, requestEdit, onKeyDown };

@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from "react";
 import { usePaneValue, type PaneSelector } from "../../hooks/usePane";
-import { guidIndex } from "../../hooks/useRowState";
+import { guidIndex } from "../../lib/guidIndex";
 import { CHUNK_ROWS } from "./chunks";
 
 const EMPTY_GUIDS: string[] = [];

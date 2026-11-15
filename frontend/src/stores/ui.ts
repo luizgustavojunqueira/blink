@@ -1,3 +1,4 @@
+import { guidIndex } from "../lib/guidIndex";
 import { newId } from "../lib/id";
 import { create, type StateCreator } from "zustand";
 import { Group, type GetItemRequest, type ItemType } from "../types/backend";
@@ -82,7 +83,7 @@ const findPane = (panes: Pane[], paneId: string) => panes.find((p) => p.id === p
 const hasUserFilter = (pane: ListPane) =>
   Object.entries(pane.filter).some(([key, value]) => key !== "parent_id" && value !== undefined);
 
-const mapActivePane = (panes: Pane[], activePaneId: string, nextPane: Pane): Pane[] =>
+const replacePane = (panes: Pane[], activePaneId: string, nextPane: Pane): Pane[] =>
   panes.map((p) => (p.id === activePaneId ? nextPane : p));
 
 const clearPaneMarks = (panes: Pane[], paneId: string): Pane[] => {
@@ -94,7 +95,7 @@ const clearPaneMarks = (panes: Pane[], paneId: string): Pane[] => {
 };
 
 const nearestRendered = (guid: string, previous: string[], rendered: Set<string>) => {
-  const at = previous.indexOf(guid);
+  const at = guidIndex(previous, guid);
   if (at === -1) return null;
   for (let d = 1; d < previous.length; d++) {
     if (at + d < previous.length && rendered.has(previous[at + d])) return previous[at + d];
@@ -107,8 +108,8 @@ const commitVisualSelection = (pane: ListPane, fallbackAnchor?: string | null) =
   const anchor = pane.anchorGuid ?? fallbackAnchor ?? pane.selectedGuid;
   const markedGuids = new Set(pane.markedGuids);
   if (anchor && pane.selectedGuid) {
-    const a = pane.renderedGuids.indexOf(anchor);
-    const b = pane.renderedGuids.indexOf(pane.selectedGuid);
+    const a = guidIndex(pane.renderedGuids, anchor);
+    const b = guidIndex(pane.renderedGuids, pane.selectedGuid);
     if (a !== -1 && b !== -1) {
       const [start, end] = a <= b ? [a, b] : [b, a];
       for (let i = start; i <= end; i++) markedGuids.add(pane.renderedGuids[i]);
@@ -309,10 +310,10 @@ export const useUiStore = create<UiStore>(
         };
 
         const lostRowEdit =
-          s.rowEdit?.paneId === paneId && !newGuids.includes(s.rowEdit.guid);
+          s.rowEdit?.paneId === paneId && guidIndex(newGuids, s.rowEdit.guid) === -1;
 
         return {
-          panes: mapActivePane(s.panes, paneId, nextPane),
+          panes: replacePane(s.panes, paneId, nextPane),
           ...(lostRowEdit ? { mode: "normal" as const } : {}),
         };
       }),
@@ -324,7 +325,7 @@ export const useUiStore = create<UiStore>(
 
         if (all) {
           return {
-            panes: mapActivePane(s.panes, s.activePaneId, {
+            panes: replacePane(s.panes, s.activePaneId, {
               ...pane,
               selectedGuid: pane.renderedGuids[pane.renderedGuids.length - 1],
             }),
@@ -334,7 +335,7 @@ export const useUiStore = create<UiStore>(
         let newIndex = 0;
 
         if (pane.selectedGuid) {
-          const currentIndex = pane.renderedGuids.indexOf(pane.selectedGuid);
+          const currentIndex = guidIndex(pane.renderedGuids, pane.selectedGuid);
           if (currentIndex === -1) {
             newIndex = Math.max(0, Math.min(steps - 1, pane.renderedGuids.length - 1));
           } else {
@@ -347,7 +348,7 @@ export const useUiStore = create<UiStore>(
         if (pane.selectedGuid === pane.renderedGuids[newIndex]) return s;
 
         return {
-          panes: mapActivePane(s.panes, s.activePaneId, {
+          panes: replacePane(s.panes, s.activePaneId, {
             ...pane,
             selectedGuid: pane.renderedGuids[newIndex],
           }),
@@ -360,7 +361,7 @@ export const useUiStore = create<UiStore>(
         if (!pane || pane.type !== "list" || pane.renderedGuids.length === 0) return s;
         if (all) {
           return {
-            panes: mapActivePane(s.panes, s.activePaneId, {
+            panes: replacePane(s.panes, s.activePaneId, {
               ...pane,
               selectedGuid: pane.renderedGuids[0],
             }),
@@ -370,7 +371,7 @@ export const useUiStore = create<UiStore>(
         let newIndex = pane.renderedGuids.length - 1;
 
         if (pane.selectedGuid) {
-          const currentIndex = pane.renderedGuids.indexOf(pane.selectedGuid);
+          const currentIndex = guidIndex(pane.renderedGuids, pane.selectedGuid);
           if (currentIndex === -1) {
             newIndex = Math.max(0, pane.renderedGuids.length - steps);
           } else {
@@ -383,7 +384,7 @@ export const useUiStore = create<UiStore>(
         if (pane.selectedGuid === pane.renderedGuids[newIndex]) return s;
 
         return {
-          panes: mapActivePane(s.panes, s.activePaneId, {
+          panes: replacePane(s.panes, s.activePaneId, {
             ...pane,
             selectedGuid: pane.renderedGuids[newIndex],
           }),
@@ -395,7 +396,7 @@ export const useUiStore = create<UiStore>(
         const pane = findPane(s.panes, s.activePaneId);
         if (!pane || pane.type !== "list" || pane.prompt === prompt) return s;
         return {
-          panes: mapActivePane(s.panes, s.activePaneId, { ...pane, prompt }),
+          panes: replacePane(s.panes, s.activePaneId, { ...pane, prompt }),
         };
       }),
 
@@ -404,7 +405,7 @@ export const useUiStore = create<UiStore>(
         const pane = findPane(s.panes, s.activePaneId);
         if (!pane || pane.type !== "list") return s;
         return {
-          panes: mapActivePane(s.panes, s.activePaneId, { ...pane, filter }),
+          panes: replacePane(s.panes, s.activePaneId, { ...pane, filter }),
         };
       }),
 
@@ -418,7 +419,7 @@ export const useUiStore = create<UiStore>(
         return {
           activePaneId: paneId,
           mode: isVisualInActivePane ? "visual" : "normal",
-          panes: mapActivePane(s.panes, paneId, { ...pane, selectedGuid }),
+          panes: replacePane(s.panes, paneId, { ...pane, selectedGuid }),
         };
       }),
 
@@ -437,7 +438,7 @@ export const useUiStore = create<UiStore>(
         return {
           activePaneId: paneId,
           mode: "normal",
-          panes: mapActivePane(s.panes, paneId, {
+          panes: replacePane(s.panes, paneId, {
             ...pane,
             anchorGuid: null,
             markedGuids: newSet,
@@ -462,7 +463,7 @@ export const useUiStore = create<UiStore>(
         if (!pane || pane.type !== "detail" || pane.selectedField === selectedField) return s;
         return {
           activePaneId: paneId,
-          panes: mapActivePane(s.panes, paneId, { ...pane, selectedField }),
+          panes: replacePane(s.panes, paneId, { ...pane, selectedField }),
         };
       }),
 
@@ -479,7 +480,7 @@ export const useUiStore = create<UiStore>(
         const isEntering = s.mode === "normal";
         return {
           mode: isEntering ? "visual" : "normal",
-          panes: mapActivePane(s.panes, s.activePaneId, {
+          panes: replacePane(s.panes, s.activePaneId, {
             ...pane,
             ...(isEntering ? { anchorGuid: anchor } : commitVisualSelection(pane, anchor)),
           }),
@@ -494,7 +495,7 @@ export const useUiStore = create<UiStore>(
         const prompt = seed === undefined ? pane.prompt : pane.prompt + seed;
         return {
           mode: "insert",
-          panes: mapActivePane(s.panes, s.activePaneId, { ...pane, prompt }),
+          panes: replacePane(s.panes, s.activePaneId, { ...pane, prompt }),
         };
       }),
 
@@ -508,7 +509,7 @@ export const useUiStore = create<UiStore>(
 
           return {
             mode: "normal",
-            panes: mapActivePane(s.panes, s.activePaneId, {
+            panes: replacePane(s.panes, s.activePaneId, {
               ...pane,
               ...commitVisualSelection(pane),
             }),
@@ -521,7 +522,7 @@ export const useUiStore = create<UiStore>(
         if (pane.type === "list") {
           if (pane.prompt !== "" || hasUserFilter(pane)) {
             return {
-              panes: mapActivePane(s.panes, s.activePaneId, {
+              panes: replacePane(s.panes, s.activePaneId, {
                 ...pane,
                 prompt: "",
                 filter: { parent_id: pane.parentGuid ?? undefined },
@@ -531,7 +532,7 @@ export const useUiStore = create<UiStore>(
 
           if (pane.markedGuids.size !== 0) {
             return {
-              panes: mapActivePane(s.panes, s.activePaneId, {
+              panes: replacePane(s.panes, s.activePaneId, {
                 ...pane,
                 markedGuids: new Set(),
               }),
@@ -539,7 +540,7 @@ export const useUiStore = create<UiStore>(
           }
           if (pane.selectedGuid !== null) {
             return {
-              panes: mapActivePane(s.panes, s.activePaneId, {
+              panes: replacePane(s.panes, s.activePaneId, {
                 ...pane,
                 selectedGuid: null,
               }),
@@ -677,7 +678,7 @@ export const useUiStore = create<UiStore>(
         if (pane.selectedRow === rowId && s.activePaneId === paneId) return s;
         return {
           activePaneId: paneId,
-          panes: mapActivePane(s.panes, paneId, { ...pane, selectedRow: rowId }),
+          panes: replacePane(s.panes, paneId, { ...pane, selectedRow: rowId }),
         };
       }),
 
@@ -688,7 +689,7 @@ export const useUiStore = create<UiStore>(
         const idx = pane.selectedField ? DETAIL_FIELDS.indexOf(pane.selectedField) : -1;
         const next = Math.min(Math.max(idx + dir, 0), DETAIL_FIELDS.length - 1);
         return {
-          panes: mapActivePane(s.panes, s.activePaneId, {
+          panes: replacePane(s.panes, s.activePaneId, {
             ...pane,
             selectedField: DETAIL_FIELDS[next],
           }),
@@ -698,7 +699,7 @@ export const useUiStore = create<UiStore>(
     startRowEdit: (paneId, guid, draft, field = "title") =>
       set((s) => {
         const pane = findPane(s.panes, paneId);
-        if (!pane || pane.type !== "list" || !pane.renderedGuids.includes(guid)) return s;
+        if (!pane || pane.type !== "list" || guidIndex(pane.renderedGuids, guid) === -1) return s;
         return {
           activePaneId: paneId,
           mode: "edit",

@@ -6,7 +6,7 @@ import SelectionScroller from "./selectionScroller";
 import MarkedOffscreen from "./markedOffscreen";
 import GroupPrefetcher from "./groupPrefetcher";
 import { memo, startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { guidIndex } from "../../hooks/useRowState";
+import { guidIndex } from "../../lib/guidIndex";
 import { useQueryClient } from "@tanstack/react-query";
 import { itemsQuery } from "../../hooks/useItems";
 import { PREFETCH_DELAY_MS } from "./groupPrefetcher";

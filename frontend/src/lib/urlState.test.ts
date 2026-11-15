@@ -211,6 +211,26 @@ describe("hydrateFromUrl", () => {
     expect(state().mode).toBe("normal");
   });
 
+  it("requests every pane of the link at once instead of one after another", async () => {
+    setUrl({ a: 2, p: [{ t: "l", g: "g1" }, { t: "l", g: "c2" }, { t: "l", g: null }] });
+    const started: (string | undefined)[] = [];
+    const answers: (() => void)[] = [];
+    vi.mocked(getItems).mockImplementation(
+      (filter?: GetItemRequest) =>
+        new Promise((resolve) => {
+          started.push(filter?.parent_id);
+          answers.push(() => resolve(TREE[filter?.parent_id ?? "root"] ?? []));
+        }),
+    );
+
+    const done = hydrateFromUrl(newClient());
+    await vi.waitFor(() => expect(started).toEqual([undefined, "g1", "c2"]));
+    answers.forEach((answer) => answer());
+    await done;
+
+    expect(state().panes).toHaveLength(3);
+  });
+
   it("fills rendered ids and types for panes that are not visible", async () => {
     setUrl({
       a: 1,

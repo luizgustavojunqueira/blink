@@ -152,6 +152,17 @@ export async function hydrateFromUrl(client: QueryClient) {
   const saved = parseState(savedParam());
   if (!saved) return;
 
+  const filters: GetItemRequest[] = [];
+  for (let i = 0; i < saved.p.length; i++) {
+    const entry = saved.p[i];
+    if (entry.t === "d") break;
+    const parent = i === 0 ? undefined : (saved.p[i - 1] as SavedList).g ?? undefined;
+    if (i > 0 && !parent) break;
+    filters.push({ ...entry.f, parent_id: parent });
+  }
+  const fetched = filters.map((filter) => client.fetchQuery(itemsQuery(filter)));
+  fetched.forEach((request) => request.catch(() => {}));
+
   const panes: Pane[] = [];
 
   for (let i = 0; i < saved.p.length; i++) {
@@ -182,7 +193,7 @@ export async function hydrateFromUrl(client: QueryClient) {
 
     let items;
     try {
-      items = await client.fetchQuery(itemsQuery(filter));
+      items = await (fetched[i] ?? client.fetchQuery(itemsQuery(filter)));
     } catch {
       break;
     }

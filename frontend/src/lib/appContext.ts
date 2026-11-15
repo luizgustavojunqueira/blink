@@ -100,7 +100,7 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
       if (hasGroups(moving)) client.invalidateQueries({ queryKey: ["groups"] });
     }
 
-    return guids;
+    return updated.map((u) => u.guid);
   };
 
   const setField = (guid: string, key: keyof UpdateItemRequest, value: string | string[]) => {

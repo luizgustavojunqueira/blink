@@ -114,6 +114,15 @@ describe("appContext", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["tags"] });
   });
 
+  it("reports the guids the server updated, not the ones it was given", async () => {
+    vi.mocked(bulkUpdateItem).mockResolvedValue([item("a", { status: Done })]);
+
+    const { result, client } = renderAppContext();
+    client.setQueryData(["items", {}], [item("a", { status: ToDo }), item("b", { status: ToDo })]);
+
+    expect(await result.current.items.bulkSetFields(["a", "b"], { status: Done })).toEqual(["a"]);
+  });
+
   it("refetches the source and target lists after a move", async () => {
     vi.mocked(bulkUpdateItem).mockResolvedValue([item("a", { parent_guid: "g2" })]);
 

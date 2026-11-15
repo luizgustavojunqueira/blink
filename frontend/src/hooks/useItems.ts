@@ -3,7 +3,6 @@ import { useCallback, useSyncExternalStore } from "react";
 import type { GetItemRequest, GetItemResponse } from "../types/backend";
 import { getAgents } from "../api/agents";
 import { getItemHistory, getItems, getTags } from "../api/items";
-import { generateMockItems } from "../utils/mockItems";
 import { findCachedItem } from "../lib/itemIndex";
 
 const USE_MOCK_ITEMS = import.meta.env.VITE_USE_MOCK_ITEMS === "true";
@@ -22,7 +21,10 @@ function applyMockFilter(items: GetItemResponse[], filter: GetItemRequest) {
 export const itemsQuery = (filter: GetItemRequest) => ({
   queryKey: ["items", filter] as const,
   queryFn: async ({ signal }: { signal: AbortSignal }) => {
-    if (USE_MOCK_ITEMS) return applyMockFilter(generateMockItems(), filter);
+    if (USE_MOCK_ITEMS) {
+      const { generateMockItems } = await import("../utils/mockItems");
+      return applyMockFilter(generateMockItems(), filter);
+    }
     return getItems(filter, signal);
   },
 });

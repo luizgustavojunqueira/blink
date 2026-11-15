@@ -5,7 +5,11 @@ import Item from "./item";
 import SelectionScroller from "./selectionScroller";
 import MarkedOffscreen from "./markedOffscreen";
 import GroupPrefetcher from "./groupPrefetcher";
-import { useEffect, useRef } from "react";
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { itemsQuery } from "../../hooks/useItems";
+import { PREFETCH_DELAY_MS } from "./groupPrefetcher";
+import { CHUNK_ROWS, chunksOf } from "./chunks";
 import { paneIsActive, usePaneValue, type PaneSelector } from "../../hooks/usePane";
 import { useUiStore } from "../../stores/ui";
 import type { GetItemRequest, GetItemResponse, ItemType } from "../../types/backend";
@@ -17,13 +21,26 @@ import { t } from "../../lib/i18n";
 
 const EMPTY_FILTER: GetItemRequest = {};
 const EMPTY_ITEMS: GetItemResponse[] = [];
-const CHUNK_ROWS = 100;
 
 const selectFilter: PaneSelector<GetItemRequest> = (pane) =>
   pane?.type === "list" ? pane.filter : EMPTY_FILTER;
 
 const selectMarking: PaneSelector<boolean> = (pane) =>
   pane?.type === "list" && pane.markedGuids.size > 0;
+
+const Chunk = memo(function Chunk({ rows, paneId }: { rows: GetItemResponse[]; paneId: string }) {
+  return (
+    <ul
+      className="[content-visibility:auto]"
+      style={{ containIntrinsicSize: `auto calc(${rows.length} * var(--row-h))` }}
+    >
+      {rows.map((item) => (
+        <Item key={item.guid} item={item} paneId={paneId} />
+      ))}
+    </ul>
+  );
+});
+
 
 interface IItemList {
   paneId: string;
@@ -36,9 +53,20 @@ export function ItemList({ paneId }: IItemList) {
   const longPress = useLongPressMark(paneId);
   const setRendered = useUiStore((s) => s.setRendered);
 
-  const { data: items = EMPTY_ITEMS, isFetching, isPlaceholderData, isError } = useItems(filter);
+  const client = useQueryClient();
+  const [settled, setSettled] = useState(filter);
+  useEffect(() => {
+    if (settled === filter) return;
+    const timer = setTimeout(() => setSettled(filter), PREFETCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [filter, settled]);
+  const enabled =
+    isActive || settled === filter || client.getQueryData(itemsQuery(filter).queryKey) !== undefined;
 
-  const renderedKey = items.map((item) => `${item.guid}:${item.type}`).join(",");
+  const { data = EMPTY_ITEMS, isFetching, isPending, isPlaceholderData, isError } = useItems(filter, enabled);
+  const items = useDeferredValue(data);
+
+  const renderedKey = useMemo(() => items.map((item) => `${item.guid}:${item.type}`).join(","), [items]);
 
   useEffect(() => {
     const guids: string[] = [];
@@ -58,21 +86,11 @@ export function ItemList({ paneId }: IItemList) {
   useFilterFlip(listRef, items, filter, CHUNK_ROWS);
   useMarkingSlide(listRef, marking);
 
-  const chunks = [];
-  for (let start = 0; start < items.length; start += CHUNK_ROWS) {
-    const rows = items.slice(start, start + CHUNK_ROWS);
-    chunks.push(
-      <ul
-        key={start}
-        className="[content-visibility:auto]"
-        style={{ containIntrinsicSize: `auto calc(${rows.length} * var(--row-h))` }}
-      >
-        {rows.map((item) => (
-          <Item key={item.guid} item={item} paneId={paneId} />
-        ))}
-      </ul>,
-    );
-  }
+  const previousChunks = useRef<GetItemResponse[][] | undefined>(undefined);
+  const chunkRows = useMemo(() => chunksOf(items, previousChunks.current), [items]);
+  useEffect(() => {
+    previousChunks.current = chunkRows;
+  }, [chunkRows]);
 
   return (
     <div
@@ -90,13 +108,15 @@ export function ItemList({ paneId }: IItemList) {
         {isError && <div className="px-4 py-2 text-urgent text-sm">{t("list.loadFailed")}</div>}
 
         <div ref={listRef} className="group/list" data-marking={marking || undefined} {...longPress}>
-          {chunks}
+          {chunkRows.map((rows, n) => (
+            <Chunk key={n * CHUNK_ROWS} rows={rows} paneId={paneId} />
+          ))}
         </div>
 
         <SelectionScroller paneId={paneId} listRef={listRef} />
         <GroupPrefetcher paneId={paneId} />
 
-        {!isFetching && items.length === 0 && (
+        {!isFetching && !isPending && items.length === 0 && (
           <div className="px-4 py-6 text-fg-muted text-sm">{t("list.empty")}</div>
         )}
       </div>

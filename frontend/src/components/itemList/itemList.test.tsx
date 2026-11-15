@@ -1,14 +1,16 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ItemList } from "./itemList";
+import { chunksOf } from "./chunks";
 import { useItems } from "../../hooks/useItems";
 import { useUiStore } from "../../stores/ui";
-import { createRootPane } from "../../lib/pane/factories";
+import { createListPane, createRootPane } from "../../lib/pane/factories";
 
 vi.mock("../../hooks/useItems", () => ({
   useItems: vi.fn(),
   useItem: vi.fn(),
+  itemsQuery: (filter: object) => ({ queryKey: ["items", filter] }),
 }));
 
 vi.mock("../prompt/prompt", () => ({
@@ -43,6 +45,33 @@ describe("ItemList", () => {
       panes: [pane],
       activePaneId: pane.id,
     });
+  });
+
+  it("waits for the cursor to rest before an inactive child list fetches a new group", () => {
+    vi.useFakeTimers();
+    try {
+      mockedUseItems.mockReturnValue({ data: [], isFetching: false, isPending: true, isError: false } as any);
+      const root = createRootPane();
+      useUiStore.setState({ mode: "normal", panes: [root, createListPane("child", "g1")], activePaneId: root.id });
+      const client = new QueryClient();
+      render(
+        <QueryClientProvider client={client}>
+          <ItemList paneId="child" />
+        </QueryClientProvider>,
+      );
+
+      act(() => {
+        useUiStore.setState({ panes: [root, createListPane("child", "g2")] });
+      });
+      expect(mockedUseItems).toHaveBeenLastCalledWith({ parent_id: "g2" }, false);
+
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(mockedUseItems).toHaveBeenLastCalledWith({ parent_id: "g2" }, true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("renders loading state", () => {
@@ -113,5 +142,20 @@ describe("ItemList", () => {
 
     expect(screen.getByText("First item")).toBeInTheDocument();
     expect(screen.getByText("Second item")).toBeInTheDocument();
+  });
+});
+
+describe("chunksOf", () => {
+  it("reuses the chunks whose rows did not change, so only the edited chunk re-renders", () => {
+    const items = Array.from({ length: 250 }, (_, i) => ({ guid: `g${i}` }) as never);
+    const first = chunksOf(items, undefined);
+    const edited = items.slice();
+    edited[150] = { guid: "g150", title: "changed" } as never;
+
+    const second = chunksOf(edited, first);
+
+    expect(second[0]).toBe(first[0]);
+    expect(second[1]).not.toBe(first[1]);
+    expect(second[2]).toBe(first[2]);
   });
 });

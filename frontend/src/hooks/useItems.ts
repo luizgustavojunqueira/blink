@@ -27,9 +27,10 @@ export const itemsQuery = (filter: GetItemRequest) => ({
   },
 });
 
-export function useItems(filter: GetItemRequest = {}) {
+export function useItems(filter: GetItemRequest = {}, enabled = true) {
   return useQuery({
     ...itemsQuery(filter),
+    enabled,
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1].parent_id === filter.parent_id ? previous : undefined,
   });

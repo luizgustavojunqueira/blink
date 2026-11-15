@@ -27,6 +27,8 @@ function lastWordStart(text: string) {
   return 0;
 }
 
+export const MAX_ARG_OPTIONS = 10;
+
 export function usePromptHelper(
   inputRef: React.RefObject<HTMLTextAreaElement | null>,
   setPrompt: (prompt: string) => void,
@@ -82,13 +84,15 @@ export function usePromptHelper(
       const strict = command?.strictArgPosition ?? true;
       const spacingOk = !strict || isSingleSpaceAway(textUntilCursor, wordStart);
 
-      setOptions(available && spacingOk ? (command.getOptions?.(rawargs, { tags, groups }) ?? []) : []);
+      setOptions(
+        available && spacingOk ? (command.getOptions?.(rawargs, { tags, groups }) ?? []).slice(0, MAX_ARG_OPTIONS) : [],
+      );
       setSelectedIndex(0);
       return;
     }
 
     const modifier = getModifier(word[0]);
-    setOptions(modifier?.getOptions?.(word.slice(1), { tags }) ?? []);
+    setOptions((modifier?.getOptions?.(word.slice(1), { tags }) ?? []).slice(0, MAX_ARG_OPTIONS));
     setSelectedIndex(0);
   }, [inputRef, tags, groups]);
 

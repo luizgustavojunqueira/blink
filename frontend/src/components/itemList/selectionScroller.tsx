@@ -1,5 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { usePaneValue, type PaneSelector } from "../../hooks/usePane";
+import { guidIndex } from "../../hooks/useRowState";
+import { useUiStore } from "../../stores/ui";
 
 const selectSelectedGuid: PaneSelector<string | null> = (pane) =>
   pane?.type === "list" ? pane.selectedGuid : null;
@@ -17,6 +19,17 @@ const previousRow = (row: HTMLElement) =>
 const nextRow = (row: HTMLElement) =>
   (row.nextElementSibling ?? row.parentElement?.nextElementSibling?.firstElementChild) as HTMLElement | null;
 
+const rowOf = (list: HTMLElement, paneId: string, guid: string) => {
+  const pane = useUiStore.getState().panes.find((p) => p.id === paneId);
+  const index = pane?.type === "list" ? guidIndex(pane.renderedGuids, guid) : -1;
+  const chunk = list.firstElementChild?.children.length ?? 0;
+  if (index !== -1 && chunk > 0) {
+    const row = list.children[Math.floor(index / chunk)]?.children[index % chunk] as HTMLElement | undefined;
+    if (row?.dataset.itemGuid === guid) return row;
+  }
+  return list.querySelector<HTMLElement>(`[data-item-guid="${guid}"]`);
+};
+
 export default function SelectionScroller({ paneId, listRef }: ISelectionScroller) {
   const selectedGuid = usePaneValue(paneId, selectSelectedGuid);
 
@@ -25,9 +38,9 @@ export default function SelectionScroller({ paneId, listRef }: ISelectionScrolle
 
     const list = listRef.current;
     const container = list?.parentElement;
-    const element = list?.querySelector<HTMLElement>(`[data-item-guid="${selectedGuid}"]`);
-
-    if (!container || !element) return;
+    if (!list || !container) return;
+    const element = rowOf(list, paneId, selectedGuid);
+    if (!element) return;
 
     let top = element;
     let bottom = element;
@@ -46,7 +59,7 @@ export default function SelectionScroller({ paneId, listRef }: ISelectionScrolle
 
     if (topEdge < box.top) container.scrollTop += topEdge - box.top;
     else if (bottomEdge > box.bottom) container.scrollTop += bottomEdge - box.bottom;
-  }, [selectedGuid, listRef]);
+  }, [selectedGuid, listRef, paneId]);
 
   return null;
 }

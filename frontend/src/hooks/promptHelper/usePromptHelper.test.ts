@@ -1,6 +1,7 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { usePromptHelper } from "./usePromptHelper";
+import { MAX_ARG_OPTIONS, usePromptHelper } from "./usePromptHelper";
+import { useTags } from "../useItems";
 import { COMMAND_PREFIX } from "../../lib/commands/registry";
 import { THEMES } from "../../lib/commands/implementations/theme";
 
@@ -53,6 +54,17 @@ describe("usePromptHelper", () => {
     act(() => result.current.onSelect(0));
 
     expect(setPrompt).toHaveBeenCalledWith(`buy ${picked.value} milk`);
+  });
+
+  it("shows at most a screenful of tags however many exist", () => {
+    vi.mocked(useTags).mockReturnValue({ data: Array.from({ length: 500 }, (_, i) => `tag${i}`) } as never);
+    const inputRef = createInputRef("buy #tag");
+
+    const { result } = renderHook(() => usePromptHelper(inputRef, vi.fn()));
+    act(() => result.current.update());
+
+    expect(result.current.options).toHaveLength(MAX_ARG_OPTIONS);
+    vi.mocked(useTags).mockReturnValue({ data: [] } as never);
   });
 
   it("completes tags on a word that starts after a newline", () => {

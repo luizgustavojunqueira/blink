@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTagAutocomplete } from "../../hooks/useTagAutocomplete";
 import { getAppContext } from "../../lib/appContext";
@@ -73,7 +73,10 @@ function TagsInput({ value }: { value: string }) {
     if (menu.onKeyDown(e)) e.stopPropagation();
   };
 
-  const box = menu.isOpen ? inputRef.current?.getBoundingClientRect() : undefined;
+  const [box, setBox] = useState<DOMRect | undefined>();
+  useLayoutEffect(() => {
+    setBox(menu.isOpen ? inputRef.current?.getBoundingClientRect() : undefined);
+  }, [menu.isOpen]);
   const above = !!box && box.bottom + TAG_MENU_SPACE > window.innerHeight && box.top > TAG_MENU_SPACE;
 
   return (

@@ -31,6 +31,17 @@ const firstRowIndex = (list: Element, guids: string[], test: (row: Element) => b
   return guid ? guidIndex(guids, guid) : guids.length;
 };
 
+const countBelow = (sorted: number[], value: number) => {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid] < value) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+};
+
 interface IMarkedOffscreen {
   paneId: string;
   listRef: RefObject<HTMLElement | null>;
@@ -46,6 +57,13 @@ export default function MarkedOffscreen({ paneId, listRef }: IMarkedOffscreen) {
     const container = list?.parentElement;
     if (!list || !container) return;
 
+    const marked: number[] = [];
+    for (const guid of markedGuids) {
+      const i = guidIndex(renderedGuids, guid);
+      if (i !== -1) marked.push(i);
+    }
+    marked.sort((a, b) => a - b);
+
     const measure = () => {
       const box = container.getBoundingClientRect();
       const first = firstRowIndex(list, renderedGuids, (r) => r.getBoundingClientRect().bottom > box.top);
@@ -54,13 +72,8 @@ export default function MarkedOffscreen({ paneId, listRef }: IMarkedOffscreen) {
         renderedGuids.length - 1,
       );
 
-      let above = 0;
-      let below = 0;
-      renderedGuids.forEach((guid, i) => {
-        if (!markedGuids.has(guid)) return;
-        if (i < first) above++;
-        else if (i > last) below++;
-      });
+      const above = countBelow(marked, first);
+      const below = marked.length - countBelow(marked, last + 1);
 
       setCounts((c) => (c.above === above && c.below === below ? c : { above, below }));
     };

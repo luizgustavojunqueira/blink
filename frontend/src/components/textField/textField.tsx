@@ -106,11 +106,22 @@ export default function TextField({
     overlay.scrollLeft = caretAtEnd ? overlay.scrollWidth : el.scrollLeft;
   }, [maxHeight, singleLine]);
 
-  useLayoutEffect(fitToContent);
+  useLayoutEffect(fitToContent, [fitToContent, value, editing, selection, textSize, placeholder]);
 
   useEffect(() => {
-    window.addEventListener("resize", fitToContent);
-    return () => window.removeEventListener("resize", fitToContent);
+    const el = inputRef.current;
+    if (!el || typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", fitToContent);
+      return () => window.removeEventListener("resize", fitToContent);
+    }
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fitToContent();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [fitToContent]);
 
   useEffect(() => {

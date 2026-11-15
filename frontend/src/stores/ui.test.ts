@@ -871,8 +871,7 @@ describe("ui store: toggleMarked", () => {
 
 describe("ui store: marks on focus change", () => {
   const seedMarked = () => {
-    const root = createRootPane();
-    root.markedGuids = new Set(["a"]);
+    const root = { ...createRootPane(), markedGuids: new Set(["a"]) };
     const child = createListPane("child", "g1");
     useUiStore.setState({ mode: "normal", panes: [root, child], activePaneId: root.id });
   };
@@ -897,6 +896,51 @@ describe("ui store: marks on focus change", () => {
 });
 
 describe("ui store: visual mode", () => {
+  it("leaves visual mode and drops the range when the focus moves to another pane", () => {
+    const root = { ...createRootPane(), renderedGuids: ["a", "b"], renderedTypes: allTasks(["a", "b"]), selectedGuid: "a" };
+    useUiStore.setState({ mode: "normal", panes: [root, createListPane("child", "g1")], activePaneId: root.id });
+    state().toggleVisual("a");
+
+    state().moveRight();
+
+    expect(state().mode).toBe("normal");
+    expect(firstPane().anchorGuid).toBeNull();
+  });
+
+  it("adds the range to marks that were there before entering", () => {
+    const root = seedRoot(["a", "b", "c", "d"], "c");
+    useUiStore.setState({ panes: [{ ...root, markedGuids: new Set(["a"]) }] });
+
+    state().toggleVisual("c");
+    state().moveDown();
+    state().escape();
+
+    expect([...firstPane().markedGuids].sort()).toEqual(["a", "c", "d"]);
+  });
+
+  it("only marks the rows still shown when the filter narrows during visual mode", () => {
+    seedRoot(["a", "b", "c", "d"], "a");
+    state().toggleVisual("a");
+    state().moveDown(3);
+
+    state().setRendered("root", ["a", "c", "d"], allTasks(["a", "c", "d"]));
+    state().escape();
+
+    expect([...firstPane().markedGuids].sort()).toEqual(["a", "c", "d"]);
+  });
+
+  it("keeps the range when the cursor row leaves the list", () => {
+    seedRoot(["a", "b", "c", "d"], "a");
+    state().toggleVisual("a");
+    state().moveDown(3);
+
+    state().setRendered("root", ["a", "b", "c"], allTasks(["a", "b", "c"]));
+    expect(firstPane().selectedGuid).toBe("c");
+    state().escape();
+
+    expect([...firstPane().markedGuids].sort()).toEqual(["a", "b", "c"]);
+  });
+
   it("enters and navigates via keyboard or mouse without altering markedGuids", () => {
     seedRoot(["a", "b", "c", "d"], "a");
 
@@ -912,8 +956,8 @@ describe("ui store: visual mode", () => {
   });
 
   it("commits union into markedGuids on toggleVisual or escape", () => {
-    seedRoot(["a", "b", "c", "d"], "b");
-    firstPane().markedGuids = new Set(["d"]);
+    const root = seedRoot(["a", "b", "c", "d"], "b");
+    useUiStore.setState({ panes: [{ ...root, markedGuids: new Set(["d"]) }] });
 
     // Forward toggleVisual exit
     state().toggleVisual("b");
@@ -1209,5 +1253,18 @@ describe("ui store: history pane sync", () => {
     state().moveDown();
 
     expect(state().panes[1]).toMatchObject({ type: "history", itemGuid: "b", selectedRow: null });
+  });
+});
+
+describe("ui store: visual anchor", () => {
+  it("moves the anchor to its nearest row when it leaves the list, so the range survives", () => {
+    seedRoot(["a", "b", "c", "d"], "b");
+    state().toggleVisual("b");
+    state().moveDown(2);
+
+    state().setRendered("root", ["a", "c", "d"], {});
+    state().toggleVisual(firstPane().selectedGuid!);
+
+    expect([...firstPane().markedGuids].sort()).toEqual(["c", "d"]);
   });
 });

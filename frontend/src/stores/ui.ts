@@ -93,7 +93,17 @@ const clearPaneMarks = (panes: Pane[], paneId: string): Pane[] => {
   return panes.map((p) => (p.id === paneId ? { ...pane, markedGuids: new Set(), anchorGuid: null } : p));
 };
 
-const commitVisualSelection =(pane: ListPane, fallbackAnchor?: string | null) => {
+const nearestRendered = (guid: string, previous: string[], rendered: Set<string>) => {
+  const at = previous.indexOf(guid);
+  if (at === -1) return null;
+  for (let d = 1; d < previous.length; d++) {
+    if (at + d < previous.length && rendered.has(previous[at + d])) return previous[at + d];
+    if (at - d >= 0 && rendered.has(previous[at - d])) return previous[at - d];
+  }
+  return null;
+};
+
+const commitVisualSelection = (pane: ListPane, fallbackAnchor?: string | null) => {
   const anchor = pane.anchorGuid ?? fallbackAnchor ?? pane.selectedGuid;
   const markedGuids = new Set(pane.markedGuids);
   if (anchor && pane.selectedGuid) {
@@ -210,6 +220,7 @@ const withPaneSync =
         const stillThere = panes.some((p) => p.id === activePaneId);
 
         set({
+          ...(focusLeft && current.mode === "visual" && patch.mode === undefined ? { mode: "normal" as const } : {}),
           ...patch,
           panes,
           activePaneId: stillThere || panes.length === 0 ? activePaneId : panes[panes.length - 1].id,
@@ -283,9 +294,17 @@ export const useUiStore = create<UiStore>(
           markedGuids: hiddenMarks
             ? new Set([...pane.markedGuids].filter((g) => rendered.has(g)))
             : pane.markedGuids,
+          anchorGuid:
+            pane.anchorGuid && !rendered.has(pane.anchorGuid)
+              ? nearestRendered(pane.anchorGuid, pane.renderedGuids, rendered)
+              : pane.anchorGuid,
           selectedGuid:
-            pane.selectedGuid && !newGuids.includes(pane.selectedGuid)
-              ? (newGuids[0] ?? null)
+            pane.selectedGuid && !rendered.has(pane.selectedGuid)
+              ? ((s.mode === "visual" && s.activePaneId === paneId
+                  ? nearestRendered(pane.selectedGuid, pane.renderedGuids, rendered)
+                  : null) ??
+                newGuids[0] ??
+                null)
               : pane.selectedGuid,
         };
 

@@ -1,3 +1,4 @@
+import { hasUserFilter } from "../../lib/pane/filter";
 import { useState } from "react";
 import { useUiStore, type UiState } from "../../stores/ui";
 import { getAppContext, getItemActions } from "../../lib/appContext";
@@ -44,7 +45,7 @@ const selectFiltered = (s: UiState) => {
   const pane = activePane(s);
   return (
     pane?.type === "list" &&
-    (pane.prompt !== "" || Object.entries(pane.filter).some(([k, v]) => k !== "parent_id" && v !== undefined))
+    (pane.prompt !== "" || hasUserFilter(pane))
   );
 };
 

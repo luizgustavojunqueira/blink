@@ -1,4 +1,4 @@
-import { useUiStore } from "../../../stores/ui";
+import { activePane } from "../../pane/active";
 import { removeSelection } from "../../removeSelection";
 import type { CommandDefinition } from "../types";
 
@@ -9,8 +9,7 @@ export const deleteCommand: CommandDefinition = {
   when: ({ pane }) =>
     pane.type === "list" && (pane.markedGuids.size > 0 || pane.selectedGuid !== null),
   execute: async ({ app }) => {
-    const state = useUiStore.getState();
-    const pane = state.panes.find((p) => p.id === state.activePaneId);
+    const pane = activePane();
     if (!pane || pane.type !== "list") return;
 
     const error = await removeSelection(app, pane);

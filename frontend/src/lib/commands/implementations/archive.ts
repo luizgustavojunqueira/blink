@@ -1,4 +1,4 @@
-import { useUiStore } from "../../../stores/ui";
+import { activePane } from "../../pane/active";
 import { Archived, Done } from "../../../types/backend";
 import type { CommandDefinition } from "../types";
 import { t } from "../../i18n";
@@ -10,8 +10,7 @@ export const archiveCommand: CommandDefinition = {
   description: "command.archive",
   when: ({ pane }) => pane.type === "list",
   execute: async ({ app }) => {
-    const state = useUiStore.getState();
-    const pane = state.panes.find((p) => p.id === state.activePaneId);
+    const pane = activePane();
     if (!pane || pane.type !== "list") return;
 
     const scope = pane.markedGuids.size > 0 ? [...pane.markedGuids] : pane.renderedGuids;

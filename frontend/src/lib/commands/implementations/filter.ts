@@ -1,4 +1,4 @@
-import { useUiStore } from "../../../stores/ui";
+import { activePane } from "../../pane/active";
 import type { GetItemRequest } from "../../../types/backend";
 import {
   DESCRIPTION_MODIFIER,
@@ -59,8 +59,7 @@ export const filterCommand: CommandDefinition = {
   modifiers: FILTER_MODIFIERS,
   getOptions: modifierOptions(FILTER_MODIFIERS),
   execute: ({ rawArgs, app }) => {
-    const state = useUiStore.getState();
-    const pane = state.panes.find((p) => p.id === state.activePaneId);
+    const pane = activePane();
     if (!pane || pane.type !== "list") return;
     app.ui.setFilter({
       ...parseFilter(rawArgs),

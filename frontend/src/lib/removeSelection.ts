@@ -1,3 +1,4 @@
+import { hasUserFilter } from "./pane/filter";
 import { useUiStore } from "../stores/ui";
 import type { ListPane } from "./pane/types";
 import type { AppContext } from "./types";
@@ -21,9 +22,7 @@ export function leavePane(app: AppContext, pane: ListPane, guids: string[]) {
           .find((g) => !gone.has(g)) ??
         null);
 
-  const filtered = Object.entries(pane.filter).some(
-    ([key, value]) => key !== "parent_id" && value !== undefined,
-  );
+  const filtered = hasUserFilter(pane);
   const at = useUiStore.getState().panes.findIndex((p) => p.id === pane.id);
 
   if (next === null && !filtered && at > 0) {

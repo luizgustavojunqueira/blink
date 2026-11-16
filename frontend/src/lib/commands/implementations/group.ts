@@ -1,3 +1,4 @@
+import { activePane } from "../../pane/active";
 import { useUiStore } from "../../../stores/ui";
 import { Group, type CreateItemRequest } from "../../../types/backend";
 import {
@@ -32,8 +33,7 @@ export const groupCommand: CommandDefinition = {
   modifiers: GROUP_MODIFIERS,
   getOptions: modifierOptions(GROUP_MODIFIERS, "set"),
   execute: async ({ rawArgs, app }) => {
-    const state = useUiStore.getState();
-    const pane = state.panes.find((p) => p.id === state.activePaneId);
+    const pane = activePane();
     if (!pane || pane.type !== "list") return;
 
     if (pane.markedGuids.size === 0) return { message: t("error.noneMarked") };

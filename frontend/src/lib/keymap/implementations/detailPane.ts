@@ -1,17 +1,6 @@
+import { STATUS_KEYS } from "../statusKeys";
 import type { KeyBinding } from "../types";
-import {
-  Archived,
-  Canceled,
-  Done,
-  High,
-  InProgress,
-  Low,
-  Normal,
-  ToDo,
-  Urgent,
-  type ItemPriority,
-  type ItemStatus,
-} from "../../../types/backend";
+import { High, Low, Normal, Urgent, type ItemPriority, type ItemStatus } from "../../../types/backend";
 import type { TextKey } from "../../i18n";
 
 export const detailPageNavigation: KeyBinding[] = [
@@ -74,17 +63,10 @@ export const detailPageNavigation: KeyBinding[] = [
   },
 ];
 
-const statusToKey = {
-  [ToDo]: "1",
-  [InProgress]: "2",
-  [Done]: "3",
-  [Canceled]: "4",
-  [Archived]: "5",
-};
 
 const updateStatusBinds = (status: ItemStatus): KeyBinding => ({
   id: `detail:status:${status}`,
-  keys: [statusToKey[status]],
+  keys: [STATUS_KEYS[status]],
   modes: ["normal"],
   scope: "detail",
   description: `keymap.status.${status}` as TextKey,
@@ -100,7 +82,7 @@ const updateStatusBinds = (status: ItemStatus): KeyBinding => ({
   },
 });
 
-export const detailStatusKeyBindings: KeyBinding[] = Object.keys(statusToKey).map((s) =>
+export const detailStatusKeyBindings: KeyBinding[] = Object.keys(STATUS_KEYS).map((s) =>
   updateStatusBinds(s),
 );
 

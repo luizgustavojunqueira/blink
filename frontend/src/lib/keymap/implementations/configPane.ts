@@ -67,7 +67,7 @@ export const configPaneBindings: KeyBinding[] = [
     "config:pagedown",
     ["ctrl+d", "ctrl+arrowdown"],
     "keymap.pageDown",
-    (i) => i + 5,
+    (i) => (i === -1 ? 0 : i + 5),
   ),
   nav("config:pageup", ["ctrl+u", "ctrl+arrowup"], "keymap.pageUp", (i, last) =>
     i === -1 ? last : i - 5,

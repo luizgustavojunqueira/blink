@@ -1,4 +1,4 @@
-import { useUiStore } from "../../../stores/ui";
+import { activeList } from "../../pane/active";
 import { groupsQuery } from "../../../hooks/useItems";
 import type { GetItemResponse } from "../../../types/backend";
 import { blockedGroups, groupPaths, resolveGroup } from "../../moveTargets";
@@ -10,11 +10,6 @@ import { t } from "../../i18n";
 
 type MoveOptions = { groups: GetItemResponse[] };
 
-const activeList = () => {
-  const state = useUiStore.getState();
-  const pane = state.panes.find((p) => p.id === state.activePaneId);
-  return pane?.type === "list" ? pane : undefined;
-};
 
 export const moveCommand: CommandDefinition<MoveOptions> = {
   id: "move",

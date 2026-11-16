@@ -1,26 +1,13 @@
+import { STATUS_KEYS } from "../statusKeys";
 import { clearPaneMarks, errorText } from "../../marks";
-import {
-  Archived,
-  Canceled,
-  Done,
-  InProgress,
-  ToDo,
-  type ItemStatus,
-} from "../../../types/backend";
+import type { ItemStatus } from "../../../types/backend";
 import { t, type TextKey } from "../../i18n";
 import type { KeyBinding } from "../types";
 
-const statusToKey = {
-  [ToDo]: "1",
-  [InProgress]: "2",
-  [Done]: "3",
-  [Canceled]: "4",
-  [Archived]: "5",
-};
 
 const updateStatusBinds = (status: ItemStatus): KeyBinding => ({
   id: `updateTo:${status}`,
-  keys: [statusToKey[status]],
+  keys: [STATUS_KEYS[status]],
   modes: ["normal"],
   scope: "list",
   description: `keymap.status.${status}` as TextKey,
@@ -43,7 +30,7 @@ const updateStatusBinds = (status: ItemStatus): KeyBinding => ({
 
 const bulkUpdateStatusBinds = (status: ItemStatus): KeyBinding => ({
   id: `bulkUpdateTo:${status}`,
-  keys: [`${statusToKey[status]}`],
+  keys: [`${STATUS_KEYS[status]}`],
   modes: ["normal"],
   scope: "list",
   description: `keymap.bulk.${status}` as TextKey,
@@ -63,10 +50,10 @@ const bulkUpdateStatusBinds = (status: ItemStatus): KeyBinding => ({
   },
 });
 
-export const statusKeyBindings: KeyBinding[] = Object.keys(statusToKey).map((s) =>
+export const statusKeyBindings: KeyBinding[] = Object.keys(STATUS_KEYS).map((s) =>
   updateStatusBinds(s),
 );
 
-export const bulkUpdateStatusBindings: KeyBinding[] = Object.keys(statusToKey).map((s) =>
+export const bulkUpdateStatusBindings: KeyBinding[] = Object.keys(STATUS_KEYS).map((s) =>
   bulkUpdateStatusBinds(s),
 );

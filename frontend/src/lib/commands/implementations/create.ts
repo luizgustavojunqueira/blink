@@ -1,4 +1,4 @@
-import { useUiStore } from "../../../stores/ui";
+import { activePane } from "../../pane/active";
 import { Normal, Task, ToDo, type CreateItemRequest } from "../../../types/backend";
 import {
   DESCRIPTION_MODIFIER,
@@ -35,8 +35,7 @@ export const createCommand: CommandDefinition = {
   modifiers: CREATE_MODIFIERS,
   getOptions: modifierOptions(CREATE_MODIFIERS, "set"),
   execute: async ({ rawArgs, app }) => {
-    const state = useUiStore.getState();
-    const pane = state.panes.find((p) => p.id === state.activePaneId);
+    const pane = activePane();
     if (!pane || pane.type !== "list") return;
 
     const result = parseCreate(rawArgs);

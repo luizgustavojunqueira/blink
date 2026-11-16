@@ -1,6 +1,6 @@
+import { activePane } from "../../pane/active";
 import { targetGuids } from "../../removeSelection";
 import { clearPaneMarks } from "../../marks";
-import { useUiStore } from "../../../stores/ui";
 import {
   DESCRIPTION_MODIFIER,
   HELP_MODIFIER,
@@ -37,8 +37,7 @@ export const editCommand: CommandDefinition = {
   modifiers: EDIT_MODIFIERS,
   getOptions: modifierOptions(EDIT_MODIFIERS, "set"),
   execute: async ({ rawArgs, app }) => {
-    const state = useUiStore.getState();
-    const pane = state.panes.find((p) => p.id === state.activePaneId);
+    const pane = activePane();
     if (!pane || pane.type !== "list") return;
 
     const guids = targetGuids(pane);

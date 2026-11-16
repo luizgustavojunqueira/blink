@@ -1,4 +1,5 @@
 import { guidIndex } from "../lib/guidIndex";
+import { hasUserFilter } from "../lib/pane/filter";
 import { newId } from "../lib/id";
 import { create, type StateCreator } from "zustand";
 import { Group, type GetItemRequest, type ItemType } from "../types/backend";
@@ -80,8 +81,6 @@ export type UiActions = {
 
 const findPane = (panes: Pane[], paneId: string) => panes.find((p) => p.id === paneId);
 
-const hasUserFilter = (pane: ListPane) =>
-  Object.entries(pane.filter).some(([key, value]) => key !== "parent_id" && value !== undefined);
 
 const replacePane = (panes: Pane[], activePaneId: string, nextPane: Pane): Pane[] =>
   panes.map((p) => (p.id === activePaneId ? nextPane : p));

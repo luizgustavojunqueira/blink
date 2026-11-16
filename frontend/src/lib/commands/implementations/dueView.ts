@@ -1,4 +1,4 @@
-import { useUiStore } from "../../../stores/ui";
+import { activePane } from "../../pane/active";
 import { InProgress, ToDo } from "../../../types/backend";
 import { dueRange } from "../../dates/due";
 import { modifierOptions } from "../../modifiers/options";
@@ -16,8 +16,7 @@ const dueView = (view: DueView): CommandDefinition => ({
   modifiers: FILTER_MODIFIERS,
   getOptions: modifierOptions(FILTER_MODIFIERS),
   execute: ({ rawArgs, app }) => {
-    const state = useUiStore.getState();
-    const pane = state.panes.find((p) => p.id === state.activePaneId);
+    const pane = activePane();
     if (!pane || pane.type !== "list") return;
 
     const { due_from: _from, due_to: _to, ...filter } = parseFilter(rawArgs);

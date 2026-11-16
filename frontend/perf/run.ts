@@ -7,7 +7,6 @@ import { measureBulkEdit, measureInteractions, measureLoad, signup, type Samples
 import { Stack } from "./stack";
 import { stats, type Stats } from "./util";
 
-const SQLITE_MAX_VARIABLES = 32_766;
 const REGRESSION_FACTOR = 2;
 const REGRESSION_MIN_MS = 10;
 const RESULTS = resolve(import.meta.dir, "results");
@@ -57,37 +56,35 @@ const chrome = findChrome();
 const stack = new Stack();
 const results: Results = {};
 
-log(`building into ${stack.dir}`);
-await stack.build();
-await stack.start();
-log(`serving on ${stack.baseUrl}`);
-const browser = await Browser.launch(chrome);
+let browser: Browser | undefined;
 
 try {
+  log(`building into ${stack.dir}`);
+  await stack.build();
+  await stack.start();
+  log(`serving on ${stack.baseUrl}`);
+  const launched = await Browser.launch(chrome);
+  browser = launched;
+
   for (const size of sizes) {
     const user = `perf${size}`;
     log(`${size} items: seeding`);
-    await signup(browser, stack.baseUrl, user);
+    await signup(launched, stack.baseUrl, user);
     stack.seedItems(user, size);
 
     log(`${size} items: load`);
-    const load = await measureLoad(browser, stack.baseUrl, size, Number(args["load-runs"]));
+    const load = await measureLoad(launched, stack.baseUrl, size, Number(args["load-runs"]));
     log(`${size} items: navigation, visual mode, marks, detail, status, prompt`);
-    const interactions = await measureInteractions(browser, size);
-    const heap = await browser.heapAfterGcMB();
+    const interactions = await measureInteractions(launched, size);
+    const heap = await launched.heapAfterGcMB();
 
-    let bulk: Samples = {};
-    if (size <= SQLITE_MAX_VARIABLES) {
-      log(`${size} items: :edit on every row`);
-      bulk = await measureBulkEdit(browser);
-    } else {
-      log(`${size} items: skipping :edit, the backend can't bulk edit more than ${SQLITE_MAX_VARIABLES} items`);
-    }
+    log(`${size} items: :edit on every row`);
+    const bulk: Samples = await measureBulkEdit(launched);
 
     results[size] = { ...summarize({ ...load, ...interactions, ...bulk }), heapAfterGcMB: stats([heap]) };
   }
 } finally {
-  await browser.close();
+  await browser?.close();
   await stack.stop(args.keep);
 }
 
@@ -136,9 +133,11 @@ const outPath = args.out ?? join(RESULTS, `${report.date.replace(/[:.]/g, "-")}.
 writeFileSync(outPath, JSON.stringify(report, null, 2));
 writeFileSync(latest, JSON.stringify(report, null, 2));
 console.log(`\nsaved ${outPath}${baseline ? `, compared with ${comparePath}` : ""}`);
-if (args["save-baseline"] || !comparePath) {
+if (args["save-baseline"]) {
   writeFileSync(baselinePath, JSON.stringify(report, null, 2));
   console.log(`baseline saved to ${baselinePath}`);
+} else if (!comparePath) {
+  console.log(`no baseline to compare with; run again with --save-baseline to keep this one`);
 }
 
 if (failures.length > 0) {

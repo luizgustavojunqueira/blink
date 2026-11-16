@@ -1,5 +1,5 @@
 import { activePane } from "../../pane/active";
-import { Normal, Task, ToDo, type CreateItemRequest } from "../../../types/backend";
+import { Normal, Task, ToDo, type CreateItemRequest, type ItemPriority, type ItemStatus, type ItemType } from "../../../types/backend";
 import {
   DESCRIPTION_MODIFIER,
   HELP_MODIFIER,
@@ -79,9 +79,9 @@ export function parseCreate(raw: string): ParseCreateResult {
       title: text,
       description: values[DESCRIPTION_MODIFIER][0],
       tags: values[TAG_MODIFIER],
-      status: status.value ?? ToDo,
-      priority: priority.value ?? Normal,
-      type: type.value ?? Task,
+      status: (status.value as ItemStatus | undefined) ?? ToDo,
+      priority: (priority.value as ItemPriority | undefined) ?? Normal,
+      type: (type.value as ItemType | undefined) ?? Task,
       due_date: due.value || undefined,
     },
   };

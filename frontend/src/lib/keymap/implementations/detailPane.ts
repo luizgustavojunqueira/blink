@@ -82,7 +82,7 @@ const updateStatusBinds = (status: ItemStatus): KeyBinding => ({
   },
 });
 
-export const detailStatusKeyBindings: KeyBinding[] = Object.keys(STATUS_KEYS).map((s) =>
+export const detailStatusKeyBindings: KeyBinding[] = (Object.keys(STATUS_KEYS) as ItemStatus[]).map((s) =>
   updateStatusBinds(s),
 );
 
@@ -111,6 +111,6 @@ const updatePriorityBinds = (priority: ItemPriority): KeyBinding => ({
   },
 });
 
-export const detailPriorityKeyBindings: KeyBinding[] = Object.keys(priorityToKey).map((s) =>
+export const detailPriorityKeyBindings: KeyBinding[] = (Object.keys(priorityToKey) as ItemPriority[]).map((s) =>
   updatePriorityBinds(s),
 );

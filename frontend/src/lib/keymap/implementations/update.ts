@@ -50,10 +50,10 @@ const bulkUpdateStatusBinds = (status: ItemStatus): KeyBinding => ({
   },
 });
 
-export const statusKeyBindings: KeyBinding[] = Object.keys(STATUS_KEYS).map((s) =>
+export const statusKeyBindings: KeyBinding[] = (Object.keys(STATUS_KEYS) as ItemStatus[]).map((s) =>
   updateStatusBinds(s),
 );
 
-export const bulkUpdateStatusBindings: KeyBinding[] = Object.keys(STATUS_KEYS).map((s) =>
+export const bulkUpdateStatusBindings: KeyBinding[] = (Object.keys(STATUS_KEYS) as ItemStatus[]).map((s) =>
   bulkUpdateStatusBinds(s),
 );

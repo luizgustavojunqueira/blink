@@ -14,6 +14,7 @@ import { singleDue } from "../../modifiers/implementations/due";
 import { modifierOptions } from "../../modifiers/options";
 import { parseModifiers } from "../../modifiers/parse";
 import type { ItemPatch } from "../../types";
+import type { ItemPriority, ItemStatus } from "../../../types/backend";
 import type { CommandDefinition } from "../types";
 import { only } from "./utils";
 import { t } from "../../i18n";
@@ -95,8 +96,8 @@ export function parseEdit(raw: string, numItems: number): ParseEditResult {
   const patch: ItemPatch = {
     title: text || undefined,
     description,
-    status: status.value,
-    priority: priority.value,
+    status: status.value as ItemStatus | undefined,
+    priority: priority.value as ItemPriority | undefined,
     tags: tags.length > 0 ? tags : undefined,
     due_date: due.value,
   };

@@ -5,6 +5,16 @@ import { useUiStore } from "../stores/ui";
 import { createDetailPane, createListPane } from "./pane/factories";
 import { DETAIL_FIELDS, type DetailField, type Pane } from "./pane/types";
 import { Group, type GetItemRequest, type ItemType } from "../types/backend";
+import { priorityMapper, statusMapper } from "../utils/status";
+
+const oneOf =
+  <T extends string>(allowed: readonly string[]) =>
+  (v: unknown): v is T[] =>
+    isStringArray(v) && v.every((x) => allowed.includes(x));
+
+const isStatusList = oneOf<keyof typeof statusMapper>(Object.keys(statusMapper));
+const isPriorityList = oneOf<keyof typeof priorityMapper>(Object.keys(priorityMapper));
+const isTypeList = oneOf<ItemType>(["TASK", "GROUP"]);
 
 const PARAM = "s";
 const WRITE_DELAY_MS = 200;
@@ -32,9 +42,9 @@ function sanitizeFilter(raw: unknown): GetItemRequest | undefined {
 
   if (isString(input.title)) out.title = input.title;
   if (isString(input.description)) out.description = input.description;
-  if (isStringArray(input.status)) out.status = input.status;
-  if (isStringArray(input.priority)) out.priority = input.priority;
-  if (isStringArray(input.type)) out.type = input.type;
+  if (isStatusList(input.status)) out.status = input.status;
+  if (isPriorityList(input.priority)) out.priority = input.priority;
+  if (isTypeList(input.type)) out.type = input.type;
   if (isStringArray(input.tags)) out.tags = input.tags;
   if (isStringArray(input.order)) out.order = input.order;
   if (isString(input.due_from)) out.due_from = input.due_from;

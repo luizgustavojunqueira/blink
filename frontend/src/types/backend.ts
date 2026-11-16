@@ -6,10 +6,10 @@
 Package models
 */
 
-export type ItemType = string;
-export type ItemStatus = string;
-export type ItemPriority = string;
-export type OrderField = string;
+export type ItemType = "TASK" | "GROUP";
+export type ItemStatus = "TODO" | "IN_PROGRESS" | "DONE" | "CANCELED" | "ARCHIVED";
+export type ItemPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
+export type OrderField = "title" | "created" | "updated" | "status" | "priority" | "due";
 export const Task: ItemType = "TASK";
 export const Group: ItemType = "GROUP";
 export const ToDo: ItemStatus = "TODO";
@@ -89,15 +89,15 @@ export interface OrderBy {
   desc: boolean;
 }
 export interface GetItemResponse {
-  parent_guid?: string;
+  parent_guid?: string | null;
   guid: string;
   title: string;
-  description?: string;
+  description?: string | null;
   type: ItemType;
   status: ItemStatus;
   priority: ItemPriority;
   tags: string[];
-  due_date?: string;
+  due_date?: string | null;
 }
 export interface GetTagsResponse {
   tags: string[];

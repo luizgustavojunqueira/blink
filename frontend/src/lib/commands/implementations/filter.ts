@@ -1,5 +1,5 @@
 import { activePane } from "../../pane/active";
-import type { GetItemRequest } from "../../../types/backend";
+import type { GetItemRequest, ItemPriority, ItemStatus, ItemType } from "../../../types/backend";
 import {
   DESCRIPTION_MODIFIER,
   HELP_MODIFIER,
@@ -39,10 +39,10 @@ export function parseFilter(raw: string): GetItemRequest {
     title: text || undefined,
     description: values[DESCRIPTION_MODIFIER][0],
     tags: tags.length ? tags : undefined,
-    priority: priority.length ? priority : undefined,
-    status: status.length ? status : undefined,
+    priority: priority.length ? (priority as ItemPriority[]) : undefined,
+    status: status.length ? (status as ItemStatus[]) : undefined,
     order: order.length ? order : undefined,
-    type: type.length ? type : undefined,
+    type: type.length ? (type as ItemType[]) : undefined,
     due_from: due,
     due_to: due,
   };

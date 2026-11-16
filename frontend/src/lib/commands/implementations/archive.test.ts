@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useUiStore } from "../../../stores/ui";
-import { Archived, Done, Normal, Task, ToDo, type GetItemResponse } from "../../../types/backend";
+import { Archived, Done, Normal, Task, ToDo, type GetItemResponse, type ItemStatus } from "../../../types/backend";
 import { createListPane } from "../../pane/factories";
 import type { ListPane } from "../../pane/types";
 import type { AppContext } from "../../types";
 import { archiveCommand } from "./archive";
 
-const item = (guid: string, status: string): GetItemResponse => ({
+const item = (guid: string, status: ItemStatus): GetItemResponse => ({
   guid,
   title: guid,
   type: Task,

@@ -95,7 +95,7 @@ export function ItemList({ paneId }: IItemList) {
       const sep = entry.lastIndexOf(":");
       const guid = entry.slice(0, sep);
       guids.push(guid);
-      types[guid] = entry.slice(sep + 1);
+      types[guid] = entry.slice(sep + 1) as ItemType;
     }
 
     setRendered(paneId, guids, types);

@@ -17,7 +17,7 @@ import { removeSelection } from "./removeSelection";
 import { isTouch, sendKey } from "./touch";
 import { leaveTopPane } from "./touchHistory";
 
-const NEXT_STATUS: Record<ItemStatus, ItemStatus> = { [ToDo]: InProgress, [InProgress]: Done };
+const NEXT_STATUS: Partial<Record<ItemStatus, ItemStatus>> = { [ToDo]: InProgress, [InProgress]: Done };
 
 export function tapItem(paneId: string, item: GetItemResponse, target: EventTarget) {
   const ui = useUiStore.getState();

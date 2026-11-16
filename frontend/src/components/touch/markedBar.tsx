@@ -2,11 +2,11 @@ import { useState } from "react";
 import { t } from "../../lib/i18n";
 import { clearMarks } from "../../lib/marks";
 import { deleteMarked, setMarkedStatus, startPrompt } from "../../lib/touchActions";
-import { Archived, Canceled, Done, InProgress, ToDo } from "../../types/backend";
+import { Archived, Canceled, Done, InProgress, ToDo, type ItemStatus } from "../../types/backend";
 import { statusColor, statusMapper } from "../../utils/status";
 import BarButton from "./barButton";
 
-const STATUSES = [ToDo, InProgress, Done, Canceled, Archived];
+const STATUSES: ItemStatus[] = [ToDo, InProgress, Done, Canceled, Archived];
 
 export default function MarkedBar({ count }: { count: number }) {
   const [pickingStatus, setPickingStatus] = useState(false);

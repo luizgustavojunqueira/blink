@@ -5,6 +5,8 @@ import { useUiStore } from "../stores/ui";
 import {
   Group,
   Task,
+  ToDo,
+  type ItemType,
   type GetItemRequest,
   type GetItemResponse,
 } from "../types/backend";
@@ -30,7 +32,7 @@ vi.mock("../api/items", () => ({
   bulkUpdateItem: vi.fn(),
 }));
 
-function item(guid: string, type: string): GetItemResponse {
+function item(guid: string, type: ItemType): GetItemResponse {
   return {
     guid,
     title: guid,
@@ -105,7 +107,7 @@ describe("serializePanes", () => {
     const root = {
       ...createRootPane(),
       prompt: "milk",
-      filter: { parent_id: undefined, title: "milk", status: ["TODO"] },
+      filter: { parent_id: undefined, title: "milk", status: [ToDo] },
     };
 
     expect(JSON.parse(serializePanes([root], root.id)!).p).toEqual([
@@ -292,6 +294,17 @@ describe("hydrateFromUrl", () => {
       },
       expect.anything(),
     );
+  });
+
+  it("drops statuses, priorities and types it does not know from a hand-edited link", async () => {
+    setUrl({
+      a: 0,
+      p: [{ t: "l", g: null, f: { title: "milk", status: ["TODO", "LATER"], priority: ["HIGH"], type: ["NOTE"] } }],
+    });
+
+    await hydrateFromUrl(newClient());
+
+    expect(list(0).filter).toEqual({ title: "milk", priority: ["HIGH"], parent_id: undefined });
   });
 
   it("restores a due date view with its tags and order", async () => {

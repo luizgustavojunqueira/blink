@@ -10,7 +10,7 @@ import { saveRowEdit } from "../../lib/rowEdit";
 import { parseTagText } from "../../lib/tags/tagText";
 import { tokenizeTags } from "../../lib/tags/tokenizeTags";
 import { useUiStore } from "../../stores/ui";
-import type { GetItemResponse } from "../../types/backend";
+import type { GetItemResponse, ItemPriority, ItemStatus } from "../../types/backend";
 import { priorityColor, priorityMapper, statusColor, statusMapper } from "../../utils/status";
 import Helper from "../prompt/helper";
 import TextField from "../textField/textField";
@@ -163,12 +163,12 @@ export default function RowEditor({ item }: IRowEditor) {
       className="relative flex min-w-0 flex-1 flex-row items-center gap-3"
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      <Cell {...cell("status")} className={`w-20 shrink-0 text-sm ${statusColor[draft.status] ?? "text-fg-dim"}`}>
-        {statusMapper[draft.status]}
+      <Cell {...cell("status")} className={`w-20 shrink-0 text-sm ${statusColor[draft.status as ItemStatus] ?? "text-fg-dim"}`}>
+        {statusMapper[draft.status as ItemStatus]}
       </Cell>
 
-      <Cell {...cell("priority")} className={`w-16 shrink-0 text-sm ${priorityColor[draft.priority] ?? "text-fg-dim"}`}>
-        {priorityMapper[draft.priority]}
+      <Cell {...cell("priority")} className={`w-16 shrink-0 text-sm ${priorityColor[draft.priority as ItemPriority] ?? "text-fg-dim"}`}>
+        {priorityMapper[draft.priority as ItemPriority]}
       </Cell>
 
       <Cell

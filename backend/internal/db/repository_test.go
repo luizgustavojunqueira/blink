@@ -509,45 +509,58 @@ func TestDeleteAndRestoreItems_ScaleLinearly(t *testing.T) {
 	if raceEnabled {
 		t.Skip("timing is meaningless under the race detector")
 	}
-	const count = 33000
+	const small, large = 8250, 33000
 	store, conn := newTestStoreConn(t)
 	ctx := userCtx()
 
-	tx, err := conn.Begin()
-	if err != nil {
-		t.Fatalf("failed to begin: %v", err)
-	}
-	guids := make([]string, count)
-	for i := range count {
-		guids[i] = fmt.Sprintf("bulk-%d", i)
-		if _, err := tx.Exec(`INSERT INTO items (guid, title, type, status, priority, user_id) VALUES (?, 'bulk', 'TASK', 'TODO', 'NORMAL', 1)`, guids[i]); err != nil {
-			t.Fatalf("failed to insert: %v", err)
+	seed := func(prefix string, count int) []string {
+		tx, err := conn.Begin()
+		if err != nil {
+			t.Fatalf("failed to begin: %v", err)
 		}
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatalf("failed to commit: %v", err)
-	}
-
-	start := time.Now()
-	if err := store.DeleteItems(ctx, guids); err != nil {
-		t.Fatalf("failed to delete: %v", err)
-	}
-	restored, err := store.RestoreItems(ctx, guids)
-	if err != nil {
-		t.Fatalf("failed to restore: %v", err)
-	}
-	elapsed := time.Since(start)
-
-	if len(restored) != count {
-		t.Fatalf("Expected %d restored items, got %d", count, len(restored))
-	}
-	if elapsed > 6*time.Second {
-		t.Errorf("Expected deleting and restoring %d items to take well under 6s, took %v", count, elapsed)
+		guids := make([]string, count)
+		for i := range count {
+			guids[i] = fmt.Sprintf("%s-%d", prefix, i)
+			if _, err := tx.Exec(`INSERT INTO items (guid, title, type, status, priority, user_id) VALUES (?, 'bulk', 'TASK', 'TODO', 'NORMAL', 1)`, guids[i]); err != nil {
+				t.Fatalf("failed to insert: %v", err)
+			}
+		}
+		if err := tx.Commit(); err != nil {
+			t.Fatalf("failed to commit: %v", err)
+		}
+		return guids
 	}
 
-	updated, err := store.BulkUpdateItems(ctx, db.BulkUpdateItemsParams{Guids: guids, Status: new("DONE")})
-	if err != nil || len(updated) != count {
-		t.Fatalf("expected to update all %d items past the variable limit, got %d (%v)", count, len(updated), err)
+	roundTrip := func(guids []string) time.Duration {
+		start := time.Now()
+		if err := store.DeleteItems(ctx, guids); err != nil {
+			t.Fatalf("failed to delete: %v", err)
+		}
+		restored, err := store.RestoreItems(ctx, guids)
+		if err != nil {
+			t.Fatalf("failed to restore: %v", err)
+		}
+		if len(restored) != len(guids) {
+			t.Fatalf("Expected %d restored items, got %d", len(guids), len(restored))
+		}
+		return time.Since(start)
+	}
+
+	few := seed("few", small)
+	many := seed("many", large)
+	fast := roundTrip(few)
+	slow := roundTrip(many)
+
+	if ratio := float64(slow) / float64(fast); ratio > 9 {
+		t.Errorf("Expected 4x the items to take about 4x as long, took %.1fx (%v vs %v)", ratio, slow, fast)
+	}
+	if slow > 6*time.Second {
+		t.Errorf("Expected deleting and restoring %d items to take well under 6s, took %v", large, slow)
+	}
+
+	updated, err := store.BulkUpdateItems(ctx, db.BulkUpdateItemsParams{Guids: many, Status: new("DONE")})
+	if err != nil || len(updated) != large {
+		t.Fatalf("expected to update all %d items past the variable limit, got %d (%v)", large, len(updated), err)
 	}
 }
 

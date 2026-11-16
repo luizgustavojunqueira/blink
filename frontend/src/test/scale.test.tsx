@@ -38,6 +38,16 @@ const timed = async (run: () => unknown) => {
   return performance.now() - start;
 };
 
+const SMALL = 12_500;
+const LARGE = 50_000;
+
+const growth = async (measure: (n: number) => Promise<number>) => {
+  await measure(SMALL);
+  const small = await measure(SMALL);
+  const large = await measure(LARGE);
+  return { ratio: large / Math.max(small, 1), large };
+};
+
 function showList(guids: string[]) {
   const root = createRootPane();
   useUiStore.setState({ mode: "normal", panes: [root], activePaneId: root.id });
@@ -52,65 +62,76 @@ beforeEach(() => {
 
 describe("scale: bulk edit", () => {
   it("edits 50k marked items without work that grows with the square of the list", async () => {
-    const guids = guidsOf(50_000);
-    const client = new QueryClient();
-    client.setQueryData(["items", {}], guids.map(item));
     vi.mocked(bulkUpdateItem).mockImplementation(async ({ guids: sent }) =>
       sent.map((g) => ({ ...item(g), status: Done })),
     );
-    const actions = createItemActions(client);
+    let client = new QueryClient();
 
-    const ms = await timed(() => actions.bulkSetFields(guids, { status: Done }));
+    const { ratio, large } = await growth((n) => {
+      const guids = guidsOf(n);
+      client = new QueryClient();
+      client.setQueryData(["items", {}], guids.map(item));
+      const actions = createItemActions(client);
+      return timed(() => actions.bulkSetFields(guids, { status: Done }));
+    });
 
-    expect(vi.mocked(bulkUpdateItem).mock.calls[0][0].guids).toHaveLength(50_000);
+    expect(vi.mocked(bulkUpdateItem).mock.lastCall?.[0].guids).toHaveLength(LARGE);
     expect(client.getQueryData<GetItemResponse[]>(["items", {}])?.every((i) => i.status === Done)).toBe(true);
-    expect(ms).toBeLessThan(500);
+    expect(ratio).toBeLessThan(9);
+    expect(large).toBeLessThan(500);
   });
 });
 
 describe("scale: archive", () => {
   it("finds the done rows of a 50k list without scanning the cache per row", async () => {
-    const guids = guidsOf(50_000);
-    const client = new QueryClient();
-    client.setQueryData(["items", {}], guids.map((g, i) => ({ ...item(g), status: i % 2 ? Done : ToDo })));
-    showList(guids);
-    const items = createItemActions(client);
     const bulkSetFields = vi.fn().mockResolvedValue([]);
 
-    const ms = await timed(() =>
-      archiveCommand.execute!({ rawArgs: "", app: { items: { ...items, bulkSetFields } } as unknown as AppContext }),
-    );
+    const { ratio, large } = await growth((n) => {
+      const guids = guidsOf(n);
+      const client = new QueryClient();
+      client.setQueryData(["items", {}], guids.map((g, i) => ({ ...item(g), status: i % 2 ? Done : ToDo })));
+      showList(guids);
+      const items = createItemActions(client);
+      return timed(() =>
+        archiveCommand.execute!({ rawArgs: "", app: { items: { ...items, bulkSetFields } } as unknown as AppContext }),
+      );
+    });
 
-    expect(bulkSetFields.mock.calls[0][0]).toHaveLength(25_000);
-    expect(ms).toBeLessThan(500);
+    expect(bulkSetFields.mock.lastCall?.[0]).toHaveLength(LARGE / 2);
+    expect(ratio).toBeLessThan(9);
+    expect(large).toBeLessThan(500);
   });
 });
 
 describe("scale: list navigation in the store", () => {
   it("selects and marks 50k rows in visual mode quickly", async () => {
-    const guids = guidsOf(50_000);
-    const paneId = showList(guids);
-
-    const ms = await timed(() => {
-      state().toggleVisual(guids[0]);
-      state().moveDown(guids.length);
-      state().escape();
+    let paneId = "";
+    const { ratio, large } = await growth((n) => {
+      const guids = guidsOf(n);
+      paneId = showList(guids);
+      return timed(() => {
+        state().toggleVisual(guids[0]);
+        state().moveDown(guids.length);
+        state().escape();
+      });
     });
 
     const pane = state().panes.find((p) => p.id === paneId);
-    expect(pane?.type === "list" && pane.markedGuids.size).toBe(50_000);
-    expect(ms).toBeLessThan(500);
+    expect(pane?.type === "list" && pane.markedGuids.size).toBe(LARGE);
+    expect(ratio).toBeLessThan(9);
+    expect(large).toBeLessThan(500);
   });
 
-  it("moves the cursor 1000 times over 50k rows quickly", async () => {
-    const guids = guidsOf(50_000);
-    showList(guids);
-
-    const ms = await timed(() => {
-      for (let i = 0; i < 1000; i++) state().moveDown(1);
+  it("moves the cursor 1000 times in the same time whatever the list size", async () => {
+    const { ratio, large } = await growth((n) => {
+      showList(guidsOf(n));
+      return timed(() => {
+        for (let i = 0; i < 1000; i++) state().moveDown(1);
+      });
     });
 
-    expect(ms).toBeLessThan(500);
+    expect(ratio).toBeLessThan(9);
+    expect(large).toBeLessThan(500);
   });
 });
 

@@ -973,3 +973,36 @@ func TestGetItemsDynamic_FiltersAreLiteral(t *testing.T) {
 		t.Errorf("tag wo_k: got %v", got)
 	}
 }
+
+func TestRepository_TreeWalksStayInsideTheOwner(t *testing.T) {
+	store, conn := newTestStoreConn(t)
+	if _, err := conn.Exec(`UPDATE items SET type = 'GROUP' WHERE guid = 'a'`); err != nil {
+		t.Fatalf("failed to make a group: %v", err)
+	}
+	if _, err := conn.Exec(`INSERT INTO items (guid, title, type, status, priority, user_id, parent_id)
+		VALUES ('stray', 'theirs', 'TASK', 'TODO', 'NORMAL', 2, (SELECT id FROM items WHERE guid = 'a'))`); err != nil {
+		t.Fatalf("failed to forge a cross-user child: %v", err)
+	}
+
+	parent := "a"
+	items, err := store.GetItemsDynamic(userCtx(), db.GetItemsFilter{ParentID: &parent, Recursive: true})
+	if err != nil {
+		t.Fatalf("failed to list the subtree: %v", err)
+	}
+	for _, item := range items {
+		if item.Guid == "stray" {
+			t.Fatalf("expected another user's row to stay out of the subtree, got %+v", item)
+		}
+	}
+
+	if err := store.DeleteItems(userCtx(), []string{"a"}); err != nil {
+		t.Fatalf("failed to delete: %v", err)
+	}
+	var deleted sql.NullString
+	if err := conn.QueryRow(`SELECT deleted_at FROM items WHERE guid = 'stray'`).Scan(&deleted); err != nil {
+		t.Fatalf("failed to read the stray row: %v", err)
+	}
+	if deleted.Valid {
+		t.Error("expected deleting a group to leave another user's row alone")
+	}
+}

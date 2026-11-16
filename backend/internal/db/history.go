@@ -53,7 +53,7 @@ func loadStates(ctx context.Context, q execer, userID int64, guids []string) (ma
 	args = append(args, userID)
 
 	rows, err := q.QueryContext(ctx, fmt.Sprintf(`SELECT i.id, i.title, i.description, i.status, i.priority, i.tags, p.guid, i.due_date
-FROM items i LEFT JOIN items p ON p.id = i.parent_id
+FROM items i LEFT JOIN items p ON p.id = i.parent_id AND p.user_id = i.user_id
 WHERE i.guid IN (%s) AND i.user_id = ?`, placeholders), args...)
 	if err != nil {
 		return nil, err

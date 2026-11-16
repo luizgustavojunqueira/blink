@@ -77,15 +77,15 @@ const completedAtExpr = `CASE
 	WHEN ? IS NOT NULL THEN NULL
 END`
 
-const subtreeQuery = `i.id IN (WITH RECURSIVE tree(id) AS (
-	SELECT c.id FROM items c JOIN items p ON c.parent_id = p.id WHERE p.guid = ? AND p.user_id = ?
+const subtreeQuery = `i.id IN (WITH RECURSIVE tree(id, user_id) AS (
+	SELECT c.id, c.user_id FROM items c JOIN items p ON c.parent_id = p.id AND c.user_id = p.user_id WHERE p.guid = ? AND p.user_id = ?
 	UNION
-	SELECT c.id FROM items c JOIN tree t ON c.parent_id = t.id
+	SELECT c.id, c.user_id FROM items c JOIN tree t ON c.parent_id = t.id AND c.user_id = t.user_id
 ) SELECT id FROM tree)`
 
 var defaultOrder = []string{statusRankExpr + " ASC", "i.created_at DESC"}
 
-const bulkUpdateReturning = `RETURNING id, guid, title, description, type, parent_id, status, priority, tags, created_at, updated_at, completed_at, deleted_at, due_date, (SELECT p.guid FROM items p WHERE p.id = items.parent_id) AS parent_guid`
+const bulkUpdateReturning = `RETURNING id, guid, title, description, type, parent_id, status, priority, tags, created_at, updated_at, completed_at, deleted_at, due_date, (SELECT p.guid FROM items p WHERE p.id = items.parent_id AND p.user_id = items.user_id) AS parent_guid`
 
 var orderColumns = map[string]string{
 	"title":    "i.title COLLATE NOCASE",
@@ -120,7 +120,7 @@ func (s *SQLStore) GetItemsDynamic(ctx context.Context, filter GetItemsFilter) (
 		"p.guid AS parent_guid",
 	).
 		From("items i").
-		LeftJoin("items p ON p.id = i.parent_id").
+		LeftJoin("items p ON p.id = i.parent_id AND p.user_id = i.user_id").
 		Where(squirrel.Eq{"i.deleted_at": nil, "i.user_id": userID}).
 		PlaceholderFormat(squirrel.Question)
 
@@ -271,25 +271,25 @@ func (s *SQLStore) BulkUpdateItems(ctx context.Context, arg BulkUpdateItemsParam
 	return items, tx.Commit()
 }
 
-const deleteItemsQuery = `WITH RECURSIVE tree(id) AS (
-	SELECT id FROM items WHERE guid IN (%s) AND user_id = ? AND deleted_at IS NULL
+const deleteItemsQuery = `WITH RECURSIVE tree(id, user_id) AS (
+	SELECT id, user_id FROM items WHERE guid IN (%s) AND user_id = ? AND deleted_at IS NULL
 	UNION
-	SELECT i.id FROM items i JOIN tree t ON i.parent_id = t.id WHERE i.deleted_at IS NULL
+	SELECT i.id, i.user_id FROM items i JOIN tree t ON i.parent_id = t.id AND i.user_id = t.user_id WHERE i.deleted_at IS NULL
 )
 UPDATE items SET deleted_at = strftime('%%Y-%%m-%%d %%H:%%M:%%f', 'now') WHERE id IN (SELECT id FROM tree) RETURNING id`
 
-const restoreItemsQuery = `WITH RECURSIVE tree(id) AS (
-	SELECT id FROM items WHERE guid IN (%s) AND user_id = ? AND deleted_at IS NOT NULL
+const restoreItemsQuery = `WITH RECURSIVE tree(id, user_id) AS (
+	SELECT id, user_id FROM items WHERE guid IN (%s) AND user_id = ? AND deleted_at IS NOT NULL
 	UNION
-	SELECT i.id FROM items i JOIN tree t ON i.parent_id = t.id
+	SELECT i.id, i.user_id FROM items i JOIN tree t ON i.parent_id = t.id AND i.user_id = t.user_id
 	WHERE i.deleted_at = (SELECT deleted_at FROM items WHERE id = t.id)
 )
 UPDATE items SET deleted_at = NULL WHERE id IN (SELECT id FROM tree) ` + bulkUpdateReturning
 
-const inTreeQuery = `WITH RECURSIVE tree(id) AS (
-	SELECT id FROM items WHERE guid IN (%s) AND user_id = ?
+const inTreeQuery = `WITH RECURSIVE tree(id, user_id) AS (
+	SELECT id, user_id FROM items WHERE guid IN (%s) AND user_id = ?
 	UNION
-	SELECT i.id FROM items i JOIN tree t ON i.parent_id = t.id
+	SELECT i.id, i.user_id FROM items i JOIN tree t ON i.parent_id = t.id AND i.user_id = t.user_id
 )
 SELECT EXISTS(SELECT 1 FROM tree WHERE id = (SELECT id FROM items WHERE guid = ? AND user_id = ?))`
 

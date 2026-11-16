@@ -15,6 +15,7 @@ import (
 
 type MockItemService struct {
 	simulateErr error
+	gotFilter   *models.GetItemRequest
 }
 
 func (m *MockItemService) GetTags(ctx context.Context) (*models.GetTagsResponse, error) {
@@ -148,6 +149,7 @@ func (m *MockItemService) CreateItem(ctx context.Context, req models.CreateItemR
 }
 
 func (m *MockItemService) GetItems(ctx context.Context, req models.GetItemRequest) ([]models.GetItemResponse, error) {
+	m.gotFilter = &req
 	if m.simulateErr != nil {
 		return nil, m.simulateErr
 	}
@@ -257,6 +259,71 @@ func TestGetItems(t *testing.T) {
 				t.Errorf("Expected status %d, but got %v", tt.expectedCode, rr.Code)
 			}
 		})
+	}
+}
+
+func TestGetItems_ParsesTheQuery(t *testing.T) {
+	mockSvc := &MockItemService{}
+	handler := api.NewAPI(mockSvc)
+
+	query := "?parent_id=g1&recursive=true&title=milk&description=farm&status=todo&status=DONE&priority=high&type=task&tags=home&tags=bills&order=-due&order=title&due_from=2026-01-01&due_to=2026-02-01"
+	rr := httptest.NewRecorder()
+	handler.GetItems(rr, httptest.NewRequest(http.MethodGet, "/api/items"+query, nil))
+
+	if rr.Code != http.StatusOK {
+		t.Fatalf("Expected 200, got %d: %s", rr.Code, rr.Body.String())
+	}
+	got := mockSvc.gotFilter
+	if got == nil {
+		t.Fatal("expected the service to receive a filter")
+	}
+	str := func(p *string) string {
+		if p == nil {
+			return "<nil>"
+		}
+		return *p
+	}
+	checks := map[string][2]string{
+		"parent_id":   {str(got.ParentID), "g1"},
+		"title":       {str(got.Title), "milk"},
+		"description": {str(got.Description), "farm"},
+		"due_from":    {str(got.DueFrom), "2026-01-01"},
+		"due_to":      {str(got.DueTo), "2026-02-01"},
+	}
+	for field, pair := range checks {
+		if pair[0] != pair[1] {
+			t.Errorf("%s: expected %q, got %q", field, pair[1], pair[0])
+		}
+	}
+	if !got.Recursive {
+		t.Error("expected recursive")
+	}
+	if len(got.Status) != 2 || got.Status[0] != models.ToDo || got.Status[1] != models.Done {
+		t.Errorf("expected statuses upper-cased in order, got %v", got.Status)
+	}
+	if len(got.Priority) != 1 || got.Priority[0] != models.High {
+		t.Errorf("expected HIGH, got %v", got.Priority)
+	}
+	if len(got.Type) != 1 || got.Type[0] != models.Task {
+		t.Errorf("expected TASK, got %v", got.Type)
+	}
+	if len(got.Tags) != 2 || got.Tags[0] != "home" || got.Tags[1] != "bills" {
+		t.Errorf("expected tags kept as sent, got %v", got.Tags)
+	}
+	if len(got.Order) != 2 || got.Order[0] != "-due" || got.Order[1] != "title" {
+		t.Errorf("expected order kept as sent, got %v", got.Order)
+	}
+}
+
+func TestGetItems_EmptyQueryMeansTheTopLevel(t *testing.T) {
+	mockSvc := &MockItemService{}
+	handler := api.NewAPI(mockSvc)
+
+	handler.GetItems(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/api/items", nil))
+
+	got := mockSvc.gotFilter
+	if got == nil || got.ParentID != nil || got.Recursive || len(got.Status) != 0 || len(got.Type) != 0 || got.Title != nil {
+		t.Errorf("expected an empty filter, got %+v", got)
 	}
 }
 

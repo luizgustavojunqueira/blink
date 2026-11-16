@@ -9,7 +9,7 @@ export function parse(input: string): ParsedCommand {
   const raw = input.trim();
 
   if (raw.startsWith(COMMAND_PREFIX)) {
-    const spaceIndex = raw.indexOf(" ");
+    const spaceIndex = raw.search(/\s/);
     const cmdPart = spaceIndex === -1 ? raw : raw.slice(0, spaceIndex);
     const id = cmdPart.slice(COMMAND_PREFIX.length).toLowerCase();
 

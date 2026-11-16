@@ -6,7 +6,6 @@ import { useKeyMap } from "../../hooks/useKeyMap";
 import { useItems } from "../../hooks/useItems";
 import { getAppContext } from "../../lib/appContext";
 import { createRootPane } from "../../lib/pane/factories";
-import { toISODate } from "../../lib/dates/due";
 import { queryClient } from "../../lib/queryClient";
 import { useUiStore } from "../../stores/ui";
 import type { GetItemResponse, UpdateItemRequest } from "../../types/backend";
@@ -179,12 +178,13 @@ describe("editing a row in place", () => {
   });
 
   it("reads due dates in plain words and clears them when empty", async () => {
+    vi.useFakeTimers({ now: new Date(2026, 10, 18, 23, 59, 59, 900), toFake: ["Date"] });
     press("e");
     press("Tab");
     press("Tab");
     type("today");
     await act(async () => void press("Enter"));
-    expect(sent()).toEqual([["a", { due_date: toISODate(new Date()) }]]);
+    expect(sent()).toEqual([["a", { due_date: "2026-11-18" }]]);
 
     press("e");
     press("Tab");
@@ -192,6 +192,7 @@ describe("editing a row in place", () => {
     type("");
     await act(async () => void press("Enter"));
     expect(sent()[1]).toEqual(["a", { due_date: "" }]);
+    vi.useRealTimers();
   });
 
   it("stays on the field that can't be saved", () => {

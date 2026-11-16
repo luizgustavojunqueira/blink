@@ -162,7 +162,7 @@ func TestItemHistory_Isolation(t *testing.T) {
 }
 
 func TestItemHistory_DeleteUserData(t *testing.T) {
-	store := newTestStore(t)
+	store, conn := newTestStoreConn(t)
 
 	if _, err := store.UpdateItem(userCtx(), db.UpdateItemParams{
 		Guid:  "b",
@@ -170,9 +170,34 @@ func TestItemHistory_DeleteUserData(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("Didn't expect error but got: %v", err)
 	}
+	if _, err := conn.Exec(`INSERT INTO items (guid, title, type, status, priority, user_id) VALUES ('kept', 'kept', 'TASK', 'TODO', 'NORMAL', 2)`); err != nil {
+		t.Fatalf("failed to add the other user's item: %v", err)
+	}
+	if _, err := conn.Exec(`INSERT INTO item_history (item_id, actor_id, field, new_value) VALUES ((SELECT id FROM items WHERE guid = 'kept'), 1, 'title', 'edited by the leaving user')`); err != nil {
+		t.Fatalf("failed to add history on the other user's item: %v", err)
+	}
 
 	if err := store.DeleteUserData(context.Background(), 1); err != nil {
 		t.Fatalf("Didn't expect error but got: %v", err)
+	}
+
+	var items, ownHistory int
+	if err := conn.QueryRow(`SELECT COUNT(*) FROM items WHERE user_id = 1`).Scan(&items); err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.QueryRow(`SELECT COUNT(*) FROM item_history h JOIN items i ON i.id = h.item_id WHERE i.guid = 'b'`).Scan(&ownHistory); err != nil {
+		t.Fatal(err)
+	}
+	if items != 0 || ownHistory != 0 {
+		t.Errorf("expected the user's items and their history gone, got %d items and %d history rows", items, ownHistory)
+	}
+
+	var actor sql.NullInt64
+	if err := conn.QueryRow(`SELECT actor_id FROM item_history WHERE new_value = 'edited by the leaving user'`).Scan(&actor); err != nil {
+		t.Fatalf("expected history on another user's item to survive: %v", err)
+	}
+	if actor.Valid {
+		t.Errorf("expected the actor to be cleared, got %v", actor.Int64)
 	}
 }
 

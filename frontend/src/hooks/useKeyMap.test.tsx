@@ -78,6 +78,10 @@ describe("eventToKey", () => {
     expect(eventToKey(event)).toBe("A");
   });
 
+  it("ignores a modifier pressed on its own", () => {
+    expect(eventToKey(new KeyboardEvent("keydown", { key: "Shift", shiftKey: true }))).toBe("");
+  });
+
   it("keeps shift for named keys", () => {
     const event = new KeyboardEvent("keydown", {
       key: "ArrowDown",

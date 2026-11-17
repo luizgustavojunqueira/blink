@@ -81,7 +81,7 @@ Every remappable key can be changed in `:settings`.
 
 ### Agents (MCP)
 
-In `:settings`, add an agent under **agents** and copy its token (shown once). Point any MCP client at `https://<your-host>/mcp` with the header `Authorization: Bearer <token>`. The agent works on that account's items with the tools `list_projects`, `list_tasks`, `create_task` and `update_item`.
+In `:settings`, add an agent under **agents** and copy its token (shown once). Point any MCP client at `https://<your-host>/mcp` with the header `Authorization: Bearer <token>`. The agent works on that account's items with the same access as the user, through the tools `list_projects`, `list_tasks`, `list_tags`, `create_task`, `update_item`, `update_items`, `move_items`, `delete_items`, `restore_items` and `get_history`. Its changes show up in open tabs right away and are marked as the agent's in the history.
 
 ## Development
 

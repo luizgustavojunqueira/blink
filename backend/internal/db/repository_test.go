@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -1017,5 +1018,22 @@ func TestRepository_TreeWalksStayInsideTheOwner(t *testing.T) {
 	}
 	if deleted.Valid {
 		t.Error("expected deleting a group to leave another user's row alone")
+	}
+}
+
+func TestTimesAreStoredInSQLiteFormat(t *testing.T) {
+	_, conn := newTestStoreConn(t)
+
+	expires := time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC)
+	if err := db.New(conn).CreateSession(context.Background(), db.CreateSessionParams{UserID: 1, TokenHash: "h", ExpiresAt: expires}); err != nil {
+		t.Fatalf("failed to create session: %v", err)
+	}
+
+	var stored string
+	if err := conn.QueryRow(`SELECT CAST(expires_at AS TEXT) FROM sessions`).Scan(&stored); err != nil {
+		t.Fatalf("failed to read session: %v", err)
+	}
+	if !strings.HasPrefix(stored, "2027-01-02 03:04:05") || strings.Contains(stored, "UTC") {
+		t.Fatalf("expires_at stored as %q", stored)
 	}
 }

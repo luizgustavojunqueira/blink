@@ -14,7 +14,7 @@ import (
 	sqlitelib "modernc.org/sqlite/lib"
 )
 
-const pragmas = "?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_txlock=immediate"
+const pragmas = "?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_txlock=immediate&_time_format=sqlite"
 
 var ErrDuplicate = errors.New("duplicate")
 

@@ -85,7 +85,28 @@ const subtreeQuery = `i.id IN (WITH RECURSIVE tree(id, user_id) AS (
 
 var defaultOrder = []string{statusRankExpr + " ASC", "i.created_at DESC"}
 
-const bulkUpdateReturning = `RETURNING id, guid, title, description, type, parent_id, status, priority, tags, created_at, updated_at, completed_at, deleted_at, due_date, (SELECT p.guid FROM items p WHERE p.id = items.parent_id AND p.user_id = items.user_id) AS parent_guid`
+var itemColumns = []string{
+	"id", "guid", "title", "description", "type", "parent_id", "status", "priority",
+	"tags", "created_at", "updated_at", "completed_at", "deleted_at", "due_date",
+}
+
+func itemFields(i *ItemWithParent) []any {
+	return []any{
+		&i.ID, &i.Guid, &i.Title, &i.Description, &i.Type, &i.ParentID, &i.Status, &i.Priority,
+		&i.Tags, &i.CreatedAt, &i.UpdatedAt, &i.CompletedAt, &i.DeletedAt, &i.DueDate, &i.ParentGuid,
+	}
+}
+
+func prefixed(alias string, columns []string) []string {
+	out := make([]string, len(columns))
+	for n, c := range columns {
+		out[n] = alias + "." + c
+	}
+	return out
+}
+
+var bulkUpdateReturning = "RETURNING " + strings.Join(itemColumns, ", ") +
+	", (SELECT p.guid FROM items p WHERE p.id = items.parent_id AND p.user_id = items.user_id) AS parent_guid"
 
 var orderColumns = map[string]string{
 	"title":    "i.title COLLATE NOCASE",
@@ -102,23 +123,7 @@ func (s *SQLStore) GetItemsDynamic(ctx context.Context, filter GetItemsFilter) (
 		return nil, err
 	}
 
-	query := squirrel.Select(
-		"i.id",
-		"i.guid",
-		"i.title",
-		"i.description",
-		"i.type",
-		"i.parent_id",
-		"i.status",
-		"i.priority",
-		"i.tags",
-		"i.created_at",
-		"i.updated_at",
-		"i.completed_at",
-		"i.deleted_at",
-		"i.due_date",
-		"p.guid AS parent_guid",
-	).
+	query := squirrel.Select(append(prefixed("i", itemColumns), "p.guid AS parent_guid")...).
 		From("items i").
 		LeftJoin("items p ON p.id = i.parent_id AND p.user_id = i.user_id").
 		Where(squirrel.Eq{"i.deleted_at": nil, "i.user_id": userID}).
@@ -278,7 +283,7 @@ const deleteItemsQuery = `WITH RECURSIVE tree(id, user_id) AS (
 )
 UPDATE items SET deleted_at = strftime('%%Y-%%m-%%d %%H:%%M:%%f', 'now') WHERE id IN (SELECT id FROM tree) RETURNING id`
 
-const restoreItemsQuery = `WITH RECURSIVE tree(id, user_id) AS (
+var restoreItemsQuery = `WITH RECURSIVE tree(id, user_id) AS (
 	SELECT id, user_id FROM items WHERE guid IN (%s) AND user_id = ? AND deleted_at IS NOT NULL
 	UNION
 	SELECT i.id, i.user_id FROM items i JOIN tree t ON i.parent_id = t.id AND i.user_id = t.user_id
@@ -442,23 +447,7 @@ func scanItemsWithParent(rows *sql.Rows) ([]ItemWithParent, error) {
 
 	for rows.Next() {
 		var i ItemWithParent
-		if err := rows.Scan(
-			&i.ID,
-			&i.Guid,
-			&i.Title,
-			&i.Description,
-			&i.Type,
-			&i.ParentID,
-			&i.Status,
-			&i.Priority,
-			&i.Tags,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.CompletedAt,
-			&i.DeletedAt,
-			&i.DueDate,
-			&i.ParentGuid,
-		); err != nil {
+		if err := rows.Scan(itemFields(&i)...); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

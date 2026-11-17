@@ -3,6 +3,7 @@ import { useAuthStore } from "./store";
 import * as authApi from "../../api/auth";
 import { setUnauthorizedHandler } from "../../api/client";
 import { reloadApp } from "./reload";
+import { queryClient } from "../queryClient";
 
 vi.mock("../../api/auth");
 vi.mock("./reload", () => ({ reloadApp: vi.fn() }));
@@ -76,6 +77,15 @@ describe("auth store", () => {
       new_password: "new-password",
     });
     expect(reloadApp).not.toHaveBeenCalled();
+  });
+
+  it("drops the cached agents, whose tokens the password change revoked", async () => {
+    vi.mocked(authApi.changePassword).mockResolvedValue(undefined);
+    queryClient.setQueryData(["agents"], [{ guid: "a1", name: "claude" }]);
+
+    await useAuthStore.getState().changePassword("old-password", "new-password");
+
+    expect(queryClient.getQueryData(["agents"])).toEqual([]);
   });
 
   it("reloads after deleting the account", async () => {

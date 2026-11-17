@@ -88,6 +88,14 @@ DELETE FROM sessions WHERE user_id = ?;
 -- name: DeleteExpiredSessions :exec
 DELETE FROM sessions WHERE expires_at <= ?;
 
+-- name: PurgeDeletedLeaves :execrows
+DELETE FROM items
+WHERE id IN (
+  SELECT p.id FROM items p
+  WHERE p.deleted_at IS NOT NULL AND p.deleted_at < sqlc.arg('before')
+    AND NOT EXISTS (SELECT 1 FROM items c WHERE c.parent_id = p.id)
+);
+
 -- name: DeleteUserItems :exec
 DELETE FROM items WHERE user_id = ?;
 

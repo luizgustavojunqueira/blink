@@ -33,6 +33,7 @@ type Querier interface {
 	ListAgents(ctx context.Context, userID sql.NullInt64) ([]Agent, error)
 	ListItemHistory(ctx context.Context, arg ListItemHistoryParams) ([]ListItemHistoryRow, error)
 	ListItemTags(ctx context.Context, userID sql.NullInt64) ([]sql.NullString, error)
+	PurgeDeletedLeaves(ctx context.Context, before sql.NullTime) (int64, error)
 	TouchAgent(ctx context.Context, id int64) error
 	UpdateItem(ctx context.Context, arg UpdateItemParams) (Item, error)
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error

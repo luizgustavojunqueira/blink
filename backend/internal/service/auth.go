@@ -18,9 +18,10 @@ import (
 )
 
 const (
-	SessionTTL    = 30 * 24 * time.Hour
-	sessionPrefix = "bls_"
-	purgeThrottle = time.Hour
+	SessionTTL       = 30 * 24 * time.Hour
+	sessionPrefix    = "bls_"
+	purgeThrottle    = time.Hour
+	DeletedRetention = 30 * 24 * time.Hour
 )
 
 var (
@@ -38,6 +39,7 @@ type AuthRepository interface {
 	DeleteSession(ctx context.Context, tokenHash string) error
 	DeleteUserSessions(ctx context.Context, userID int64) error
 	DeleteExpiredSessions(ctx context.Context, now time.Time) error
+	PurgeDeletedItems(ctx context.Context, before time.Time) error
 	DeleteUserData(ctx context.Context, userID int64) error
 	GetUserSettings(ctx context.Context, id int64) (sql.NullString, error)
 	UpdateUserSettings(ctx context.Context, arg db.UpdateUserSettingsParams) error
@@ -244,6 +246,7 @@ func (s *AuthService) purgeExpired(ctx context.Context) {
 	}
 
 	_ = s.repo.DeleteExpiredSessions(ctx, now.UTC())
+	_ = s.repo.PurgeDeletedItems(ctx, now.UTC().Add(-DeletedRetention))
 }
 
 func (s *AuthService) GetSettings(ctx context.Context, userID int64) (json.RawMessage, error) {

@@ -109,6 +109,7 @@ export const en = {
   "profile.new": "new",
   "profile.confirm": "confirm",
   "profile.changeHelp": "enter moves on and saves on the last field · esc cancels",
+  "profile.changeWarning": "this also revokes every agent token",
   "profile.mismatch": "the new passwords do not match",
   "profile.changeFailed": "could not change the password",
   "profile.logOut": "log out",

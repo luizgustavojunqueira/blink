@@ -511,6 +511,23 @@ func (q *Queries) ListItemTags(ctx context.Context, userID sql.NullInt64) ([]sql
 	return items, nil
 }
 
+const purgeDeletedLeaves = `-- name: PurgeDeletedLeaves :execrows
+DELETE FROM items
+WHERE id IN (
+  SELECT p.id FROM items p
+  WHERE p.deleted_at IS NOT NULL AND p.deleted_at < ?1
+    AND NOT EXISTS (SELECT 1 FROM items c WHERE c.parent_id = p.id)
+)
+`
+
+func (q *Queries) PurgeDeletedLeaves(ctx context.Context, before sql.NullTime) (int64, error) {
+	result, err := q.db.ExecContext(ctx, purgeDeletedLeaves, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const touchAgent = `-- name: TouchAgent :exec
 UPDATE agents SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?
 `

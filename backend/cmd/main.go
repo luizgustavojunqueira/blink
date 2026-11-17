@@ -55,7 +55,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	authAPI := api.NewAuthAPI(authSvc, api.AuthConfig{TrustProxy: os.Getenv("TRUST_PROXY") == "true"})
+	authAPI := api.NewAuthAPI(authSvc, api.AuthConfig{
+		TrustProxy:    os.Getenv("TRUST_PROXY") == "true",
+		SecureCookies: os.Getenv("COOKIE_SECURE") == "true",
+	})
 
 	application := app.New(myAPI, authAPI, agent.NewHandler(svc, svc)).WithEvents(hub)
 

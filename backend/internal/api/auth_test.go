@@ -141,6 +141,17 @@ func TestAuthAPI_SecureCookieBehindProxy(t *testing.T) {
 	}
 }
 
+func TestAuthAPI_SecureCookieForced(t *testing.T) {
+	a := NewAuthAPI(&fakeAuth{}, AuthConfig{SecureCookies: true})
+	req := httptest.NewRequest("POST", "/", strings.NewReader(`{"username":"alice","password":"password123"}`))
+	rec := httptest.NewRecorder()
+	a.Login(rec, req)
+
+	if !rec.Result().Cookies()[0].Secure {
+		t.Error("expected Secure on a plain http request when forced")
+	}
+}
+
 func TestAuthAPI_Login_WrongCredentials(t *testing.T) {
 	a := NewAuthAPI(&fakeAuth{err: models.ErrInvalidCredentials}, AuthConfig{})
 

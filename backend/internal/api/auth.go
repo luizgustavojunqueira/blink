@@ -27,23 +27,25 @@ type AuthService interface {
 }
 
 type AuthConfig struct {
-	TrustProxy bool
+	TrustProxy    bool
+	SecureCookies bool
 }
 
 type AuthAPI struct {
-	auth       AuthService
-	limiter    *ipLimiter
-	trustProxy bool
+	auth          AuthService
+	limiter       *ipLimiter
+	trustProxy    bool
+	secureCookies bool
 }
 
 type userKey struct{}
 
 func NewAuthAPI(auth AuthService, cfg AuthConfig) *AuthAPI {
-	return &AuthAPI{auth: auth, limiter: newIPLimiter(cfg.TrustProxy), trustProxy: cfg.TrustProxy}
+	return &AuthAPI{auth: auth, limiter: newIPLimiter(cfg.TrustProxy), trustProxy: cfg.TrustProxy, secureCookies: cfg.SecureCookies}
 }
 
 func (a *AuthAPI) secure(r *http.Request) bool {
-	if r.TLS != nil {
+	if a.secureCookies || r.TLS != nil {
 		return true
 	}
 	return a.trustProxy && r.Header.Get("X-Forwarded-Proto") == "https"

@@ -157,6 +157,7 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="flex flex-col gap-1 pb-1" onMouseDown={keepFocus}>
+      <span className="text-xs text-fg-muted">{t("profile.changeWarning")}</span>
       <Field label={t("profile.current")} value={current} onChange={setCurrent} focused={focus === 0} onFocus={() => setFocus(0)} onKeyDown={onKeyDown(0)} testId="profile-current" />
       <Field label={t("profile.new")} value={next} onChange={setNext} focused={focus === 1} onFocus={() => setFocus(1)} onKeyDown={onKeyDown(1)} testId="profile-new" />
       <Field label={t("profile.confirm")} value={confirm} onChange={setConfirm} focused={focus === 2} onFocus={() => setFocus(2)} onKeyDown={onKeyDown(2)} testId="profile-confirm" />

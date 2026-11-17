@@ -1037,3 +1037,86 @@ func TestTimesAreStoredInSQLiteFormat(t *testing.T) {
 		t.Fatalf("expires_at stored as %q", stored)
 	}
 }
+
+func TestPurgeDeletedItems(t *testing.T) {
+	store, conn := newTestStoreConn(t)
+	seedGroups(t, store)
+
+	if _, err := conn.Exec(`UPDATE items SET deleted_at = '2026-01-01 10:00:00.000' WHERE guid IN ('group', 'child-a', 'child-b', 'a')`); err != nil {
+		t.Fatalf("failed to age items: %v", err)
+	}
+	if _, err := conn.Exec(`UPDATE items SET deleted_at = '2026-03-01 10:00:00.000' WHERE guid = 'b'`); err != nil {
+		t.Fatalf("failed to delete b: %v", err)
+	}
+	if _, err := conn.Exec(`INSERT INTO item_history (item_id, field) SELECT id, 'title' FROM items WHERE guid = 'child-a'`); err != nil {
+		t.Fatalf("failed to add history: %v", err)
+	}
+
+	if err := store.PurgeDeletedItems(context.Background(), time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatalf("failed to purge: %v", err)
+	}
+
+	rows, err := conn.Query(`SELECT guid FROM items ORDER BY guid`)
+	if err != nil {
+		t.Fatalf("failed to list: %v", err)
+	}
+	var left []string
+	for rows.Next() {
+		var g string
+		_ = rows.Scan(&g)
+		left = append(left, g)
+	}
+	_ = rows.Close()
+	if strings.Join(left, ",") != "b,c,d,empty" {
+		t.Errorf("expected the old deleted tree to be gone and the rest kept, got %v", left)
+	}
+
+	var history int
+	if err := conn.QueryRow(`SELECT COUNT(*) FROM item_history WHERE item_id NOT IN (SELECT id FROM items WHERE guid = 'empty')`).Scan(&history); err != nil || history != 0 {
+		t.Errorf("expected the purged items' history to go with them, got %d (%v)", history, err)
+	}
+}
+
+func TestPurgeDeletedItems_KeepsAParentWithLiveChildren(t *testing.T) {
+	store, conn := newTestStoreConn(t)
+	seedGroups(t, store)
+
+	if _, err := conn.Exec(`UPDATE items SET deleted_at = '2026-01-01 10:00:00.000' WHERE guid IN ('group', 'child-a')`); err != nil {
+		t.Fatalf("failed to age items: %v", err)
+	}
+
+	if err := store.PurgeDeletedItems(context.Background(), time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatalf("failed to purge: %v", err)
+	}
+
+	var n int
+	_ = conn.QueryRow(`SELECT COUNT(*) FROM items WHERE guid IN ('group', 'child-b')`).Scan(&n)
+	if n != 2 {
+		t.Errorf("expected the group and its live child to stay, got %d", n)
+	}
+}
+
+func TestReplacePassword_RevokesAgents(t *testing.T) {
+	store := newTestStore(t)
+
+	if _, err := store.CreateAgent(userCtx(), db.CreateAgentParams{Guid: "g1", Name: "claude", TokenHash: "h1"}); err != nil {
+		t.Fatalf("failed to create agent: %v", err)
+	}
+	if _, err := store.CreateAgent(otherCtx(), db.CreateAgentParams{Guid: "g2", Name: "other", TokenHash: "h2"}); err != nil {
+		t.Fatalf("failed to create other agent: %v", err)
+	}
+
+	session := db.CreateSessionParams{UserID: 1, TokenHash: "s1", ExpiresAt: time.Now().Add(time.Hour)}
+	if err := store.ReplacePassword(context.Background(), 1, "new", session); err != nil {
+		t.Fatalf("failed to replace password: %v", err)
+	}
+
+	mine, err := store.ListAgents(userCtx())
+	if err != nil || len(mine) != 0 {
+		t.Errorf("expected the user's agents to be revoked, got %d (%v)", len(mine), err)
+	}
+	theirs, err := store.ListAgents(otherCtx())
+	if err != nil || len(theirs) != 1 {
+		t.Errorf("expected the other user's agent to stay, got %d (%v)", len(theirs), err)
+	}
+}

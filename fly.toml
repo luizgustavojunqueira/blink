@@ -8,6 +8,7 @@ primary_region = "gru"
   PORT = "8081"
   DB_PATH = "/app/data/blink.db"
   TRUST_PROXY = "true"
+  COOKIE_SECURE = "true"
 
 [[mounts]]
   source = "blink_data"

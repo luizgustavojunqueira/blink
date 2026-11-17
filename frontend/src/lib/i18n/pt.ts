@@ -111,6 +111,7 @@ export const pt: Record<TextKey | `api.${string}`, string> = {
   "profile.new": "nova",
   "profile.confirm": "confirmar",
   "profile.changeHelp": "enter avança e salva no último campo · esc cancela",
+  "profile.changeWarning": "isso também revoga os tokens de todos os agentes",
   "profile.mismatch": "as novas senhas não conferem",
   "profile.changeFailed": "não foi possível trocar a senha",
   "profile.logOut": "sair",

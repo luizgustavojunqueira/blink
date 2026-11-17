@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/luizgustavojunqueira/blink/internal/userctx"
 )
@@ -201,6 +202,9 @@ func (s *SQLStore) ReplacePassword(ctx context.Context, userID int64, passwordHa
 	if err := q.DeleteUserSessions(ctx, userID); err != nil {
 		return err
 	}
+	if err := q.DeleteUserAgents(ctx, sql.NullInt64{Int64: userID, Valid: true}); err != nil {
+		return err
+	}
 	if err := q.CreateSession(ctx, session); err != nil {
 		return err
 	}
@@ -232,4 +236,13 @@ func (s *SQLStore) DeleteUserData(ctx context.Context, userID int64) error {
 	}
 
 	return tx.Commit()
+}
+
+func (s *SQLStore) PurgeDeletedItems(ctx context.Context, before time.Time) error {
+	for {
+		n, err := s.PurgeDeletedLeaves(ctx, sql.NullTime{Time: before, Valid: true})
+		if err != nil || n == 0 {
+			return err
+		}
+	}
 }

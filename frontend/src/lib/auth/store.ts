@@ -4,6 +4,7 @@ import { setUnauthorizedHandler } from "../../api/client";
 import type { UserResponse } from "../../types/backend";
 import { reloadApp } from "./reload";
 import { syncConfigWithAccount } from "../config/store";
+import { queryClient } from "../queryClient";
 
 export type AuthStatus = "loading" | "anonymous" | "authenticated";
 
@@ -57,6 +58,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   changePassword: async (current, next) => {
     await authApi.changePassword({ current_password: current, new_password: next });
+    queryClient.setQueryData(["agents"], []);
   },
 
   deleteAccount: async (password) => {

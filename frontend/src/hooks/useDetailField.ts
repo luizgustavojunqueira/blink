@@ -15,6 +15,18 @@ interface UseDetailFieldOptions {
   allowNewline?: boolean;
 }
 
+const TEXT_FIELDS: readonly DetailField[] = ["title", "description", "tags", "due_date"];
+
+function leaveField(paneId: string, dir: 1 | -1) {
+  const ui = useUiStore.getState();
+  ui.setMode("normal");
+  ui.moveField(dir);
+  const pane = useUiStore.getState().panes.find((p) => p.id === paneId);
+  if (pane?.type === "detail" && pane.selectedField && TEXT_FIELDS.includes(pane.selectedField)) {
+    ui.selectPane(paneId, "insert");
+  }
+}
+
 export function useDetailField({
   paneId,
   itemGuid,
@@ -78,6 +90,18 @@ export function useDetailField({
   const onKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
       if (e.key === "Escape") setDraft(value);
+      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const el = e.currentTarget;
+        const down = e.key === "ArrowDown";
+        const rest = down ? el.value.slice(el.selectionEnd ?? el.value.length) : el.value.slice(0, el.selectionStart ?? 0);
+        if (allowNewline && rest.includes("\n")) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        if (!commit()) return;
+        leaveField(paneId, down ? 1 : -1);
+        return;
+      }
       if (e.key !== "Enter") return;
 
       e.stopPropagation();
@@ -96,7 +120,7 @@ export function useDetailField({
       e.preventDefault();
       if (commit()) setMode("normal");
     },
-    [allowNewline, commit, draft, value, setMode, setDraft],
+    [allowNewline, commit, draft, value, setMode, setDraft, paneId],
   );
 
   return { draft, setDraft, editing, commit, requestEdit, onKeyDown };

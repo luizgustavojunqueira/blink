@@ -115,6 +115,44 @@ describe("ItemDetail", () => {
     expect((store.panes[1] as { selectedField: DetailField }).selectedField).toBe("description");
   });
 
+  it("saves the field and edits the next one with the down arrow, the previous with the up arrow", () => {
+    const item = seed("title", "insert");
+    render(<ItemDetail paneId={DETAIL_ID} />);
+
+    const title = screen.getByDisplayValue("Buy milk");
+    fireEvent.change(title, { target: { value: "Buy oat milk" } });
+    fireEvent.keyDown(title, { key: "ArrowDown" });
+
+    expect(mockItems.setField).toHaveBeenCalledWith(item.guid, "title", "Buy oat milk");
+    const detail = () => useUiStore.getState().panes[1] as { selectedField: string };
+    expect(detail().selectedField).toBe("description");
+    expect(useUiStore.getState().mode).toBe("insert");
+
+    fireEvent.keyDown(screen.getByDisplayValue("2% please"), { key: "ArrowUp" });
+    expect(detail().selectedField).toBe("title");
+  });
+
+  it("keeps the arrows for moving inside a description of several lines", () => {
+    seed("description", "insert", makeItem({ description: "one\ntwo" }));
+    render(<ItemDetail paneId={DETAIL_ID} />);
+
+    const field = screen.getByDisplayValue(/one/) as HTMLTextAreaElement;
+    field.setSelectionRange(0, 0);
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+
+    expect((useUiStore.getState().panes[1] as { selectedField: string }).selectedField).toBe("description");
+  });
+
+  it("stops on status in normal mode, since it is not typed", () => {
+    seed("tags", "insert");
+    render(<ItemDetail paneId={DETAIL_ID} />);
+
+    fireEvent.keyDown(screen.getByDisplayValue(/home/), { key: "ArrowDown" });
+
+    expect((useUiStore.getState().panes[1] as { selectedField: string }).selectedField).toBe("status");
+    expect(useUiStore.getState().mode).toBe("normal");
+  });
+
   it("commits the title on Enter", () => {
     const item = seed("title", "insert");
     render(<ItemDetail paneId={DETAIL_ID} />);

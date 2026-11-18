@@ -1,6 +1,21 @@
 import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 import { useUiStore } from "../stores/ui";
 import { usePaneValue, type PaneSelector } from "./usePane";
+import { getAppContext } from "../lib/appContext";
+import { parseRowId } from "../lib/config/rowId";
+
+const CHAINED_KINDS = new Set(["key", "color"]);
+
+function moveToRow(paneId: string, rowId: string, dir: 1 | -1) {
+  const rows = getAppContext().config.rows();
+  const next = rows[rows.findIndex((r) => r.id === rowId) + dir];
+  if (!next) return;
+
+  const ui = useUiStore.getState();
+  ui.selectRow(paneId, next.id);
+  const from = parseRowId(rowId)?.kind;
+  if (from && CHAINED_KINDS.has(from) && parseRowId(next.id)?.kind === from) ui.selectPane(paneId, "insert");
+}
 
 interface UseConfigEditOptions {
   paneId: string;
@@ -52,7 +67,8 @@ export function useConfigEdit({
         setError(null);
         return;
       }
-      if (e.key !== "Enter") return;
+      const arrow = (e.key === "ArrowDown" || e.key === "ArrowUp") && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey;
+      if (e.key !== "Enter" && !arrow) return;
 
       e.preventDefault();
       e.stopPropagation();
@@ -61,8 +77,9 @@ export function useConfigEdit({
       setError(err);
       if (err) return;
       setMode("normal");
+      if (arrow) moveToRow(paneId, rowId, e.key === "ArrowDown" ? 1 : -1);
     },
-    [submit, value, setMode],
+    [submit, value, setMode, paneId, rowId],
   );
 
   const onBlur = useCallback(() => {

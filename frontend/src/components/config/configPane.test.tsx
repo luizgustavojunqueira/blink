@@ -152,6 +152,23 @@ describe("ConfigPane", () => {
     expect(row("key:list:down")).toHaveTextContent("j, arrowdown");
   });
 
+  it("saves a key and edits the next one with the down arrow", () => {
+    setup("key:list:down");
+    const rows = getAppContext().config.rows();
+    const next = rows[rows.findIndex((r) => r.id === "key:list:down") + 1].id;
+
+    press("i");
+    fireEvent.change(input(), { target: { value: "n" } });
+    fireEvent.keyDown(input(), { key: "ArrowDown" });
+
+    expect(config().keymap).toEqual({ "list:down": ["n"] });
+    expect(selectedRow()).toBe(next);
+    expect(ui().mode).toBe(next.startsWith("key:") ? "insert" : "normal");
+
+    fireEvent.keyDown(input(), { key: "ArrowUp" });
+    expect(selectedRow()).toBe("key:list:down");
+  });
+
   it("renames a custom theme on i and deletes it on d d", () => {
     useConfigStore.setState({ themes: { mine: colors() }, theme: "mine" });
     setup("theme:mine");

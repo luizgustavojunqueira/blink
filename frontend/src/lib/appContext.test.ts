@@ -1,3 +1,4 @@
+import { useToastStore } from "./toast";
 import { QueryClient } from "@tanstack/react-query";
 import { waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -243,6 +244,25 @@ describe("appContext: bulkSetFields", () => {
     });
 
     expect(bulkUpdateItem).not.toHaveBeenCalled();
+  });
+
+  it("says how many items a bulk change touched, but not for a single one", async () => {
+    const { result, client } = renderAppContext();
+    client.setQueryData(["items", {}], [item("item-1"), item("item-2"), item("item-3")]);
+    useToastStore.setState({ text: null });
+
+    vi.mocked(bulkUpdateItem).mockResolvedValueOnce([item("item-1", { status: Done }), item("item-2", { status: Done })]);
+    await result.current.items.bulkSetFields(["item-1", "item-2"], { status: Done });
+    expect(useToastStore.getState().text).toBe("2 items updated");
+
+    vi.mocked(bulkUpdateItem).mockResolvedValueOnce([item("item-1"), item("item-3")].map((i) => ({ ...i, parent_guid: "g" })));
+    await result.current.items.bulkSetFields(["item-1", "item-3"], { parent_guid: "g" });
+    expect(useToastStore.getState().text).toBe("2 items moved");
+
+    useToastStore.setState({ text: null });
+    vi.mocked(bulkUpdateItem).mockResolvedValueOnce([item("item-3", { priority: "HIGH" })]);
+    await result.current.items.bulkSetFields(["item-3"], { priority: "HIGH" });
+    expect(useToastStore.getState().text).toBeNull();
   });
 
   it("sends only the guids that differ", async () => {

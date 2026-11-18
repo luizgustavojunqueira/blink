@@ -1,3 +1,4 @@
+import { showToast } from "./toast";
 import { hasUserFilter } from "./pane/filter";
 import { useUiStore } from "../stores/ui";
 import type { ListPane } from "./pane/types";
@@ -49,6 +50,7 @@ export async function removeSelection(app: AppContext, pane: ListPane): Promise<
 
   try {
     await app.items.remove(guids);
+    showToast(guids.length === 1 ? t("toast.deletedOne") : t("toast.deleted", { count: guids.length }));
   } catch (err) {
     return err instanceof Error ? err.message : t("error.deleteFailed");
   }

@@ -1,3 +1,4 @@
+import { showToast } from "./toast";
 import type { QueryClient } from "@tanstack/react-query";
 import { createAgent, deleteAgent } from "../api/agents";
 import { useAgentsStore } from "./config/agents";
@@ -167,7 +168,11 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
 
     if (updateableGuids.length === 0) return [];
 
-    return bulkUpdate(updateableGuids, patch);
+    const updated = await bulkUpdate(updateableGuids, patch);
+    if (updated.length > 1) {
+      showToast(t(patch.parent_guid !== undefined ? "toast.moved" : "toast.updated", { count: updated.length }));
+    }
+    return updated;
   };
 
   const syncUndo = () => useUndoStore.setState({ removals: removed.length });
@@ -222,6 +227,7 @@ export function createItemActions(client: QueryClient): AppContext["items"] {
       invalidateHistory(client, guids);
       if (hasTags(restored)) client.invalidateQueries({ queryKey: ["tags"] });
       if (hasGroups(restored)) client.invalidateQueries({ queryKey: ["groups"] });
+      showToast(restored.length === 1 ? t("toast.restoredOne") : t("toast.restored", { count: restored.length }));
       return restored.length;
     } catch (err) {
       removed.push(guids);

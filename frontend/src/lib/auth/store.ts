@@ -5,6 +5,8 @@ import type { UserResponse } from "../../types/backend";
 import { reloadApp } from "./reload";
 import { syncConfigWithAccount } from "../config/store";
 import { queryClient } from "../queryClient";
+import { showToast, takeWelcome, welcomeAfterReload } from "../toast";
+import { t } from "../i18n";
 
 export type AuthStatus = "loading" | "anonymous" | "authenticated";
 
@@ -32,6 +34,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const user = await authApi.getMe();
       set({ status: "authenticated", user });
       void syncConfigWithAccount();
+      const welcome = takeWelcome();
+      if (welcome) showToast(t("toast.welcome", { name: user.username }));
     } catch {
       set({ status: "anonymous", user: null });
     }
@@ -39,11 +43,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   login: async (username, password) => {
     await authApi.login({ username, password });
+    welcomeAfterReload(username);
     reloadApp();
   },
 
   signup: async (username, password) => {
     await authApi.signup({ username, password });
+    welcomeAfterReload(username);
     reloadApp();
   },
 

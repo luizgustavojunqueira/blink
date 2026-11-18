@@ -6,6 +6,7 @@ import { createRootPane } from "../../pane/factories";
 import type { DetailPane, ListPane } from "../../pane/types";
 import type { AppContext } from "../../types";
 import { Group, Task } from "../../../types/backend";
+import { useToastStore } from "../../toast";
 
 const state = () => useUiStore.getState();
 const list = (i = 0) => state().panes[i] as ListPane;
@@ -95,6 +96,7 @@ describe("key sequences against the real store", () => {
     keys("d d");
     await act(async () => {});
     expect(items.remove).toHaveBeenCalledWith(["a"]);
+    expect(useToastStore.getState().text).toBe("1 item deleted · u undoes");
 
     keys("u");
     await act(async () => {});

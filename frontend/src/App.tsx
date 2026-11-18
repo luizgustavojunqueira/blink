@@ -7,6 +7,7 @@ import { useUiStore } from "./stores/ui";
 import { useVisiblePanes } from "./hooks/usePane";
 import { paneRegistry } from "./lib/pane/registry";
 import Hint from "./components/hint/hint";
+import Toast from "./components/toast/toast";
 import Loading from "./components/loading";
 import { bootUrlState, hasUrlState } from "./lib/urlState";
 import { startLiveUpdates } from "./lib/liveUpdates";
@@ -54,6 +55,7 @@ function Main() {
           })}
         </div>
         <TouchBar />
+        <Toast />
       </div>
     );
   }
@@ -75,6 +77,7 @@ function Main() {
         );
       })}
       <Hint />
+      <Toast />
     </div>
   );
 }

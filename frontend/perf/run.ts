@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { Browser, findChrome } from "./cdp";
 import { METRICS, budgets, type Metric } from "./budgets";
-import { measureBulkEdit, measureInteractions, measureLoad, signup, type Samples } from "./scenarios";
+import { measureBulkEdit, measureInteractions, measureLoad, measureTree, signup, type Samples } from "./scenarios";
 import { Stack } from "./stack";
 import { stats, type Stats } from "./util";
 
@@ -81,7 +81,11 @@ try {
     log(`${size} items: :edit on every row`);
     const bulk: Samples = await measureBulkEdit(launched);
 
-    results[size] = { ...summarize({ ...load, ...interactions, ...bulk }), heapAfterGcMB: stats([heap]) };
+    log(`${size} items: nested groups, delete, undo, :move, :group`);
+    stack.seedTree(user, 200);
+    const tree = await measureTree(launched, stack.baseUrl, user);
+
+    results[size] = { ...summarize({ ...load, ...interactions, ...bulk, ...tree }), heapAfterGcMB: stats([heap]) };
   }
 } finally {
   await browser?.close();

@@ -98,6 +98,23 @@ export class Stack {
     db.close();
   }
 
+  seedTree(username: string, leaves: number) {
+    const db = new Database(this.dbPath);
+    db.exec("PRAGMA busy_timeout = 5000");
+    const user = db.query<{ id: number }, [string]>("SELECT id FROM users WHERE username = ?").get(username);
+    if (!user) throw new Error(`user ${username} not found`);
+
+    const insert = db.prepare(
+      "INSERT INTO items (guid, title, type, status, priority, parent_id, user_id) VALUES (?, ?, ?, 'TODO', 'NORMAL', ?, ?)",
+    );
+    db.transaction(() => {
+      const group = insert.run(`${username}-group`, "perfgroup", "GROUP", null, user.id).lastInsertRowid;
+      const sub = insert.run(`${username}-sub`, "perfsub", "GROUP", group, user.id).lastInsertRowid;
+      for (let i = 0; i < leaves; i++) insert.run(`${username}-leaf-${i}`, `leaf ${i}`, "TASK", sub, user.id);
+    })();
+    db.close();
+  }
+
   async stop(keep = false) {
     await this.server?.close();
     this.backend?.kill();

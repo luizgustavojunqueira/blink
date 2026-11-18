@@ -234,3 +234,85 @@ export async function measureBulkEdit(browser: Browser): Promise<Samples> {
     };
   })()`, 120_000);
 }
+
+export async function measureTree(browser: Browser, baseUrl: string, user: string): Promise<Samples> {
+  const panes = { a: 2, p: [{ t: "l", g: `${user}-group` }, { t: "l", g: `${user}-sub` }, { t: "l", g: null }] };
+  await browser.navigate(`${baseUrl}?s=${encodeURIComponent(JSON.stringify(panes))}`);
+  await browser.evaluate(HELPERS);
+
+  return browser.evaluate<Samples>(`(async () => {
+    const p = window.__perf;
+    const user = ${JSON.stringify(user)};
+    const row = (guid) => document.querySelector('[data-item-guid="' + guid + '"]');
+    const until = async (done, what) => {
+      for (let i = 0; i < 3000 && !done(); i++) await new Promise((r) => requestAnimationFrame(r));
+      if (!done()) throw new Error("tree: " + what);
+    };
+    const timed = async (act, done, what) => {
+      const t = performance.now();
+      await act();
+      await until(done, what);
+      await p.settle();
+      return performance.now() - t;
+    };
+    const selectedNow = () => JSON.parse(new URLSearchParams(location.search).get("s") || "{}").p?.[2]?.g ?? null;
+    const selected = async () => {
+      for (let i = 0; i < 100 && !selectedNow(); i++) await new Promise((r) => setTimeout(r, 20));
+      return selectedNow();
+    };
+    const enter = () => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    const typeCommand = async (text) => {
+      await p.press(":");
+      await p.type(text);
+      await new Promise((r) => setTimeout(r, 300));
+    };
+    const R = { treeRootReturn: [], treeOpen: [], deleteRow: [], undoDelete: [], moveRow: [], groupRows: [] };
+
+    await until(() => row(user + "-leaf-0"), "the nested list never showed");
+    await new Promise((r) => setTimeout(r, 500));
+
+    for (let i = 0; i < 5; i++) {
+      R.treeRootReturn.push(await timed(() => p.press("h"), () => row(user + "-group"), "the root never came back"));
+      await new Promise((r) => setTimeout(r, 200));
+      R.treeOpen.push(await timed(() => p.press("l"), () => row(user + "-leaf-0") && !row(user + "-group"), "the nested list never reopened"));
+      await new Promise((r) => setTimeout(r, 200));
+    }
+
+    await p.press("j");
+    for (let i = 0; i < 5; i++) {
+      const guid = await selected();
+      if (!guid) throw new Error("tree: nothing selected");
+      R.deleteRow.push(await timed(async () => { await p.press("d"); await p.press("d"); }, () => !row(guid), "the row was never removed"));
+      await new Promise((r) => setTimeout(r, 300));
+      R.undoDelete.push(await timed(() => p.press("u"), () => row(guid), "the row never came back"));
+      await new Promise((r) => setTimeout(r, 300));
+    }
+
+    const inGroupPane = (guid) => {
+      const sub = row(user + "-sub");
+      return !!sub && !!sub.parentElement?.parentElement?.querySelector('[data-item-guid="' + guid + '"]');
+    };
+    for (let i = 0; i < 3; i++) {
+      const guid = await selected();
+      await p.press(" ");
+      await typeCommand("move perf");
+      enter();
+      await until(() => document.activeElement.value === ":move perfgroup", "the group was never suggested");
+      await p.settle();
+      R.moveRow.push(await timed(() => enter(), () => inGroupPane(guid), "the row never reached the group"));
+      await new Promise((r) => setTimeout(r, 300));
+    }
+
+    for (let i = 0; i < 3; i++) {
+      await p.press(" ");
+      await p.press("j");
+      await p.press(" ");
+      const title = "made" + i;
+      await typeCommand("group " + title);
+      R.groupRows.push(await timed(() => enter(), () => [...document.querySelectorAll("[data-item-guid]")].some((r) => r.textContent.includes(title)), "the group never showed"));
+      await new Promise((r) => setTimeout(r, 300));
+    }
+
+    return R;
+  })()`, 300_000);
+}

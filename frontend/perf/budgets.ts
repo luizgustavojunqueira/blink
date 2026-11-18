@@ -26,6 +26,12 @@ export const METRICS = {
   bulkEditRequestStart: ":edit, until the request is sent",
   bulkEditServer: ":edit, server time",
   bulkEditTotal: ":edit, until done",
+  treeRootReturn: "h back to an unmounted root list",
+  treeOpen: "l into a nested group",
+  deleteRow: "d d, until the row is gone",
+  undoDelete: "u, until the row is back",
+  moveRow: ":move, until the row is in the group",
+  groupRows: ":group, until the group shows",
   heapAfterGcMB: "JS heap after GC (MB)",
 } as const;
 
@@ -60,6 +66,12 @@ export const budgets: Record<number, Partial<Record<Metric, number>>> = {
     bulkEditRequestStart: 50,
     bulkEditServer: 300,
     bulkEditTotal: 600,
+    treeRootReturn: 100,
+    treeOpen: 100,
+    deleteRow: 100,
+    undoDelete: 100,
+    moveRow: 150,
+    groupRows: 150,
     heapAfterGcMB: 50,
   },
   10000: {
@@ -90,6 +102,12 @@ export const budgets: Record<number, Partial<Record<Metric, number>>> = {
     bulkEditRequestStart: 100,
     bulkEditServer: 1500,
     bulkEditTotal: 2500,
+    treeRootReturn: 150,
+    treeOpen: 150,
+    deleteRow: 150,
+    undoDelete: 150,
+    moveRow: 200,
+    groupRows: 200,
     heapAfterGcMB: 250,
   },
   20000: {

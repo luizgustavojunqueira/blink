@@ -15,9 +15,10 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /blink ./cmd
 
 FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
 WORKDIR /app
-RUN apk add --no-cache su-exec && adduser -D -H -u 1000 blink && mkdir -p /app/data && chown blink:blink /app/data
+RUN adduser -D -H -u 1000 blink && mkdir -p /app/data && chown blink:blink /app/data
 COPY --from=backend-builder /blink ./blink
 ENV PORT=8081 DB_PATH=/app/data/blink.db
 EXPOSE 8081
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- "http://127.0.0.1:${PORT}/api/health" >/dev/null || exit 1
-CMD ["sh", "-c", "chown -R blink:blink /app/data && exec su-exec blink ./blink"]
+USER blink
+CMD ["./blink"]

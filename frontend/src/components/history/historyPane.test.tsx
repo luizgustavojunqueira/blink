@@ -1,3 +1,4 @@
+import { applyLanguage } from "../../lib/i18n";
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -66,6 +67,19 @@ describe("HistoryPane", () => {
 
     expect(await screen.findByText("none → Trip")).toBeInTheDocument();
     expect(screen.getByText("parent")).toBeInTheDocument();
+  });
+
+  it("writes due date changes the way the chosen language does", async () => {
+    getItemHistory.mockResolvedValue([
+      { id: 60, at: "2026-10-26T12:30:00Z", actor: "alice", agent: null, field: "due", old_value: "2026-11-05", new_value: null },
+    ]);
+    applyLanguage("pt");
+    try {
+      setup();
+      expect(await screen.findByText("05/11/2026 → nenhum")).toBeInTheDocument();
+    } finally {
+      applyLanguage("en");
+    }
   });
 
   it("does not load groups when nothing was moved", async () => {

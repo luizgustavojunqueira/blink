@@ -43,7 +43,7 @@ const change = (e: ItemHistoryEntry, names: Names) => {
     }
     case "created":
       return e.new_value ?? "";
-    case "due_date": {
+    case "due": {
       const date = (v?: string | null) => (v ? formatDateInput(v) : t("common.none"));
       return `${date(e.old_value)} → ${date(e.new_value)}`;
     }
@@ -81,12 +81,12 @@ const HistoryRow = memo(function HistoryRow({ paneId, entry, names }: IHistoryRo
       data-row-id={rowId}
       aria-selected={isSelected}
       onClick={() => selectRowAction(paneId, rowId)}
-      className={`flex min-w-0 items-baseline gap-3 px-4 py-0.5 pointer-coarse:flex-wrap pointer-coarse:gap-y-0 pointer-coarse:py-2 ${isSelected ? "bg-bg-lighter" : "hover:bg-bg-soft"}`}
+      className={`flex min-w-0 items-baseline gap-4 px-4 py-1.5 pointer-coarse:flex-wrap pointer-coarse:gap-y-0 pointer-coarse:py-2 ${isSelected ? "bg-bg-lighter" : "hover:bg-bg-soft"}`}
     >
-      <span className="w-32 shrink-0 text-xs text-fg-muted">{formatTime(entry.at)}</span>
-      <span className="w-24 shrink-0 truncate text-xs text-fg-dim">{who(entry)}</span>
+      <span className="w-36 shrink-0 text-xs text-fg-muted">{formatTime(entry.at)}</span>
+      <span className="w-32 shrink-0 truncate text-xs text-fg-dim">{who(entry)}</span>
       <span className="w-24 shrink-0 text-accent">{fieldLabel(entry.field)}</span>
-      <span className="flex-1 truncate text-fg pointer-coarse:basis-full pointer-coarse:whitespace-normal">{change(entry, names)}</span>
+      <span className="min-w-0 flex-1 whitespace-pre-wrap break-words text-fg pointer-coarse:basis-full">{change(entry, names)}</span>
     </li>
   );
 });

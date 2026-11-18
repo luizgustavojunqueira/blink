@@ -53,6 +53,8 @@ export const pt: Record<TextKey | `api.${string}`, string> = {
   "due.none": "sem prazo",
   "due.placeholder": "hoje, sex, +3, 26/11",
   "due.inDays": "em {count} dias",
+  "list.countOne": "1 item",
+  "list.count": "{count} itens",
   "due.daysAgo": "há {count} dias",
   "due.optionNone": "Sem prazo",
 

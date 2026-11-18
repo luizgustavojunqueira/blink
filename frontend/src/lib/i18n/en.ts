@@ -51,6 +51,8 @@ export const en = {
   "due.none": "no due date",
   "due.placeholder": "today, fri, +3, 26/11",
   "due.inDays": "in {count} days",
+  "list.countOne": "1 item",
+  "list.count": "{count} items",
   "due.daysAgo": "{count} days ago",
   "due.optionNone": "No due date",
 

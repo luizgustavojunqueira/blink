@@ -181,6 +181,7 @@ describe("ItemList", () => {
 
     expect(screen.getByText("First item")).toBeInTheDocument();
     expect(screen.getByText("Second item")).toBeInTheDocument();
+    expect(screen.getByText("2 items")).toBeInTheDocument();
   });
 });
 

@@ -4,6 +4,7 @@ import Prompt from "../prompt/prompt";
 import Item from "./item";
 import SelectionScroller from "./selectionScroller";
 import MarkedOffscreen from "./markedOffscreen";
+import ItemCount from "./itemCount";
 import GroupPrefetcher from "./groupPrefetcher";
 import { memo, startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { guidIndex } from "../../lib/guidIndex";
@@ -137,7 +138,10 @@ export function ItemList({ paneId }: IItemList) {
       <Prompt paneId={paneId} />
       <div className="flex items-center justify-between px-5 pointer-coarse:px-4">
         <Breadcrumb paneId={paneId} />
-        <MarkedOffscreen paneId={paneId} listRef={listRef} />
+        <div className="flex shrink-0 items-center gap-3">
+          <MarkedOffscreen paneId={paneId} listRef={listRef} />
+          <ItemCount paneId={paneId} />
+        </div>
       </div>
 
       <div className="@container flex-1 overflow-y-auto pointer-coarse:overflow-x-hidden">

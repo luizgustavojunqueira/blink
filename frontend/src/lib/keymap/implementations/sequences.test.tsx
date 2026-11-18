@@ -103,6 +103,15 @@ describe("key sequences against the real store", () => {
     expect(items.undo).toHaveBeenCalled();
   });
 
+  it("opens the prompt with ^ from the dead key on an ABNT2 keyboard", () => {
+    mount();
+
+    press("Dead", { code: "Quote", shiftKey: true });
+
+    expect(state().mode).toBe("insert");
+    expect(list().prompt).toBe("^");
+  });
+
   it("opens a group as a list with l and goes back with h", () => {
     mount();
     keys("G");

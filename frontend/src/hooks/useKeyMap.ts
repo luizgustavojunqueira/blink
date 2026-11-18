@@ -71,9 +71,19 @@ export function useKeyMap(app: AppContext) {
   }, []);
 }
 
+const DEAD_KEYS: Record<string, string> = {
+  "Quote+shift": "^",
+  Quote: "~",
+  "Digit6+shift": "^",
+  Backquote: "^",
+};
+
 export function eventToKey(e: KeyboardEvent): string {
   if (["Control", "Alt", "Meta", "Shift"].includes(e.key)) {
     return "";
+  }
+  if (e.key === "Dead") {
+    return e.ctrlKey || e.altKey || e.metaKey ? "" : (DEAD_KEYS[e.shiftKey ? `${e.code}+shift` : e.code] ?? "");
   }
   const parts: string[] = [];
   if (e.ctrlKey) parts.push("ctrl");

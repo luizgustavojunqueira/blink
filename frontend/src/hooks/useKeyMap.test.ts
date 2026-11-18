@@ -27,3 +27,20 @@ describe("keymap registry: key tokens", () => {
     }
   });
 });
+
+describe("eventToKey: dead keys", () => {
+  const dead = (code: string, shiftKey = false, ctrlKey = false) =>
+    ({ key: "Dead", code, shiftKey, ctrlKey, altKey: false, metaKey: false }) as KeyboardEvent;
+
+  it("reads ^ from where layouts put it as a dead key", () => {
+    expect(eventToKey(dead("Quote", true))).toBe("^");
+    expect(eventToKey(dead("Digit6", true))).toBe("^");
+    expect(eventToKey(dead("Backquote"))).toBe("^");
+  });
+
+  it("reads ~ on ABNT2 and ignores dead keys it does not know or that carry modifiers", () => {
+    expect(eventToKey(dead("Quote"))).toBe("~");
+    expect(eventToKey(dead("BracketLeft"))).toBe("");
+    expect(eventToKey(dead("Quote", true, true))).toBe("");
+  });
+});

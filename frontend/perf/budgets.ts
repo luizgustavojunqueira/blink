@@ -138,6 +138,12 @@ export const budgets: Record<number, Partial<Record<Metric, number>>> = {
     bulkEditRequestStart: 150,
     bulkEditServer: 3000,
     bulkEditTotal: 5000,
+    treeRootReturn: 200,
+    treeOpen: 200,
+    deleteRow: 200,
+    undoDelete: 200,
+    moveRow: 250,
+    groupRows: 250,
     heapAfterGcMB: 500,
   },
 };

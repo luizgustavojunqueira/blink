@@ -27,7 +27,7 @@ test-front:
 perf: perf-back perf-ui
 
 perf-back:
-	cd backend && go test -run '^$$' -bench . -benchmem ./internal/api/
+	cd frontend && bun perf/backend.ts
 
 perf-ui:
 	cd frontend && bun run perf

@@ -3,6 +3,7 @@ package api_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/luizgustavojunqueira/blink/internal/api"
 	"github.com/luizgustavojunqueira/blink/internal/db"
+	"github.com/luizgustavojunqueira/blink/internal/models"
 	"github.com/luizgustavojunqueira/blink/internal/service"
 	"github.com/luizgustavojunqueira/blink/internal/userctx"
 	_ "modernc.org/sqlite"
@@ -29,6 +31,7 @@ var (
 
 type benchEnv struct {
 	api   *api.API
+	conn  *sql.DB
 	guids []string
 }
 
@@ -74,7 +77,7 @@ func newBenchEnv(b *testing.B, n int) *benchEnv {
 		b.Fatalf("commit: %v", err)
 	}
 
-	return &benchEnv{api: api.NewAPI(service.NewService(db.NewRepository(conn))), guids: guids}
+	return &benchEnv{api: api.NewAPI(service.NewService(db.NewRepository(conn))), conn: conn, guids: guids}
 }
 
 func (e *benchEnv) call(b *testing.B, handler http.HandlerFunc, method, target string, body any) {
@@ -174,4 +177,35 @@ func BenchmarkDeleteAndRestoreAll(b *testing.B) {
 			env.call(b, env.api.RestoreItems, http.MethodPost, "/api/items/restore", body)
 		}
 	})
+}
+
+func BenchmarkSessionLookup(b *testing.B) {
+	env := newBenchEnv(b, 1_000)
+
+	auth, err := service.NewAuthService(db.NewRepository(env.conn))
+	if err != nil {
+		b.Fatalf("auth service: %v", err)
+	}
+	if _, err := env.conn.Exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10000)
+		INSERT INTO sessions (user_id, token_hash, expires_at) SELECT 1, 'other-' || i, '2999-01-01 00:00:00' FROM n`); err != nil {
+		b.Fatalf("seed sessions: %v", err)
+	}
+	_, session, err := auth.Signup(context.Background(), models.Credentials{Username: "session-bench", Password: "password123"})
+	if err != nil {
+		b.Fatalf("signup: %v", err)
+	}
+
+	protected := api.NewAuthAPI(auth, api.AuthConfig{}).RequireSession(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+
+	for b.Loop() {
+		req := httptest.NewRequest(http.MethodGet, "/api/me", nil)
+		req.AddCookie(&http.Cookie{Name: api.SessionCookie, Value: session.Token})
+		rec := httptest.NewRecorder()
+		protected.ServeHTTP(rec, req)
+		if rec.Code != http.StatusNoContent {
+			b.Fatalf("status %d", rec.Code)
+		}
+	}
 }

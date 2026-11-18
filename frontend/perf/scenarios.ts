@@ -86,9 +86,8 @@ export async function measureLoad(browser: Browser, baseUrl: string, count: numb
 }
 
 export async function measureInteractions(browser: Browser, count: number): Promise<Samples> {
-  const big = count >= 20_000;
-  const moves = big ? 40 : 100;
-  const bulkRuns = big ? 1 : 3;
+  const moves = 100;
+  const bulkRuns = 3;
 
   return browser.evaluate<Samples>(`(async () => {
     const p = window.__perf;

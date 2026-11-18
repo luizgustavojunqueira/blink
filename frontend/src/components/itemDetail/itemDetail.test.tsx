@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import ItemDetail from "./itemDetail";
+import { applyLanguage } from "../../lib/i18n";
 import { useUiStore } from "../../stores/ui";
 import { createDetailPane, createRootPane } from "../../lib/pane/factories";
 import type { DetailField } from "../../lib/pane/types";
@@ -331,6 +332,24 @@ describe("ItemDetail due date", () => {
 
     expect(screen.getByText("due")).toBeInTheDocument();
     expect(screen.getByText("fri 20 nov 2026 · in 2 days")).toBeInTheDocument();
+  });
+
+  it("shows the date the way the chosen language writes it, and keeps it when nothing changed", () => {
+    applyLanguage("pt");
+    try {
+      seed("due_date", "insert", makeItem({ due_date: "2026-11-20" }));
+      render(<ItemDetail paneId={DETAIL_ID} />);
+
+      const input = screen.getByDisplayValue("20/11/2026");
+      fireEvent.blur(input);
+      expect(mockItems.setField).not.toHaveBeenCalled();
+
+      fireEvent.change(input, { target: { value: "21/11/2026" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(mockItems.setField).toHaveBeenCalledWith("item-1", "due_date", "2026-11-21");
+    } finally {
+      applyLanguage("en");
+    }
   });
 
   it("saves a relative date as YYYY-MM-DD", () => {

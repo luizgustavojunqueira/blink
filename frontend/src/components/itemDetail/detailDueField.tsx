@@ -2,7 +2,7 @@ import { memo } from "react";
 import TextField from "../textField/textField";
 import DetailFieldRow from "./detailFieldRow";
 import { useDetailField } from "../../hooks/useDetailField";
-import { describeDue, parseDue } from "../../lib/dates/due";
+import { describeDue, formatDateInput, parseDue } from "../../lib/dates/due";
 import { t } from "../../lib/i18n";
 
 interface IDetailDueField {
@@ -13,7 +13,8 @@ interface IDetailDueField {
 
 const parseDraft = (draft: string) => (draft.trim() === "" ? "" : parseDue(draft));
 
-function DetailDueFieldComponent({ paneId, itemGuid, value }: IDetailDueField) {
+function DetailDueFieldComponent({ paneId, itemGuid, value: saved }: IDetailDueField) {
+  const value = formatDateInput(saved);
   const { draft, setDraft, editing, commit, requestEdit, onKeyDown } = useDetailField({
     paneId,
     itemGuid,

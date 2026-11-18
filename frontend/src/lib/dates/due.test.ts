@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { daysUntil, describeDue, dueKeywords, dueRange, formatDue, parseDue } from "./due";
+import { daysUntil, describeDue, dueKeywords, dueRange, formatDateInput, formatDateTime, formatDue, parseDue } from "./due";
 import { applyLanguage } from "../i18n";
 
 const NOW = new Date(2026, 10, 15, 14, 30);
@@ -124,5 +124,28 @@ describe("due dates in portuguese", () => {
     expect(dueKeywords()).toEqual(["today", "tomorrow", "yesterday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "none"]);
     applyLanguage("pt");
     expect(dueKeywords()).toEqual(["hoje", "amanhã", "ontem", "segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo", "nenhuma"]);
+  });
+});
+
+describe("formatDateInput", () => {
+  it("writes the date the way each language reads it", () => {
+    expect(formatDateInput("2026-12-05", "pt")).toBe("05/12/2026");
+    expect(formatDateInput("2026-12-05", "en")).toBe("2026-12-05");
+  });
+
+  it("reads back to the same date", () => {
+    expect(parseDue(formatDateInput("2027-03-09", "pt"), new Date(2026, 11, 31))).toBe("2027-03-09");
+  });
+
+  it("leaves text that is not a date alone", () => {
+    expect(formatDateInput("soon", "pt")).toBe("soon");
+  });
+});
+
+describe("formatDateTime", () => {
+  it("adds the local time to the date", () => {
+    const at = new Date(2026, 11, 5, 9, 7).toISOString();
+    expect(formatDateTime(at, "pt")).toBe("05/12/2026 09:07");
+    expect(formatDateTime(at, "en")).toBe("2026-12-05 09:07");
   });
 });

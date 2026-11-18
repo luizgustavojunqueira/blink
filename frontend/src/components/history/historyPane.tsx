@@ -1,3 +1,4 @@
+import { formatDateInput, formatDateTime } from "../../lib/dates/due";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { paneIsActive, usePaneValue, type PaneSelector } from "../../hooks/usePane";
@@ -32,13 +33,7 @@ interface IHistoryPane {
 
 const selectItemGuid: PaneSelector<string> = (pane) => (pane?.type === "history" ? pane.itemGuid : "");
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-const formatTime = (at: string) => {
-  const d = new Date(at);
-  if (Number.isNaN(d.getTime())) return at;
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
+const formatTime = (at: string) => formatDateTime(at);
 
 const change = (e: ItemHistoryEntry, names: Names) => {
   switch (e.field) {
@@ -48,6 +43,10 @@ const change = (e: ItemHistoryEntry, names: Names) => {
     }
     case "created":
       return e.new_value ?? "";
+    case "due_date": {
+      const date = (v?: string | null) => (v ? formatDateInput(v) : t("common.none"));
+      return `${date(e.old_value)} → ${date(e.new_value)}`;
+    }
     case "deleted":
     case "restored":
       return "";

@@ -1,7 +1,7 @@
 import { useUiStore } from "../stores/ui";
 import type { GetItemResponse } from "../types/backend";
 import { priorityMapper, statusMapper } from "../utils/status";
-import { parseDue } from "./dates/due";
+import { formatDateInput, parseDue } from "./dates/due";
 import { ROW_FIELDS, type RowDraft, type RowField } from "./pane/types";
 import { formatTagText, parseTagText } from "./tags/tagText";
 import type { AppContext } from "./types";
@@ -20,7 +20,7 @@ const draftOf = (item: GetItemResponse): RowDraft => ({
   priority: item.priority,
   title: item.title,
   tags: formatTagText(item.tags ?? []),
-  due_date: item.due_date ?? "",
+  due_date: item.due_date ? formatDateInput(item.due_date) : "",
 });
 
 const parseField = (field: RowField, draft: string): string | string[] | null => {

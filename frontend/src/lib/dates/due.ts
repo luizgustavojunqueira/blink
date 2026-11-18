@@ -57,6 +57,19 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export const toISODate = (date: Date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
+export function formatDateInput(iso: string, locale: Locale = getLocale()): string {
+  const date = fromISODate(iso);
+  if (!date || locale === "en") return iso;
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+}
+
+export function formatDateTime(at: string, locale: Locale = getLocale()): string {
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return at;
+  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${formatDateInput(toISODate(d), locale)} ${time}`;
+}
+
 export function fromISODate(iso: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!match) return null;
